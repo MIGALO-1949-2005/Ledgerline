@@ -1,0 +1,8 @@
+# Ce qui ne doit JAMAIS entrer dans l'image.
+# Les secrets locaux : en Docker, ils viennent du fichier .env via docker compose.
+src/main/resources/application-local.properties
+# Fichiers produits par la compilation sur ton PC (l'image recompile elle-même).
+target/
+.idea/
+.vscode/
+*.iml

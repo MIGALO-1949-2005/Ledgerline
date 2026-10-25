@@ -1,0 +1,5 @@
+# L'image réinstalle et recompile elle-même : inutile (et lourd) d'envoyer ces dossiers à Docker.
+node_modules/
+dist/
+.angular/
+.vscode/

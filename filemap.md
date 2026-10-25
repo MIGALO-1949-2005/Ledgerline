@@ -41,5 +41,8 @@
   - `src/app/app.config.ts` — services globaux (`HttpClient` + intercepteur, routeur avec paramètres liés aux `input()`)
   - `src/app/app.spec.ts` — tests (Vitest)
   - `proxy.conf.json` — envoie `/api/...` vers le backend (port 8080) pendant le développement
-- `.github/workflows/ci.yml` — CI GitHub Actions : tests Java (avec une base PostgreSQL jetable) et tests + build Angular, à chaque push et pull request
+- `docker-compose.yml` — toute l'appli en une commande (`docker compose up --build`, puis http://localhost:8088) : base, backend, frontend
+- `.env.example` — modèle des secrets pour Docker ; le vrai `.env` est ignoré par Git
+- `backend/Dockerfile`, `frontend/Dockerfile` (+ `nginx.conf`) — construction des images (en 2 étapes : compiler, puis une image légère)
+- `.github/workflows/ci.yml` — CI GitHub Actions : tests Java (avec une base PostgreSQL jetable), tests + build Angular, et appli complète dans Docker, à chaque push et pull request
 - `.claude/launch.json` — lancement du frontend dans l'aperçu de Claude
