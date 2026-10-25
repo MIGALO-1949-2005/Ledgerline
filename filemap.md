@@ -8,7 +8,8 @@
   - `src/main/java/dev/ledgerline/HelloController.java` — API `GET /api/hello`
   - `src/main/java/dev/ledgerline/product/` — module Produit : entité, repository, API `/api/products`
   - `src/main/java/dev/ledgerline/partner/` — module Contacts : entité, DTO (`PartnerRequest`/`PartnerResponse`), service, API `/api/partners?q=`
-  - `src/main/java/dev/ledgerline/sales/` — ventes : devis (`Quote`, machine à états BROUILLON → ENVOYE → ACCEPTE → COMMANDE), lignes, commandes, `Totals` (calculs `BigDecimal`), `QuotePdf`, API `/api/quotes` et `/api/orders`
+  - `src/main/java/dev/ledgerline/sales/` — ventes : devis (`Quote`, machine à états BROUILLON → ENVOYE → ACCEPTE → COMMANDE), lignes, commandes, `Totals` (calculs `BigDecimal`, TVA par taux, partagé avec la facture via `PricedLine`), `QuotePdf`, API `/api/quotes` et `/api/orders`
+  - `src/main/java/dev/ledgerline/invoicing/` — facturation : `Invoice` (copie figée de la commande, échéance 30 j, statut NON_PAYEE/PARTIELLE/PAYEE, retard), lignes, `Payment` ; API `/api/invoices`, `POST /api/orders/{id}/invoice`
   - `src/main/java/dev/ledgerline/stock/` — stock : mouvements `StockMove` (IN/OUT), stock = somme en SQL, seuil d'alerte, verrou contre le stock négatif, sortie automatique à la commande ; API `/api/stock`
   - `src/main/java/dev/ledgerline/BusinessRuleException.java` — règle métier violée → 409
   - `src/main/java/dev/ledgerline/user/` — utilisateurs et rôles (ADMIN, COMMERCIAL, MAGASINIER), API `/api/users` (ADMIN), `FirstAdmin` crée le 1er admin
@@ -16,7 +17,7 @@
   - `src/main/java/dev/ledgerline/ApiErrors.java` — erreurs de l'API en clair : validation `{ "champ": "message" }`, règles métier et conflits `{ "message": ... }`
   - `src/main/resources/application.properties` — réglages (sans secret)
   - `src/main/resources/application-local.properties` — secrets locaux : base, clé JWT, premier admin, comptes de démo (ignoré par Git ; modèle : `.example`)
-  - `src/main/resources/db/migration/` — migrations Flyway (`V1` produits → `V5` stock ; on ajoute, on ne modifie jamais)
+  - `src/main/resources/db/migration/` — migrations Flyway (`V1` produits → `V6` facturation ; on ajoute, on ne modifie jamais)
   - `src/test/java/dev/ledgerline/` — tests JUnit
 - `frontend/` — écran Angular (lancer avec `npm start`, tests avec `npx ng test`)
   - `src/app/app.ts` / `app.html` — cadre de l'appli : titre, message de `/api/hello`, menu, `<router-outlet>`

@@ -11,7 +11,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.ManyToOne;
 
 @Entity
-public class QuoteLine {
+public class QuoteLine implements PricedLine {
 
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)

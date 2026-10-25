@@ -1,0 +1,148 @@
+package dev.ledgerline.invoicing;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+
+import dev.ledgerline.BusinessRuleException;
+import dev.ledgerline.sales.QuoteLine;
+import dev.ledgerline.sales.SalesOrder;
+import dev.ledgerline.sales.Totals;
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OneToOne;
+import jakarta.persistence.OrderBy;
+
+@Entity
+public class Invoice {
+
+	static final int PAYMENT_DAYS = 30;
+
+	public enum Status { NON_PAYEE, PARTIELLE, PAYEE }
+
+	@Id
+	@GeneratedValue(strategy = GenerationType.IDENTITY)
+	private Long id;
+
+	@OneToOne(fetch = FetchType.LAZY, optional = false)
+	private SalesOrder salesOrder;
+
+	private String partnerName;
+
+	private LocalDate issuedOn;
+
+	private LocalDate dueOn;
+
+	// Totaux enregistrés une fois pour toutes : la facture garde les montants qu'elle avait à l'émission.
+	private BigDecimal totalExclVat;
+
+	private BigDecimal totalVat;
+
+	private BigDecimal totalInclVat;
+
+	@OneToMany(mappedBy = "invoice", cascade = CascadeType.ALL, orphanRemoval = true)
+	@OrderBy("position")
+	private List<InvoiceLine> lines = new ArrayList<>();
+
+	@OneToMany(mappedBy = "invoice", cascade = CascadeType.ALL)
+	@OrderBy("paidOn, id")
+	private List<Payment> payments = new ArrayList<>();
+
+	protected Invoice() {
+	}
+
+	public Invoice(SalesOrder order, LocalDate issuedOn) {
+		this.salesOrder = order;
+		this.partnerName = order.getQuote().getPartner().getName();
+		this.issuedOn = issuedOn;
+		this.dueOn = issuedOn.plusDays(PAYMENT_DAYS);
+		for (QuoteLine line : order.getQuote().getLines()) {
+			lines.add(new InvoiceLine(this, line));
+		}
+		Totals t = Totals.of(lines);
+		this.totalExclVat = t.exclVat();
+		this.totalVat = t.vat();
+		this.totalInclVat = t.inclVat();
+	}
+
+	public BigDecimal paid() {
+		return payments.stream().map(Payment::getAmount).reduce(BigDecimal.ZERO.setScale(2), BigDecimal::add);
+	}
+
+	public BigDecimal remaining() {
+		return totalInclVat.subtract(paid());
+	}
+
+	public Status status() {
+		if (remaining().signum() == 0) {
+			return Status.PAYEE;
+		}
+		return paid().signum() > 0 ? Status.PARTIELLE : Status.NON_PAYEE;
+	}
+
+	// En retard = échéance dépassée et pas encore tout payé. « today » en paramètre : facile à tester.
+	public boolean isOverdue(LocalDate today) {
+		return today.isAfter(dueOn) && status() != Status.PAYEE;
+	}
+
+	// On ne peut jamais encaisser plus que ce qui reste dû.
+	public Payment pay(BigDecimal amount, LocalDate paidOn, Payment.Method method, String reference) {
+		if (amount.compareTo(remaining()) > 0) {
+			throw new BusinessRuleException("Paiement trop élevé : il reste %s à payer sur %s.".formatted(remaining(), number()));
+		}
+		Payment payment = new Payment(this, amount, paidOn, method, reference);
+		payments.add(payment);
+		return payment;
+	}
+
+	public String number() {
+		return "FAC-%05d".formatted(id);
+	}
+
+	public Long getId() {
+		return id;
+	}
+
+	public SalesOrder getSalesOrder() {
+		return salesOrder;
+	}
+
+	public String getPartnerName() {
+		return partnerName;
+	}
+
+	public LocalDate getIssuedOn() {
+		return issuedOn;
+	}
+
+	public LocalDate getDueOn() {
+		return dueOn;
+	}
+
+	public BigDecimal getTotalExclVat() {
+		return totalExclVat;
+	}
+
+	public BigDecimal getTotalVat() {
+		return totalVat;
+	}
+
+	public BigDecimal getTotalInclVat() {
+		return totalInclVat;
+	}
+
+	public List<InvoiceLine> getLines() {
+		return lines;
+	}
+
+	public List<Payment> getPayments() {
+		return payments;
+	}
+
+}
