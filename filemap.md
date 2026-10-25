@@ -34,4 +34,5 @@
   - `src/app/app.config.ts` — services globaux (`HttpClient` + intercepteur, routeur avec paramètres liés aux `input()`)
   - `src/app/app.spec.ts` — tests (Vitest)
   - `proxy.conf.json` — envoie `/api/...` vers le backend (port 8080) pendant le développement
+- `.github/workflows/ci.yml` — CI GitHub Actions : tests Java (avec une base PostgreSQL jetable) et tests + build Angular, à chaque push et pull request
 - `.claude/launch.json` — lancement du frontend dans l'aperçu de Claude
