@@ -1,0 +1,70 @@
+table {
+  border-collapse: collapse;
+  margin-bottom: 1.2rem;
+}
+
+th,
+td {
+  border-bottom: 1px solid #ddd;
+  padding: 0.4rem 0.8rem;
+  text-align: left;
+}
+
+.num {
+  text-align: right;
+}
+
+.badge {
+  border-radius: 999px;
+  font-size: 0.8rem;
+  margin-right: 0.3rem;
+  padding: 0.1rem 0.6rem;
+  background: #eee;
+}
+
+.badge[data-status='PARTIELLE'] {
+  background: #fff2cc;
+  color: #6b4e00;
+}
+
+.badge[data-status='PAYEE'] {
+  background: #dff3e4;
+  color: #1d5c2c;
+}
+
+.badge.late {
+  background: #fde2e1;
+  color: #8a1c14;
+}
+
+.warn {
+  color: #8a1c14;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+  align-items: end;
+}
+
+label {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.9rem;
+}
+
+label.inline {
+  display: inline-flex;
+  flex-direction: row;
+  gap: 0.3rem;
+  margin-left: 1rem;
+}
+
+.error {
+  color: #b00020;
+}
+
+.ok {
+  color: #1d5c2c;
+}

@@ -63,7 +63,8 @@ public class InvoiceService {
 			throw new BusinessRuleException("Un paiement ne peut pas être daté d'avant la facture.");
 		}
 		String reference = r.reference() == null || r.reference().isBlank() ? null : r.reference().trim();
-		invoice.pay(r.amount(), paidOn, r.method(), reference);
+		// "200" → 200.00 : toujours 2 décimales (sans arrondi, @Digits en garantit au plus 2).
+		invoice.pay(r.amount().setScale(2), paidOn, r.method(), reference);
 		invoices.flush();
 		return InvoiceResponse.from(invoice, LocalDate.now(clock));
 	}

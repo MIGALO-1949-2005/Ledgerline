@@ -8,6 +8,7 @@
       <th scope="col">Client</th>
       <th scope="col">Devis d'origine</th>
       <th scope="col" class="num">Total TTC</th>
+      <th scope="col">Facture</th>
     </tr>
   </thead>
   <tbody>
@@ -18,10 +19,21 @@
         <td>{{ o.partnerName }}</td>
         <td><a [routerLink]="['/quotes', o.quoteId]">{{ o.quoteNumber }}</a></td>
         <td class="num">{{ o.totalInclVat }}</td>
+        <td>
+          @if (invoiceOf().get(o.id); as invoice) {
+            <a [routerLink]="['/invoices', invoice.id]">{{ invoice.number }}</a>
+          } @else if (canBill) {
+            <button type="button" (click)="bill(o)" [disabled]="busy() !== null">
+              {{ busy() === o.id ? 'Facturation…' : 'Facturer' }}
+            </button>
+          } @else {
+            À facturer
+          }
+        </td>
       </tr>
     } @empty {
       <tr>
-        <td colspan="5">Aucune commande pour l'instant.</td>
+        <td colspan="6">Aucune commande pour l'instant.</td>
       </tr>
     }
   </tbody>

@@ -132,7 +132,8 @@ class InvoiceControllerTests {
 				{"amount":"155","method":"CHEQUE"}""")
 			.andExpect(jsonPath("$.summary.status").value("PAYEE"))
 			.andExpect(jsonPath("$.summary.paid").value("255.00"))
-			.andExpect(jsonPath("$.payments.length()").value(2));
+			.andExpect(jsonPath("$.payments.length()").value(2))
+			.andExpect(jsonPath("$.payments[1].amount").value("155.00"));
 	}
 
 	@Test

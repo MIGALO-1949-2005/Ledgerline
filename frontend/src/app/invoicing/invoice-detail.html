@@ -1,0 +1,142 @@
+<p><a routerLink="/invoices">← Toutes les factures</a></p>
+
+@if (invoice(); as inv) {
+  <h2>Facture {{ inv.summary.number }}</h2>
+  <p>
+    Client : <strong>{{ inv.summary.partnerName }}</strong> · commande {{ inv.summary.orderNumber }} · émise le
+    {{ inv.summary.issuedOn | date: 'dd/MM/yyyy' }} · échéance
+    <span [class.warn]="inv.summary.overdue">{{ inv.summary.dueOn | date: 'dd/MM/yyyy' }}</span>
+  </p>
+  <p>
+    <span class="badge" [attr.data-status]="inv.summary.status">{{ statusLabel[inv.summary.status] }}</span>
+    @if (inv.summary.overdue) {
+      <span class="badge late">En retard</span>
+    }
+  </p>
+
+  <table>
+    <thead>
+      <tr>
+        <th scope="col">Réf.</th>
+        <th scope="col">Désignation</th>
+        <th scope="col" class="num">Qté</th>
+        <th scope="col">Unité</th>
+        <th scope="col" class="num">PU HT</th>
+        <th scope="col" class="num">TVA %</th>
+        <th scope="col" class="num">Total HT</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (l of inv.lines; track l.position) {
+        <tr>
+          <td>{{ l.reference }}</td>
+          <td>{{ l.name }}</td>
+          <td class="num">{{ l.quantity }}</td>
+          <td>{{ l.unit }}</td>
+          <td class="num">{{ l.unitPrice }}</td>
+          <td class="num">{{ l.vatRate }}</td>
+          <td class="num">{{ l.totalExclVat }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+
+  <h3>TVA par taux</h3>
+  <table class="vat">
+    <thead>
+      <tr>
+        <th scope="col" class="num">Taux</th>
+        <th scope="col" class="num">Base HT</th>
+        <th scope="col" class="num">TVA</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (v of inv.vatByRate; track v.rate) {
+        <tr>
+          <td class="num">{{ v.rate }} %</td>
+          <td class="num">{{ v.base }}</td>
+          <td class="num">{{ v.vat }}</td>
+        </tr>
+      }
+    </tbody>
+    <tfoot>
+      <tr>
+        <td class="num">Total</td>
+        <td class="num">{{ inv.totalExclVat }}</td>
+        <td class="num">{{ inv.totalVat }}</td>
+      </tr>
+      <tr>
+        <th scope="row" colspan="2" class="num">Total TTC</th>
+        <th class="num">{{ inv.summary.totalInclVat }}</th>
+      </tr>
+      <tr>
+        <td colspan="2" class="num">Déjà payé</td>
+        <td class="num">{{ inv.summary.paid }}</td>
+      </tr>
+      <tr>
+        <th scope="row" colspan="2" class="num">Reste dû</th>
+        <th class="num">{{ inv.summary.remaining }}</th>
+      </tr>
+    </tfoot>
+  </table>
+
+  <h3>Paiements</h3>
+  <table>
+    <thead>
+      <tr>
+        <th scope="col">Date</th>
+        <th scope="col">Mode</th>
+        <th scope="col">Référence</th>
+        <th scope="col" class="num">Montant</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (p of inv.payments; track p.id) {
+        <tr>
+          <td>{{ p.paidOn | date: 'dd/MM/yyyy' }}</td>
+          <td>{{ methodLabel[p.method] }}</td>
+          <td>{{ p.reference ?? '' }}</td>
+          <td class="num">{{ p.amount }}</td>
+        </tr>
+      } @empty {
+        <tr>
+          <td colspan="4">Aucun paiement reçu.</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+
+  @if (canPay && inv.summary.status !== 'PAYEE') {
+    <h3>Enregistrer un paiement</h3>
+    <form class="row" [formGroup]="form" (ngSubmit)="pay()" novalidate>
+      <label>
+        Montant
+        <input formControlName="amount" inputmode="decimal" />
+      </label>
+      <label>
+        Date
+        <input formControlName="paidOn" type="date" [max]="maxDate" />
+      </label>
+      <label>
+        Mode
+        <select formControlName="method">
+          @for (m of methods; track m) {
+            <option [value]="m">{{ methodLabel[m] }}</option>
+          }
+        </select>
+      </label>
+      <label>
+        Référence (facultatif)
+        <input formControlName="reference" maxlength="100" placeholder="N° de chèque, de virement…" />
+      </label>
+      <button type="submit" [disabled]="busy()">Enregistrer le paiement</button>
+    </form>
+  }
+}
+
+@if (error()) {
+  <p role="alert" class="error">{{ error() }}</p>
+}
+@if (saved()) {
+  <p role="status" class="ok">{{ saved() }}</p>
+}

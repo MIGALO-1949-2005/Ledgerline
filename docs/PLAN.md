@@ -9,6 +9,6 @@ Cocher chaque étape une fois faite ET comprise.
 - [x] **4. Utilisateurs et rôles** : connexion, droits par rôle. Concepts : Spring Security, JWT.
 - [x] **5. Ventes** : devis → commande, états, devis en PDF. Concepts : machine à états, transactions, génération PDF.
 - [x] **6. Stock** : mouvements, stock disponible, alerte de stock bas. Concepts : cohérence des données, requêtes agrégées.
-- [ ] **7. Facturation** : facture depuis la commande, TVA, paiements. Concepts : `BigDecimal`, arrondis, tests de calcul.
+- [x] **7. Facturation** : facture depuis la commande, TVA, paiements. Concepts : `BigDecimal`, arrondis, tests de calcul.
 - [ ] **8. Tableau de bord** : chiffre du mois, top produits, graphiques. Concepts : requêtes de statistiques, graphiques Angular.
 - [ ] **9. Plus tard (au choix)** : fabrication, achats, application mobile, Docker, mise en ligne.
