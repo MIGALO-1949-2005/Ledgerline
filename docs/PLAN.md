@@ -2,7 +2,7 @@
 
 Cocher chaque étape une fois faite ET comprise.
 
-- [ ] **0. Installer les outils** (à faire par Othmane, sources officielles uniquement) : JDK 21 (Eclipse Temurin), PostgreSQL, IntelliJ IDEA Community ou VS Code + extension Java. Vérifier `java -version`.
+- [x] **0. Installer les outils** (à faire par Othmane, sources officielles uniquement) : JDK 21 (Eclipse Temurin), PostgreSQL, IntelliJ IDEA Community ou VS Code + extension Java. Vérifier `java -version`.
 - [ ] **1. Squelette** : projet Spring Boot (`backend/`) qui répond « Bonjour » sur `/api/hello`, et projet Angular (`frontend/`) qui l'affiche. Concepts : Maven, Spring Boot, API REST, Angular CLI.
 - [ ] **2. Base de données** : connexion PostgreSQL, première table `Product`, liste et ajout. Concepts : JPA, entité, repository, migrations (Flyway).
 - [ ] **3. Contacts** : clients/fournisseurs, recherche, formulaire avec validation. Concepts : DTO, validation, formulaires Angular.
