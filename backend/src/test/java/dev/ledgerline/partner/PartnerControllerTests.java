@@ -1,6 +1,7 @@
 package dev.ledgerline.partner;
 
 import static org.hamcrest.Matchers.hasSize;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -11,7 +12,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,11 +24,15 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 class PartnerControllerTests {
 
+	// Faux jeton ADMIN : ces tests vérifient les règles métier, pas la connexion.
+	private static final RequestPostProcessor ADMIN =
+			jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN"));
+
 	@Autowired
 	private MockMvc mockMvc;
 
 	private ResultActions create(String json) throws Exception {
-		return mockMvc.perform(post("/api/partners").contentType(MediaType.APPLICATION_JSON).content(json));
+		return mockMvc.perform(post("/api/partners").with(ADMIN).contentType(MediaType.APPLICATION_JSON).content(json));
 	}
 
 	@Test
@@ -46,10 +53,10 @@ class PartnerControllerTests {
 		create("""
 				{"type":"SUPPLIER","name":"Fournisseur Test Omega","city":"Autreville"}""").andExpect(status().isCreated());
 
-		mockMvc.perform(get("/api/partners").param("q", "zeta"))
+		mockMvc.perform(get("/api/partners").with(ADMIN).param("q", "zeta"))
 			.andExpect(jsonPath("$", hasSize(1)))
 			.andExpect(jsonPath("$[0].name").value("Client Test Zeta"));
-		mockMvc.perform(get("/api/partners").param("q", "AUTREVILLE"))
+		mockMvc.perform(get("/api/partners").with(ADMIN).param("q", "AUTREVILLE"))
 			.andExpect(jsonPath("$", hasSize(1)))
 			.andExpect(jsonPath("$[0].type").value("SUPPLIER"));
 	}

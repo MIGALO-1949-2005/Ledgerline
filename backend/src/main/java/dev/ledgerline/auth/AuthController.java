@@ -1,0 +1,84 @@
+package dev.ledgerline.auth;
+
+import java.time.Duration;
+import java.time.Instant;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtClaimsSet;
+import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
+import org.springframework.security.oauth2.jwt.JwsHeader;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
+
+import dev.ledgerline.user.AppUser;
+import dev.ledgerline.user.AppUserRepository;
+import dev.ledgerline.user.UserResponse;
+import dev.ledgerline.user.UserService;
+import jakarta.validation.Valid;
+
+@RestController
+@RequestMapping("/api/auth")
+public class AuthController {
+
+	static final Duration TOKEN_LIFETIME = Duration.ofHours(8);
+
+	public record TokenResponse(String token, UserResponse user) {
+	}
+
+	private final AppUserRepository users;
+
+	private final PasswordEncoder passwordEncoder;
+
+	private final JwtEncoder jwtEncoder;
+
+	// Empreinte d'un mot de passe bidon : on vérifie même quand l'email n'existe pas,
+	// pour que le temps de réponse ne révèle pas quels emails ont un compte.
+	private final String dummyHash;
+
+	public AuthController(AppUserRepository users, PasswordEncoder passwordEncoder, JwtEncoder jwtEncoder) {
+		this.users = users;
+		this.passwordEncoder = passwordEncoder;
+		this.jwtEncoder = jwtEncoder;
+		this.dummyHash = passwordEncoder.encode("mot-de-passe-bidon");
+	}
+
+	@PostMapping("/login")
+	public TokenResponse login(@Valid @RequestBody LoginRequest request) {
+		AppUser user = users.findByEmail(UserService.normalizeEmail(request.email())).orElse(null);
+		boolean ok = passwordEncoder.matches(request.password(), user != null ? user.getPasswordHash() : dummyHash);
+		if (user == null || !ok) {
+			// Même message dans les deux cas : on ne dit pas si c'est l'email ou le mot de passe qui est faux.
+			throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Email ou mot de passe incorrect.");
+		}
+		Instant now = Instant.now();
+		JwtClaimsSet claims = JwtClaimsSet.builder()
+			.issuer("ledgerline")
+			.subject(user.getEmail())
+			.issuedAt(now)
+			.expiresAt(now.plus(TOKEN_LIFETIME))
+			.claim("role", user.getRole().name())
+			.claim("uid", user.getId())
+			.build();
+		JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
+		String token = jwtEncoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
+		return new TokenResponse(token, UserResponse.from(user));
+	}
+
+	// Qui suis-je ? Relit l'utilisateur en base : un compte supprimé ne passe plus.
+	@GetMapping("/me")
+	public UserResponse me(@AuthenticationPrincipal Jwt jwt) {
+		return users.findByEmail(jwt.getSubject())
+			.map(UserResponse::from)
+			.orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
+	}
+
+}
