@@ -38,6 +38,11 @@ export interface Order {
   partnerName: string;
   createdAt: string;
   totalInclVat: string;
+  totalExclVat: string;
+  // Calculés par le serveur ; null = coût inconnu (commande passée avant le calcul des coûts).
+  costOfGoods: string | null;
+  margin: string | null;
+  marginRate: string | null;
 }
 
 export interface NewQuote {

@@ -44,6 +44,15 @@ a.card:hover {
   font-size: 0.8rem;
 }
 
+.card .note {
+  color: #666;
+  font-size: 0.75rem;
+}
+
+.card .loss {
+  color: #b00020;
+}
+
 .card .value {
   font-size: 1.4rem;
   font-variant-numeric: tabular-nums;

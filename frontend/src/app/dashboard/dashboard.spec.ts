@@ -28,6 +28,9 @@ const DATA: DashboardData = {
     { reference: 'EX-TOLE-01', name: 'Tôle', quantity: '39.75', exclVat: '3378.75' },
     { reference: 'EX-VIS-01', name: 'Vis', quantity: '250', exclVat: '87.50' },
   ],
+  grossMargin: '345.61',
+  marginOrders: 1,
+  stockValue: '4791.61',
 };
 
 describe('Tableau de bord', () => {
@@ -64,6 +67,9 @@ describe('Tableau de bord', () => {
     const cards = el.querySelector('.cards')!.textContent!;
     expect(cards).toContain('3466.25');
     expect(cards).toContain('2612.00');
+    expect(cards).toContain('345.61');
+    expect(cards).toContain('sur 1 commande(s)');
+    expect(cards).toContain('4791.61');
     expect(el.querySelectorAll('.card.alert').length).toBe(1); // 1 facture en retard, 0 alerte de stock
   });
 

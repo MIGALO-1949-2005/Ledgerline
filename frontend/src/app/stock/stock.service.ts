@@ -12,6 +12,9 @@ export interface StockLevel {
   available: string;
   minStock: string;
   alert: 'RUPTURE' | 'BAS' | null;
+  // Coût moyen pondéré d'une unité (4 décimales) et valeur du stock disponible, calculés par le serveur.
+  avgCost: string;
+  value: string;
 }
 
 export interface StockMove {
@@ -21,6 +24,7 @@ export interface StockMove {
   quantity: string;
   reason: string;
   createdAt: string;
+  unitCost: string | null; // coût figé au moment du mouvement ; null = mouvement d'avant le calcul des coûts
 }
 
 export interface NewMove {

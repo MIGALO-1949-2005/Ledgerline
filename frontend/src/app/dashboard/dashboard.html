@@ -13,6 +13,11 @@
       <span class="value">{{ d.revenueExclVat }}</span>
     </div>
     <div class="card">
+      <span class="label">Marge brute ({{ monthLabel(d.month) }})</span>
+      <span class="value" [class.loss]="d.grossMargin.startsWith('-')">{{ d.grossMargin }}</span>
+      <span class="note">sur {{ d.marginOrders }} commande(s) au coût connu</span>
+    </div>
+    <div class="card">
       <span class="label">Encaissé ce mois</span>
       <span class="value">{{ d.collected }}</span>
     </div>
@@ -31,6 +36,10 @@
     <a class="card" routerLink="/quotes">
       <span class="label">Devis envoyés en attente</span>
       <span class="value">{{ d.quotesWaiting }}</span>
+    </a>
+    <a class="card" routerLink="/stock">
+      <span class="label">Valeur du stock (au coût moyen)</span>
+      <span class="value">{{ d.stockValue }}</span>
     </a>
     <a class="card" routerLink="/stock" [class.alert]="d.stockAlerts > 0">
       <span class="label">Alertes de stock</span>

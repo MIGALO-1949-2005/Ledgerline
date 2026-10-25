@@ -90,3 +90,8 @@ fieldset.inline legend {
 .ok {
   color: #1d5c2c;
 }
+
+.hint {
+  color: #666;
+  font-size: 0.85rem;
+}

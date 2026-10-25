@@ -12,6 +12,9 @@ export interface Dashboard {
   stockAlerts: number;
   revenueByMonth: { month: string; exclVat: string }[];
   topProducts: { reference: string; name: string; quantity: string; exclVat: string }[];
+  grossMargin: string; // marge des commandes du mois dont le coût est connu
+  marginOrders: number; // combien de commandes comptent dans cette marge
+  stockValue: string; // tout le stock disponible, au coût moyen
 }
 
 @Injectable({ providedIn: 'root' })

@@ -19,7 +19,7 @@ Cocher chaque étape une fois faite ET comprise.
   - [x] **9e. Préparer la mise en ligne** : cookie HttpOnly, HTTPS, réglages de production. Concepts : sécurité web, configuration par environnement.
   - Application mobile : plus tard, hors de ce plan.
 - [ ] **10. Enrichir l'ERP** (dans cet ordre)
-  - [ ] **10a. Marge et coût du stock** : coût moyen pondéré de chaque produit (achats, fabrication), coût des ventes, marge par commande, valeur du stock, marge du mois. Concepts : valorisation de stock, arrondis, données dérivées.
+  - [x] **10a. Marge et coût du stock** : coût moyen pondéré de chaque produit (achats, fabrication), coût des ventes, marge par commande, valeur du stock, marge du mois. Concepts : valorisation de stock, arrondis, données dérivées.
   - [ ] **10b. Avoirs et relances** : annuler une facture par un avoir, liste des clients à relancer, lettre de relance en PDF. Concepts : documents comptables, états.
   - [ ] **10c. Journal d'audit** : qui a fait quoi et quand, visible par l'admin. Concepts : événements, traçabilité.
   - [ ] **10d. Listes pro** : pagination, tri et filtres côté serveur, export CSV. Concepts : Pageable, requêtes dynamiques.

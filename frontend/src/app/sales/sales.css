@@ -111,3 +111,17 @@ form.line {
   flex-direction: row;
   align-items: end;
 }
+
+.rate {
+  color: #666;
+  font-size: 0.8rem;
+}
+
+.loss {
+  color: #b00020;
+}
+
+.unknown {
+  color: #999;
+  font-style: italic;
+}

@@ -7,7 +7,9 @@
       <th scope="col">Date</th>
       <th scope="col">Client</th>
       <th scope="col">Devis d'origine</th>
-      <th scope="col" class="num">Total TTC</th>
+      <th scope="col" class="num">Total HT</th>
+      <th scope="col" class="num">Coût</th>
+      <th scope="col" class="num">Marge</th>
       <th scope="col">Facture</th>
     </tr>
   </thead>
@@ -18,7 +20,13 @@
         <td>{{ o.createdAt | date: 'dd/MM/yyyy' }}</td>
         <td>{{ o.partnerName }}</td>
         <td><a [routerLink]="['/quotes', o.quoteId]">{{ o.quoteNumber }}</a></td>
-        <td class="num">{{ o.totalInclVat }}</td>
+        <td class="num">{{ o.totalExclVat }}</td>
+        @if (o.margin !== null) {
+          <td class="num">{{ o.costOfGoods }}</td>
+          <td class="num" [class.loss]="o.margin.startsWith('-')">{{ o.margin }} <span class="rate">({{ o.marginRate }} %)</span></td>
+        } @else {
+          <td class="num unknown" colspan="2" title="Commande passée avant le calcul des coûts">coût inconnu</td>
+        }
         <td>
           @if (invoiceOf().get(o.id); as invoice) {
             <a [routerLink]="['/invoices', invoice.id]">{{ invoice.number }}</a>
@@ -33,7 +41,7 @@
       </tr>
     } @empty {
       <tr>
-        <td colspan="6">Aucune commande pour l'instant.</td>
+        <td colspan="8">Aucune commande pour l'instant.</td>
       </tr>
     }
   </tbody>

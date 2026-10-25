@@ -1,5 +1,7 @@
 <h2>Stock</h2>
 
+<p class="hint">Coût moyen : ce que coûte en moyenne une unité en stock (achats et fabrication). Le total du stock est sur le tableau de bord.</p>
+
 <p>
   @if (alertCount()) {
     <strong class="warn">{{ alertCount() }} produit(s) à surveiller</strong> (rupture ou sous le seuil).
@@ -20,6 +22,8 @@
       <th scope="col" class="num">Disponible</th>
       <th scope="col">Unité</th>
       <th scope="col" class="num">Seuil</th>
+      <th scope="col" class="num">Coût moyen</th>
+      <th scope="col" class="num">Valeur</th>
       <th scope="col">Alerte</th>
       <th scope="col"><span class="sr-only">Détail</span></th>
     </tr>
@@ -32,6 +36,8 @@
         <td class="num">{{ l.available }}</td>
         <td>{{ l.unit }}</td>
         <td class="num">{{ l.minStock }}</td>
+        <td class="num">{{ l.avgCost }}</td>
+        <td class="num">{{ l.value }}</td>
         <td>
           @if (l.alert === 'RUPTURE') {
             <span class="badge rupture">Rupture</span>
@@ -47,7 +53,7 @@
       </tr>
     } @empty {
       <tr>
-        <td colspan="7">{{ onlyAlerts() ? 'Aucune alerte.' : 'Aucun produit.' }}</td>
+        <td colspan="9">{{ onlyAlerts() ? 'Aucune alerte.' : 'Aucun produit.' }}</td>
       </tr>
     }
   </tbody>
@@ -62,6 +68,7 @@
           <th scope="col">Date</th>
           <th scope="col">Mouvement</th>
           <th scope="col" class="num">Quantité</th>
+          <th scope="col" class="num">Coût unitaire</th>
           <th scope="col">Motif</th>
         </tr>
       </thead>
@@ -71,11 +78,12 @@
             <td>{{ m.createdAt | date: 'dd/MM/yyyy HH:mm' }}</td>
             <td>{{ m.type === 'IN' ? 'Entrée' : 'Sortie' }}</td>
             <td class="num">{{ m.type === 'IN' ? '+' : '−' }}{{ m.quantity }}</td>
+            <td class="num" [attr.title]="m.unitCost === null ? 'Mouvement fait avant le calcul des coûts' : null">{{ m.unitCost ?? '—' }}</td>
             <td>{{ m.reason }}</td>
           </tr>
         } @empty {
           <tr>
-            <td colspan="4">Aucun mouvement.</td>
+            <td colspan="5">Aucun mouvement.</td>
           </tr>
         }
       </tbody>
