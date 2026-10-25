@@ -3,6 +3,7 @@ package dev.ledgerline.sales;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -174,6 +175,35 @@ class SalesControllerTests {
 			.andExpect(content().contentType(MediaType.APPLICATION_PDF))
 			.andReturn().getResponse().getContentAsByteArray();
 		Assertions.assertThat(new String(pdf, 0, 5)).isEqualTo("%PDF-");
+	}
+
+	@Test
+	void aDraftQuoteCanBeRewrittenButNotOnceSent() throws Exception {
+		Long id = createQuote();
+		String url = "/api/quotes/" + id;
+		String newLines = """
+				{"partnerId":%d,"lines":[{"productId":%d,"quantity":"10"}]}""".formatted(client.getId(), screw.getId());
+
+		mockMvc.perform(put(url).with(COMMERCIAL).contentType(MediaType.APPLICATION_JSON).content(newLines))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.lines.length()").value(1))
+			.andExpect(jsonPath("$.lines[0].position").value(1))
+			.andExpect(jsonPath("$.totalInclVat").value("4.20"));
+
+		postAs(COMMERCIAL, url + "/send", "").andExpect(status().isOk());
+		mockMvc.perform(put(url).with(COMMERCIAL).contentType(MediaType.APPLICATION_JSON).content(newLines))
+			.andExpect(status().isConflict())
+			.andExpect(jsonPath("$.message").value("Seul un devis en brouillon peut être modifié (celui-ci est ENVOYE)."));
+		mockMvc.perform(put(url).with(jwt().authorities(new SimpleGrantedAuthority("ROLE_MAGASINIER")))
+			.contentType(MediaType.APPLICATION_JSON).content(newLines))
+			.andExpect(status().isForbidden());
+	}
+
+	@Test
+	void unknownWriteRoutesAreClosedByDefault() throws Exception {
+		mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/api/quotes/1")
+			.with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
+			.andExpect(status().isForbidden());
 	}
 
 }

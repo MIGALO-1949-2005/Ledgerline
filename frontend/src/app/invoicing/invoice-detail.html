@@ -8,6 +8,9 @@
     <span [class.warn]="inv.summary.overdue">{{ inv.summary.dueOn | date: 'dd/MM/yyyy' }}</span>
   </p>
   <p>
+    <button type="button" (click)="downloadPdf()">Télécharger le PDF</button>
+  </p>
+  <p>
     <span class="badge" [attr.data-status]="inv.summary.status">{{ statusLabel[inv.summary.status] }}</span>
     @if (inv.summary.overdue) {
       <span class="badge late">En retard</span>

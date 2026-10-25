@@ -1,0 +1,52 @@
+<h2>Utilisateurs</h2>
+
+<table>
+  <thead>
+    <tr>
+      <th scope="col">Nom</th>
+      <th scope="col">Email</th>
+      <th scope="col">Rôle</th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (u of users(); track u.id) {
+      <tr>
+        <td>{{ u.name }}</td>
+        <td>{{ u.email }}</td>
+        <td>{{ roleLabel[u.role] }}</td>
+      </tr>
+    }
+  </tbody>
+</table>
+
+<h3>Créer un compte</h3>
+<form [formGroup]="form" (ngSubmit)="create()" novalidate>
+  <label>
+    Nom
+    <input formControlName="name" maxlength="200" [attr.aria-invalid]="!!fieldError('name')" aria-describedby="err-name" />
+    <span id="err-name" class="error">{{ fieldError('name') }}</span>
+  </label>
+  <label>
+    Email
+    <input formControlName="email" type="email" autocomplete="off" [attr.aria-invalid]="!!fieldError('email')" aria-describedby="err-email" />
+    <span id="err-email" class="error">{{ fieldError('email') }}</span>
+  </label>
+  <label>
+    Mot de passe (12 caractères min.)
+    <input formControlName="password" type="password" autocomplete="new-password" [attr.aria-invalid]="!!fieldError('password')" aria-describedby="err-password" />
+    <span id="err-password" class="error">{{ fieldError('password') }}</span>
+  </label>
+  <label>
+    Rôle
+    <select formControlName="role">
+      @for (r of roles; track r) {
+        <option [value]="r">{{ roleLabel[r] }}</option>
+      }
+    </select>
+  </label>
+  <button type="submit">Créer le compte</button>
+</form>
+
+@if (saved()) {
+  <p role="status">{{ saved() }}</p>
+}

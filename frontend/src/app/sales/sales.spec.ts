@@ -53,6 +53,7 @@ describe('Ventes', () => {
       const fixture = TestBed.createComponent(Quotes);
       const el = fixture.nativeElement as HTMLElement;
       http.expectOne('/api/quotes').flush([QUOTE]);
+      await fixture.whenStable(); // le formulaire (composant enfant) apparaît, puis charge clients et produits
       http.expectOne('/api/partners').flush([
         { id: 1, type: 'CLIENT', name: 'Client Exemple Alpha' },
         { id: 2, type: 'SUPPLIER', name: 'Fournisseur Exemple Beta' },
@@ -164,6 +165,35 @@ describe('Ventes', () => {
         .flush({ message: 'Impossible de passer le devis de ENVOYE à ENVOYE.' }, { status: 409, statusText: 'Conflict' });
       await fixture.whenStable();
       expect(el.querySelector('[role="alert"]')?.textContent).toContain('Impossible de passer le devis');
+    });
+
+    it('rewrites a draft quote with the shared form', async () => {
+      signInAs('COMMERCIAL');
+      const { fixture, el, button } = await setup('BROUILLON');
+      button('Modifier')!.click();
+      await fixture.whenStable();
+      http.expectOne('/api/partners').flush([{ id: 1, type: 'CLIENT', name: 'Client Exemple Alpha' }]);
+      http.expectOne('/api/products').flush([{ id: 1, reference: 'EX-01', name: 'Produit', unit: 'M2', unitPrice: '85.00' }]);
+      await fixture.whenStable();
+
+      const qty = el.querySelector<HTMLInputElement>('input[formControlName="quantity"]')!;
+      expect(qty.value).toBe('12.5'); // prérempli avec la ligne existante
+      qty.value = '10';
+      qty.dispatchEvent(new Event('input'));
+      el.querySelector('app-quote-form form')!.dispatchEvent(new Event('submit'));
+
+      const put = http.expectOne({ method: 'PUT', url: '/api/quotes/5' });
+      expect(put.request.body).toEqual({ partnerId: 1, lines: [{ productId: 1, quantity: '10' }] });
+      put.flush({ ...QUOTE, totalInclVat: '1020.00' });
+      await fixture.whenStable();
+      expect(el.querySelector('app-quote-form')).toBeNull();
+      expect(el.querySelector('[role="status"]')?.textContent).toContain('Devis modifié');
+    });
+
+    it('does not offer to edit a quote already sent', async () => {
+      signInAs('COMMERCIAL');
+      const { button } = await setup('ENVOYE');
+      expect(button('Modifier')).toBeUndefined();
     });
 
     it('lets a magasinier read the quote but not change it', async () => {

@@ -1,0 +1,146 @@
+<h2>Fabrication</h2>
+
+<section aria-labelledby="bom-title">
+  <h3 id="bom-title">Nomenclature (de quoi est fait un produit)</h3>
+  <label>
+    Produit
+    <select [formControl]="bomProduct">
+      <option [ngValue]="0" disabled>— choisir —</option>
+      @for (p of products(); track p.id) {
+        <option [ngValue]="p.id">{{ p.reference }} – {{ p.name }}</option>
+      }
+    </select>
+  </label>
+
+  @if (bom(); as b) {
+    @if (!editingBom()) {
+      <table>
+        <caption>Pour fabriquer 1 {{ b.reference }}, il faut :</caption>
+        <thead>
+          <tr>
+            <th scope="col">Composant</th>
+            <th scope="col" class="num">Quantité</th>
+            <th scope="col">Unité</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (l of b.lines; track l.componentId) {
+            <tr>
+              <td>{{ l.reference }} – {{ l.name }}</td>
+              <td class="num">{{ l.quantity }}</td>
+              <td>{{ l.unit }}</td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="3">Pas de nomenclature : ce produit est acheté, pas fabriqué.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      @if (canEdit) {
+        <button type="button" (click)="editBom()">Modifier la nomenclature</button>
+      }
+    } @else {
+      <form [formGroup]="bomForm" (ngSubmit)="saveBom()" novalidate>
+        <fieldset formArrayName="lines">
+          <legend>Composants pour 1 {{ b.reference }}</legend>
+          @for (line of bomForm.controls.lines.controls; track line; let i = $index) {
+            <div class="line" [formGroupName]="i">
+              <label>
+                Composant
+                <select formControlName="componentId">
+                  <option [ngValue]="0" disabled>— choisir —</option>
+                  @for (p of components(); track p.id) {
+                    <option [ngValue]="p.id">{{ p.reference }} – {{ p.name }} ({{ p.unit }})</option>
+                  }
+                </select>
+              </label>
+              <label>
+                Quantité
+                <input formControlName="quantity" inputmode="decimal" />
+              </label>
+              <button type="button" (click)="removeComponent(i)" [attr.aria-label]="'Retirer le composant ' + (i + 1)">Retirer</button>
+            </div>
+          }
+          <button type="button" (click)="addComponent()">+ Ajouter un composant</button>
+        </fieldset>
+        <div class="actions">
+          <button type="submit">Enregistrer la nomenclature</button>
+          <button type="button" (click)="editingBom.set(false)">Annuler</button>
+        </div>
+      </form>
+    }
+  }
+</section>
+
+<section aria-labelledby="orders-title">
+  <h3 id="orders-title">Ordres de fabrication</h3>
+  <table>
+    <thead>
+      <tr>
+        <th scope="col">Numéro</th>
+        <th scope="col">Produit</th>
+        <th scope="col" class="num">Quantité</th>
+        <th scope="col">Composants nécessaires</th>
+        <th scope="col">État</th>
+        <th scope="col"><span class="sr-only">Action</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (o of orders(); track o.id) {
+        <tr>
+          <td>{{ o.number }}</td>
+          <td>{{ o.reference }} – {{ o.name }}</td>
+          <td class="num">{{ o.quantity }}</td>
+          <td>
+            @for (c of o.components; track c.componentId; let last = $last) {
+              {{ c.quantity }} {{ c.reference }}{{ last ? '' : ', ' }}
+            }
+          </td>
+          <td>
+            <span class="status" [attr.data-status]="o.status">
+              {{ o.status === 'TERMINE' ? 'Terminé le ' + (o.completedAt | date: 'dd/MM/yyyy') : 'Planifié' }}
+            </span>
+          </td>
+          <td>
+            @if (canEdit && o.status === 'PLANIFIE') {
+              <button type="button" (click)="complete(o)" [disabled]="busy() !== null">
+                {{ busy() === o.id ? 'En cours…' : 'Terminer' }}
+              </button>
+            }
+          </td>
+        </tr>
+      } @empty {
+        <tr>
+          <td colspan="6">Aucun ordre de fabrication.</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+
+  @if (canEdit) {
+    <form class="line" [formGroup]="planForm" (ngSubmit)="plan()" novalidate>
+      <label>
+        Produit à fabriquer
+        <select formControlName="productId">
+          <option [ngValue]="0" disabled>— choisir —</option>
+          @for (p of products(); track p.id) {
+            <option [ngValue]="p.id">{{ p.reference }} – {{ p.name }}</option>
+          }
+        </select>
+      </label>
+      <label>
+        Quantité
+        <input formControlName="quantity" inputmode="decimal" />
+      </label>
+      <button type="submit">Planifier</button>
+    </form>
+  }
+</section>
+
+@if (info()) {
+  <p role="status">{{ info() }}</p>
+}
+@if (error()) {
+  <p role="alert" class="error">{{ error() }}</p>
+}

@@ -11,4 +11,10 @@ Cocher chaque étape une fois faite ET comprise.
 - [x] **6. Stock** : mouvements, stock disponible, alerte de stock bas. Concepts : cohérence des données, requêtes agrégées.
 - [x] **7. Facturation** : facture depuis la commande, TVA, paiements. Concepts : `BigDecimal`, arrondis, tests de calcul.
 - [x] **8. Tableau de bord** : chiffre du mois, top produits, graphiques. Concepts : requêtes de statistiques, graphiques Angular.
-- [ ] **9. Plus tard (au choix)** : fabrication, achats, application mobile, Docker, mise en ligne.
+- [ ] **9. Pour aller plus loin** (tout, dans cet ordre : d'abord les fonctions, puis l'emballage, puis la mise en ligne)
+  - [x] **9a. Achats** : commande fournisseur, réception qui fait entrer le stock. Concepts : réutiliser une machine à états, mouvements de stock liés.
+  - [x] **9b. Améliorations** : modifier un devis brouillon, PDF de facture, page Utilisateurs (admin). Concepts : PUT/remplacement de lignes, gestion des comptes.
+  - [x] **9c. Fabrication** : nomenclature (de quoi est fait un produit), ordre de fabrication qui consomme les composants et produit le fini. Concepts : relations produit ↔ composants, transaction multi-mouvements.
+  - [x] **9d. Docker** : base + backend + frontend lancés d'une seule commande. Concepts : image, conteneur, docker compose.
+  - [ ] **9e. Préparer la mise en ligne** : cookie HttpOnly, HTTPS, réglages de production. Concepts : sécurité web, configuration par environnement.
+  - Application mobile : plus tard, hors de ce plan.

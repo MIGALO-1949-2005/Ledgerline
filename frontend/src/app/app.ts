@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { AuthService, Role } from './auth/auth.service';
+import { AuthService, ROLE_LABEL } from './auth/auth.service';
 
 @Component({
   imports: [RouterLink, RouterLinkActive, RouterOutlet],
@@ -12,11 +12,7 @@ import { AuthService, Role } from './auth/auth.service';
 export class App {
   protected readonly auth = inject(AuthService);
   protected readonly message = signal('Chargement…');
-  protected readonly roleLabels: Record<Role, string> = {
-    ADMIN: 'Administrateur',
-    COMMERCIAL: 'Commercial',
-    MAGASINIER: 'Magasinier',
-  };
+  protected readonly roleLabels = ROLE_LABEL;
 
   constructor() {
     inject(HttpClient)

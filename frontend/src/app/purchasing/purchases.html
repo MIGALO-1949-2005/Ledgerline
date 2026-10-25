@@ -1,0 +1,82 @@
+<h2>Achats</h2>
+
+<table>
+  <thead>
+    <tr>
+      <th scope="col">Numéro</th>
+      <th scope="col">Fournisseur</th>
+      <th scope="col">Créé le</th>
+      <th scope="col">État</th>
+      <th scope="col" class="num">Total TTC</th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (p of purchases(); track p.id) {
+      <tr>
+        <td><a [routerLink]="['/purchases', p.id]">{{ p.number }}</a></td>
+        <td>{{ p.supplierName }}</td>
+        <td>{{ p.createdAt | date: 'dd/MM/yyyy' }}</td>
+        <td><span class="status" [attr.data-status]="p.status">{{ statusLabel[p.status] }}</span></td>
+        <td class="num">{{ p.totalInclVat }}</td>
+      </tr>
+    } @empty {
+      <tr>
+        <td colspan="5">Aucun achat pour l'instant.</td>
+      </tr>
+    }
+  </tbody>
+</table>
+
+@if (canEdit) {
+  <h3>Nouvel achat</h3>
+  <form [formGroup]="form" (ngSubmit)="create()" novalidate>
+    <label>
+      Fournisseur
+      <select formControlName="supplierId">
+        <option [ngValue]="0" disabled>— choisir —</option>
+        @for (s of suppliers(); track s.id) {
+          <option [ngValue]="s.id">{{ s.name }}</option>
+        }
+      </select>
+    </label>
+
+    <fieldset formArrayName="lines">
+      <legend>Lignes</legend>
+      <button type="button" (click)="fillFromAlerts()">Préremplir avec les produits en alerte de stock</button>
+      @for (line of form.controls.lines.controls; track line; let i = $index) {
+        <div class="line" [formGroupName]="i">
+          <label>
+            Produit
+            <select formControlName="productId">
+              <option [ngValue]="0" disabled>— choisir —</option>
+              @for (p of products(); track p.id) {
+                <option [ngValue]="p.id">{{ p.reference }} – {{ p.name }} ({{ p.unit }})</option>
+              }
+            </select>
+          </label>
+          <label>
+            Quantité
+            <input formControlName="quantity" inputmode="decimal" />
+          </label>
+          <label>
+            Coût d'achat HT (unité)
+            <input formControlName="unitCost" inputmode="decimal" placeholder="52.00" />
+          </label>
+          @if (form.controls.lines.length > 1) {
+            <button type="button" (click)="removeLine(i)" [attr.aria-label]="'Retirer la ligne ' + (i + 1)">Retirer</button>
+          }
+        </div>
+      }
+      <button type="button" (click)="addLine()">+ Ajouter une ligne</button>
+    </fieldset>
+
+    <button type="submit">Créer l'achat</button>
+  </form>
+}
+
+@if (info()) {
+  <p role="status">{{ info() }}</p>
+}
+@if (error()) {
+  <p role="alert" class="error">{{ error() }}</p>
+}

@@ -46,10 +46,16 @@ public class SecurityConfig {
 				.requestMatchers(HttpMethod.POST, "/api/products").hasAnyRole("ADMIN", "MAGASINIER")
 				.requestMatchers(HttpMethod.POST, "/api/partners").hasAnyRole("ADMIN", "COMMERCIAL")
 				.requestMatchers(HttpMethod.POST, "/api/quotes", "/api/quotes/**").hasAnyRole("ADMIN", "COMMERCIAL")
+				.requestMatchers(HttpMethod.PUT, "/api/quotes/**").hasAnyRole("ADMIN", "COMMERCIAL")
 				.requestMatchers(HttpMethod.POST, "/api/orders/*/invoice", "/api/invoices/**").hasAnyRole("ADMIN", "COMMERCIAL")
+				.requestMatchers(HttpMethod.POST, "/api/purchases", "/api/purchases/**").hasAnyRole("ADMIN", "MAGASINIER")
+				.requestMatchers(HttpMethod.PUT, "/api/products/*/bom").hasAnyRole("ADMIN", "MAGASINIER")
+				.requestMatchers(HttpMethod.POST, "/api/manufacturing", "/api/manufacturing/**").hasAnyRole("ADMIN", "MAGASINIER")
 				.requestMatchers(HttpMethod.POST, "/api/stock/**").hasAnyRole("ADMIN", "MAGASINIER")
 				.requestMatchers(HttpMethod.PUT, "/api/stock/**").hasAnyRole("ADMIN", "MAGASINIER")
-				.anyRequest().authenticated())
+				.requestMatchers(HttpMethod.GET, "/api/**").authenticated()
+				// Tout le reste est refusé : une nouvelle route d'écriture oubliée ici reste fermée par défaut.
+				.anyRequest().denyAll())
 			// Le jeton voyage dans l'en-tête Authorization, pas dans un cookie : pas de session, et pas d'attaque CSRF possible.
 			.sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 			.csrf(csrf -> csrf.disable())

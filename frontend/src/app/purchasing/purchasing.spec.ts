@@ -1,0 +1,151 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
+import { Role } from '../auth/auth.service';
+import { signInAs } from '../testing';
+import { PurchaseDetail } from './purchase-detail';
+import { Purchases } from './purchases';
+import { Purchase } from './purchasing.service';
+
+const PURCHASE: Purchase = {
+  id: 3,
+  number: 'ACH-00003',
+  supplierId: 2,
+  supplierName: 'Fournisseur Exemple Beta',
+  status: 'BROUILLON',
+  createdAt: '2026-10-25T15:00:00+01:00',
+  receivedAt: null,
+  lines: [
+    { position: 1, productId: 1, reference: 'EX-01', name: 'Tôle', unit: 'M2', quantity: '30', unitCost: '52.00', vatRate: '20.00', totalExclVat: '1560.00' },
+  ],
+  totalExclVat: '1560.00',
+  totalVat: '312.00',
+  totalInclVat: '1872.00',
+};
+
+describe('Achats', () => {
+  let http: HttpTestingController;
+
+  function configure(role: Role, component: unknown) {
+    signInAs(role);
+    TestBed.configureTestingModule({
+      imports: [component as never],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+    });
+    http = TestBed.inject(HttpTestingController);
+  }
+
+  afterEach(() => sessionStorage.clear());
+
+  describe('Purchases', () => {
+    async function setup() {
+      configure('MAGASINIER', Purchases);
+      const fixture = TestBed.createComponent(Purchases);
+      const el = fixture.nativeElement as HTMLElement;
+      http.expectOne('/api/purchases').flush([PURCHASE]);
+      http.expectOne('/api/partners').flush([
+        { id: 1, type: 'CLIENT', name: 'Client Exemple Alpha' },
+        { id: 2, type: 'SUPPLIER', name: 'Fournisseur Exemple Beta' },
+      ]);
+      http.expectOne('/api/products').flush([{ id: 1, reference: 'EX-01', name: 'Tôle', unit: 'M2' }, { id: 5, reference: 'EX-05', name: 'Vis', unit: 'PIECE' }]);
+      await fixture.whenStable();
+      const button = (text: string) => [...el.querySelectorAll('button')].find((b) => b.textContent?.includes(text))!;
+      return { fixture, el, button };
+    }
+
+    function choose(select: HTMLSelectElement, index: number) {
+      select.selectedIndex = index;
+      select.dispatchEvent(new Event('change'));
+    }
+
+    function type(input: HTMLInputElement, value: string) {
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+    }
+
+    it('lists purchases and offers only suppliers', async () => {
+      const { el } = await setup();
+      expect(el.querySelector('tbody')?.textContent).toContain('ACH-00003');
+      const options = [...el.querySelectorAll('select[formControlName="supplierId"] option')].map((o) => o.textContent);
+      expect(options).toContain('Fournisseur Exemple Beta');
+      expect(options).not.toContain('Client Exemple Alpha');
+    });
+
+    it('prefills one line per product in stock alert', async () => {
+      const { fixture, el, button } = await setup();
+      button('Préremplir').click();
+      http.expectOne('/api/stock').flush([
+        { productId: 1, reference: 'EX-01', name: 'Tôle', unit: 'M2', available: '15', minStock: '20', alert: 'BAS' },
+        { productId: 5, reference: 'EX-05', name: 'Vis', unit: 'PIECE', available: '0', minStock: '0', alert: 'RUPTURE' },
+        { productId: 9, reference: 'EX-09', name: 'OK', unit: 'PIECE', available: '50', minStock: '0', alert: null },
+      ]);
+      await fixture.whenStable();
+      const quantities = [...el.querySelectorAll<HTMLInputElement>('input[formControlName="quantity"]')].map((i) => i.value);
+      expect(quantities).toEqual(['20', '1']);
+      expect(el.querySelector('[role="status"]')?.textContent).toContain('2 produit(s) en alerte');
+    });
+
+    it('creates the purchase then opens it', async () => {
+      const { el } = await setup();
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      choose(el.querySelector('select[formControlName="supplierId"]')!, 1);
+      choose(el.querySelector('select[formControlName="productId"]')!, 1);
+      type(el.querySelector('input[formControlName="quantity"]')!, '30');
+      type(el.querySelector('input[formControlName="unitCost"]')!, '52');
+      el.querySelector('form')!.dispatchEvent(new Event('submit'));
+
+      const post = http.expectOne({ method: 'POST', url: '/api/purchases' });
+      expect(post.request.body).toEqual({ supplierId: 2, lines: [{ productId: 1, quantity: '30', unitCost: '52' }] });
+      post.flush(PURCHASE);
+      expect(navigate).toHaveBeenCalledWith(['/purchases', 3]);
+    });
+
+    it('refuses a line without a cost', async () => {
+      const { fixture, el } = await setup();
+      choose(el.querySelector('select[formControlName="supplierId"]')!, 1);
+      choose(el.querySelector('select[formControlName="productId"]')!, 1);
+      el.querySelector('form')!.dispatchEvent(new Event('submit'));
+      await fixture.whenStable();
+      http.expectNone({ method: 'POST' });
+      expect(el.querySelector('[role="alert"]')?.textContent).toContain('un coût');
+    });
+  });
+
+  describe('PurchaseDetail', () => {
+    async function setup(role: Role, status: Purchase['status']) {
+      configure(role, PurchaseDetail);
+      const fixture = TestBed.createComponent(PurchaseDetail);
+      fixture.componentRef.setInput('id', 3);
+      fixture.detectChanges();
+      http.expectOne('/api/purchases/3').flush({ ...PURCHASE, status });
+      await fixture.whenStable();
+      const el = fixture.nativeElement as HTMLElement;
+      return { fixture, el, button: el.querySelector<HTMLButtonElement>('.actions button') };
+    }
+
+    it('receives a sent purchase and says the stock went up', async () => {
+      const { fixture, el, button } = await setup('MAGASINIER', 'ENVOYEE');
+      expect(button?.textContent).toContain('Réceptionner');
+      button!.click();
+      http.expectOne({ method: 'POST', url: '/api/purchases/3/receive' }).flush({ ...PURCHASE, status: 'RECUE', receivedAt: '2026-10-25T16:00:00+01:00' });
+      await fixture.whenStable();
+      expect(el.querySelector('[role="status"]')?.textContent).toContain('le stock a été augmenté');
+      expect(el.querySelector('.actions')).toBeNull();
+    });
+
+    it('shows the server message when the change is refused', async () => {
+      const { fixture, el, button } = await setup('ADMIN', 'BROUILLON');
+      button!.click();
+      http.expectOne('/api/purchases/3/send').flush({ message: "Impossible de passer l'achat de ENVOYEE à ENVOYEE." }, { status: 409, statusText: 'Conflict' });
+      await fixture.whenStable();
+      expect(el.querySelector('[role="alert"]')?.textContent).toContain("Impossible de passer l'achat");
+    });
+
+    it('lets a commercial read the purchase but not move it', async () => {
+      const { el, button } = await setup('COMMERCIAL', 'ENVOYEE');
+      expect(el.textContent).toContain('ACH-00003');
+      expect(button).toBeNull();
+    });
+  });
+});

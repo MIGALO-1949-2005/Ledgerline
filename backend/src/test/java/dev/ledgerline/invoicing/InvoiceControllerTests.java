@@ -162,4 +162,17 @@ class InvoiceControllerTests {
 			.andExpect(status().isForbidden());
 	}
 
+	@Test
+	void invoiceDownloadsAsPdf() throws Exception {
+		Long id = invoiceId();
+		pay(id, """
+				{"amount":"55","method":"ESPECES"}""").andExpect(status().isCreated());
+		byte[] pdf = mockMvc.perform(get("/api/invoices/" + id + "/pdf").with(ADMIN))
+			.andExpect(status().isOk())
+			.andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content()
+				.contentType(MediaType.APPLICATION_PDF))
+			.andReturn().getResponse().getContentAsByteArray();
+		org.assertj.core.api.Assertions.assertThat(new String(pdf, 0, 5)).isEqualTo("%PDF-");
+	}
+
 }

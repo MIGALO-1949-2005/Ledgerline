@@ -111,6 +111,17 @@ describe('Facturation', () => {
       expect(el.querySelector('[role="alert"]')?.textContent).toContain('Paiement trop élevé');
     });
 
+    it('downloads the invoice as a PDF', async () => {
+      const { el } = await setup('MAGASINIER');
+      URL.createObjectURL = vi.fn(() => 'blob:facture');
+      URL.revokeObjectURL = vi.fn();
+      const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+      [...el.querySelectorAll('button')].find((b) => b.textContent?.includes('PDF'))!.click();
+      http.expectOne('/api/invoices/6/pdf').flush(new Blob(['%PDF-'], { type: 'application/pdf' }));
+      expect(click).toHaveBeenCalled();
+      click.mockRestore();
+    });
+
     it('lets a magasinier read the invoice but not record payments', async () => {
       const { el } = await setup('MAGASINIER');
       expect(el.textContent).toContain('FAC-00006');

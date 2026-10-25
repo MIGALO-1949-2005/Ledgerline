@@ -21,7 +21,8 @@ td {
   background: #eee;
 }
 
-.status[data-status='ENVOYE'] {
+.status[data-status='ENVOYE'],
+.status[data-status='ENVOYEE'] {
   background: #e3ecff;
 }
 
@@ -29,7 +30,9 @@ td {
   background: #fff2cc;
 }
 
-.status[data-status='COMMANDE'] {
+.status[data-status='COMMANDE'],
+.status[data-status='RECUE'],
+.status[data-status='TERMINE'] {
   background: #dff3e4;
 }
 
@@ -93,4 +96,18 @@ label {
 
 .steps li[aria-current='step'] {
   font-weight: bold;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+/* Un formulaire sur une seule ligne (ex. « Planifier ») : champs côte à côte, alignés à gauche. */
+form.line {
+  flex-direction: row;
+  align-items: end;
 }

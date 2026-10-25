@@ -3,13 +3,15 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, input, numberAttribute, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../auth/auth.service';
-import { NEXT_STEP, Quote, STATUS_LABEL, SalesService } from './sales.service';
+import { saveFile } from '../download';
+import { QuoteForm } from './quote-form';
+import { NEXT_STEP, NewQuote, Quote, STATUS_LABEL, SalesService } from './sales.service';
 
 const STEPS = ['BROUILLON', 'ENVOYE', 'ACCEPTE', 'COMMANDE'] as const;
 
 @Component({
   selector: 'app-quote-detail',
-  imports: [DatePipe, RouterLink],
+  imports: [DatePipe, QuoteForm, RouterLink],
   templateUrl: './quote-detail.html',
   styleUrl: './sales.css',
 })
@@ -25,9 +27,16 @@ export class QuoteDetail {
   protected readonly quote = signal<Quote | null>(null);
   protected readonly error = signal('');
   protected readonly busy = signal(false);
+  protected readonly editing = signal(false);
+  protected readonly saved = signal('');
   protected readonly next = computed(() => {
     const q = this.quote();
     return q ? NEXT_STEP[q.status] : undefined;
+  });
+  // Ce que le formulaire attend pour se préremplir. computed() : le même objet tant que le devis ne change pas.
+  protected readonly asForm = computed<NewQuote | null>(() => {
+    const q = this.quote();
+    return q ? { partnerId: q.partnerId, lines: q.lines.map((l) => ({ productId: l.productId, quantity: l.quantity })) } : null;
   });
   protected readonly stepIndex = computed(() => STEPS.indexOf(this.quote()?.status ?? 'BROUILLON'));
 
@@ -56,18 +65,24 @@ export class QuoteDetail {
     });
   }
 
+  protected update(changes: NewQuote) {
+    this.error.set('');
+    this.saved.set('');
+    this.sales.update(this.id(), changes).subscribe({
+      next: (q) => {
+        this.quote.set(q);
+        this.editing.set(false);
+        this.saved.set('Devis modifié. Les prix ont été repris des produits actuels.');
+      },
+      error: (e: HttpErrorResponse) => this.error.set(e.error?.message ?? 'Modification refusée par le serveur.'),
+    });
+  }
+
   protected downloadPdf() {
     const q = this.quote();
     if (!q) return;
     this.sales.pdf(q.id).subscribe({
-      next: (blob) => {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `${q.number}.pdf`;
-        a.click();
-        URL.revokeObjectURL(url);
-      },
+      next: (blob) => saveFile(blob, `${q.number}.pdf`),
       error: () => this.error.set('Impossible de télécharger le PDF.'),
     });
   }

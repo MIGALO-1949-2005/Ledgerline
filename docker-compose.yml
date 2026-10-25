@@ -1,0 +1,44 @@
+# Toute l'appli en une commande :   docker compose up --build
+# puis ouvrir http://localhost:8088   (arrêter : docker compose down)
+#
+# 3 conteneurs qui se parlent sur un réseau privé ; seul « frontend » est visible depuis ton PC.
+# Les secrets viennent du fichier .env (ignoré par Git) : copie .env.example en .env et remplis-le.
+
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: ledgerline
+      POSTGRES_USER: ledgerline
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Mets DB_PASSWORD dans le fichier .env}
+    volumes:
+      # Les données survivent à « docker compose down » (elles sont effacées seulement avec « down -v »).
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ledgerline"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    environment:
+      # « db » = le nom du service ci-dessus : Docker le transforme en adresse sur le réseau privé.
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/ledgerline
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
+      LEDGERLINE_JWT_SECRET: ${JWT_SECRET:?Mets JWT_SECRET dans le fichier .env}
+      LEDGERLINE_FIRST_ADMIN_EMAIL: ${FIRST_ADMIN_EMAIL:-admin@ledgerline.example}
+      LEDGERLINE_FIRST_ADMIN_PASSWORD: ${FIRST_ADMIN_PASSWORD:?Mets FIRST_ADMIN_PASSWORD dans le fichier .env}
+    depends_on:
+      db:
+        condition: service_healthy   # attend que PostgreSQL soit prêt, pas seulement démarré
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "8088:80"   # ton PC:8088 → nginx:80 dans le conteneur
+    depends_on:
+      - backend
+
+volumes:
+  db-data:

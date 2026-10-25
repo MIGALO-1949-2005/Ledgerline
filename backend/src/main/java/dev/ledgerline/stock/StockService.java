@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.function.BiFunction;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -11,8 +12,12 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import dev.ledgerline.BusinessRuleException;
+import dev.ledgerline.manufacturing.ManufacturingLine;
+import dev.ledgerline.manufacturing.ManufacturingOrder;
 import dev.ledgerline.product.Product;
 import dev.ledgerline.product.ProductRepository;
+import dev.ledgerline.purchasing.PurchaseLine;
+import dev.ledgerline.purchasing.PurchaseOrder;
 import dev.ledgerline.sales.QuoteLine;
 import dev.ledgerline.sales.SalesOrder;
 import dev.ledgerline.stock.StockDtos.MoveRequest;
@@ -60,20 +65,48 @@ public class StockService {
 
 	// Appelé par SalesService DANS sa transaction : si un produit manque, la commande entière est annulée.
 	public void takeOutForOrder(SalesOrder order) {
-		// Quantités regroupées par produit, triées par id : on verrouille toujours dans le même ordre,
-		// ainsi deux commandes simultanées ne s'attendent jamais l'une l'autre en boucle (interblocage).
 		Map<Long, BigDecimal> needed = new TreeMap<>();
 		Map<Long, Product> byId = new TreeMap<>();
 		for (QuoteLine line : order.getQuote().getLines()) {
 			needed.merge(line.getProduct().getId(), line.getQuantity(), BigDecimal::add);
 			byId.putIfAbsent(line.getProduct().getId(), line.getProduct());
 		}
+		takeOut(needed, byId, (product, quantity) -> new StockMove(product, StockMove.Type.OUT, quantity,
+				"Commande " + order.number(), order));
+	}
+
+	// Appelé par ManufacturingService DANS sa transaction : consomme les composants, PUIS fait entrer le produit fini.
+	// S'il manque un seul composant, rien ne bouge (ni sortie, ni entrée).
+	public void manufacture(ManufacturingOrder order) {
+		Map<Long, BigDecimal> needed = new TreeMap<>();
+		Map<Long, Product> byId = new TreeMap<>();
+		for (ManufacturingLine line : order.getLines()) {
+			needed.put(line.getComponent().getId(), line.getQuantity());
+			byId.put(line.getComponent().getId(), line.getComponent());
+		}
+		takeOut(needed, byId,
+				(component, quantity) -> StockMove.manufactured(component, StockMove.Type.OUT, quantity, order));
+		moves.save(StockMove.manufactured(order.getProduct(), StockMove.Type.IN, order.getQuantity(), order));
+	}
+
+	// Vérifie TOUT d'abord, puis sort tout : pas de sortie à moitié faite.
+	// Produits triés par id (TreeMap) : on verrouille toujours dans le même ordre, ainsi deux opérations
+	// simultanées ne s'attendent jamais l'une l'autre en boucle (interblocage).
+	private void takeOut(Map<Long, BigDecimal> needed, Map<Long, Product> byId,
+			BiFunction<Product, BigDecimal, StockMove> moveFor) {
 		for (Map.Entry<Long, BigDecimal> e : needed.entrySet()) {
 			checkEnough(lock(e.getKey()), e.getValue());
 		}
 		for (Map.Entry<Long, BigDecimal> e : needed.entrySet()) {
-			moves.save(new StockMove(byId.get(e.getKey()), StockMove.Type.OUT, e.getValue(),
-					"Commande " + order.number(), order));
+			moves.save(moveFor.apply(byId.get(e.getKey()), e.getValue()));
+		}
+	}
+
+	// Appelé par PurchaseService DANS sa transaction : une entrée par ligne d'achat.
+	// Pas de contrôle de stock ici : une entrée ne peut jamais rendre le stock négatif.
+	public void receive(PurchaseOrder purchase) {
+		for (PurchaseLine line : purchase.getLines()) {
+			moves.save(StockMove.received(line.getProduct(), line.getQuantity(), purchase));
 		}
 	}
 
