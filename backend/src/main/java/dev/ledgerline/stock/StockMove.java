@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 
 import dev.ledgerline.product.Product;
+import dev.ledgerline.purchasing.PurchaseOrder;
 import dev.ledgerline.sales.SalesOrder;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -37,6 +38,9 @@ public class StockMove {
 	@ManyToOne(fetch = FetchType.LAZY)
 	private SalesOrder salesOrder;
 
+	@ManyToOne(fetch = FetchType.LAZY)
+	private PurchaseOrder purchaseOrder;
+
 	private OffsetDateTime createdAt = OffsetDateTime.now();
 
 	protected StockMove() {
@@ -48,6 +52,13 @@ public class StockMove {
 		this.quantity = quantity;
 		this.reason = reason;
 		this.salesOrder = salesOrder;
+	}
+
+	// Entrée de stock venant d'une réception d'achat.
+	static StockMove received(Product product, BigDecimal quantity, PurchaseOrder purchase) {
+		StockMove move = new StockMove(product, Type.IN, quantity, "Réception " + purchase.number(), null);
+		move.purchaseOrder = purchase;
+		return move;
 	}
 
 	public Long getId() {

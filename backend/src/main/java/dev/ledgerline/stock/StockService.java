@@ -13,6 +13,8 @@ import org.springframework.web.server.ResponseStatusException;
 import dev.ledgerline.BusinessRuleException;
 import dev.ledgerline.product.Product;
 import dev.ledgerline.product.ProductRepository;
+import dev.ledgerline.purchasing.PurchaseLine;
+import dev.ledgerline.purchasing.PurchaseOrder;
 import dev.ledgerline.sales.QuoteLine;
 import dev.ledgerline.sales.SalesOrder;
 import dev.ledgerline.stock.StockDtos.MoveRequest;
@@ -74,6 +76,14 @@ public class StockService {
 		for (Map.Entry<Long, BigDecimal> e : needed.entrySet()) {
 			moves.save(new StockMove(byId.get(e.getKey()), StockMove.Type.OUT, e.getValue(),
 					"Commande " + order.number(), order));
+		}
+	}
+
+	// Appelé par PurchaseService DANS sa transaction : une entrée par ligne d'achat.
+	// Pas de contrôle de stock ici : une entrée ne peut jamais rendre le stock négatif.
+	public void receive(PurchaseOrder purchase) {
+		for (PurchaseLine line : purchase.getLines()) {
+			moves.save(StockMove.received(line.getProduct(), line.getQuantity(), purchase));
 		}
 	}
 

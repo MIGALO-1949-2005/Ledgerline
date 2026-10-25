@@ -11,6 +11,7 @@
   - `src/main/java/dev/ledgerline/sales/` — ventes : devis (`Quote`, machine à états BROUILLON → ENVOYE → ACCEPTE → COMMANDE), lignes, commandes, `Totals` (calculs `BigDecimal`, TVA par taux, partagé avec la facture via `PricedLine`), `QuotePdf`, API `/api/quotes` et `/api/orders`
   - `src/main/java/dev/ledgerline/dashboard/` — tableau de bord : statistiques en SQL (`JdbcTemplate`) — CA du mois, encaissé, reste dû, retards, CA sur 12 mois, top 5 produits ; API `/api/dashboard?month=` (ADMIN, COMMERCIAL)
   - `src/main/java/dev/ledgerline/invoicing/` — facturation : `Invoice` (copie figée de la commande, échéance 30 j, statut NON_PAYEE/PARTIELLE/PAYEE, retard), lignes, `Payment` ; API `/api/invoices`, `POST /api/orders/{id}/invoice`
+  - `src/main/java/dev/ledgerline/purchasing/` — achats : commande fournisseur (BROUILLON → ENVOYEE → RECUE), coût d'achat par ligne, réception qui fait entrer le stock ; API `/api/purchases` (écriture : ADMIN, MAGASINIER)
   - `src/main/java/dev/ledgerline/stock/` — stock : mouvements `StockMove` (IN/OUT), stock = somme en SQL, seuil d'alerte, verrou contre le stock négatif, sortie automatique à la commande ; API `/api/stock`
   - `src/main/java/dev/ledgerline/BusinessRuleException.java` — règle métier violée → 409
   - `src/main/java/dev/ledgerline/user/` — utilisateurs et rôles (ADMIN, COMMERCIAL, MAGASINIER), API `/api/users` (ADMIN), `FirstAdmin` crée le 1er admin
@@ -18,7 +19,7 @@
   - `src/main/java/dev/ledgerline/ApiErrors.java` — erreurs de l'API en clair : validation `{ "champ": "message" }`, règles métier et conflits `{ "message": ... }`
   - `src/main/resources/application.properties` — réglages (sans secret)
   - `src/main/resources/application-local.properties` — secrets locaux : base, clé JWT, premier admin, comptes de démo (ignoré par Git ; modèle : `.example`)
-  - `src/main/resources/db/migration/` — migrations Flyway (`V1` produits → `V6` facturation ; on ajoute, on ne modifie jamais)
+  - `src/main/resources/db/migration/` — migrations Flyway (`V1` produits → `V7` achats ; on ajoute, on ne modifie jamais)
   - `src/test/java/dev/ledgerline/` — tests JUnit
 - `frontend/` — écran Angular (lancer avec `npm start`, tests avec `npx ng test`)
   - `src/app/app.ts` / `app.html` — cadre de l'appli : titre, message de `/api/hello`, menu, `<router-outlet>`
