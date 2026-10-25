@@ -1,0 +1,77 @@
+package dev.ledgerline.sales;
+
+import java.util.List;
+
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+import dev.ledgerline.sales.SalesDtos.OrderResponse;
+import dev.ledgerline.sales.SalesDtos.QuoteRequest;
+import dev.ledgerline.sales.SalesDtos.QuoteResponse;
+import jakarta.validation.Valid;
+
+@RestController
+public class SalesController {
+
+	private final SalesService service;
+
+	public SalesController(SalesService service) {
+		this.service = service;
+	}
+
+	@GetMapping("/api/quotes")
+	public List<QuoteResponse> quotes() {
+		return service.listQuotes();
+	}
+
+	@GetMapping("/api/quotes/{id}")
+	public QuoteResponse quote(@PathVariable Long id) {
+		return service.getQuote(id);
+	}
+
+	@PostMapping("/api/quotes")
+	@ResponseStatus(HttpStatus.CREATED)
+	public QuoteResponse create(@Valid @RequestBody QuoteRequest request) {
+		return service.createQuote(request);
+	}
+
+	@PostMapping("/api/quotes/{id}/send")
+	public QuoteResponse send(@PathVariable Long id) {
+		return service.send(id);
+	}
+
+	@PostMapping("/api/quotes/{id}/accept")
+	public QuoteResponse accept(@PathVariable Long id) {
+		return service.accept(id);
+	}
+
+	@PostMapping("/api/quotes/{id}/order")
+	public QuoteResponse order(@PathVariable Long id) {
+		return service.convertToOrder(id);
+	}
+
+	@GetMapping("/api/quotes/{id}/pdf")
+	public ResponseEntity<byte[]> pdf(@PathVariable Long id) {
+		QuoteResponse quote = service.getQuote(id);
+		return ResponseEntity.ok()
+			.contentType(MediaType.APPLICATION_PDF)
+			.header(HttpHeaders.CONTENT_DISPOSITION,
+					ContentDisposition.inline().filename(quote.number() + ".pdf").build().toString())
+			.body(QuotePdf.render(quote));
+	}
+
+	@GetMapping("/api/orders")
+	public List<OrderResponse> orders() {
+		return service.listOrders();
+	}
+
+}

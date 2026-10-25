@@ -8,9 +8,10 @@
   - `src/main/java/dev/ledgerline/HelloController.java` — API `GET /api/hello`
   - `src/main/java/dev/ledgerline/product/` — module Produit : entité, repository, API `/api/products`
   - `src/main/java/dev/ledgerline/partner/` — module Contacts : entité, DTO (`PartnerRequest`/`PartnerResponse`), service, API `/api/partners?q=`
+  - `src/main/java/dev/ledgerline/sales/` — ventes : devis (`Quote`, machine à états BROUILLON → ENVOYE → ACCEPTE → COMMANDE), lignes, commandes, `Totals` (calculs `BigDecimal`), `QuotePdf`, API `/api/quotes` et `/api/orders`
   - `src/main/java/dev/ledgerline/user/` — utilisateurs et rôles (ADMIN, COMMERCIAL, MAGASINIER), API `/api/users` (ADMIN), `FirstAdmin` crée le 1er admin
   - `src/main/java/dev/ledgerline/auth/` — `SecurityConfig` (qui a droit à quoi, JWT) et `AuthController` (`/api/auth/login`, `/api/auth/me`)
-  - `src/main/java/dev/ledgerline/ValidationErrors.java` — erreurs de validation renvoyées en `{ "champ": "message" }`
+  - `src/main/java/dev/ledgerline/ApiErrors.java` — erreurs de l'API en clair : validation `{ "champ": "message" }`, règles métier et conflits `{ "message": ... }`
   - `src/main/resources/application.properties` — réglages (sans secret)
   - `src/main/resources/application-local.properties` — mot de passe de la base (ignoré par Git ; modèle : `.example`)
   - `src/main/resources/db/migration/` — migrations Flyway (`V1__…sql`, `V2__…sql`)
