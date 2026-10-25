@@ -45,6 +45,8 @@ public class SecurityConfig {
 				.requestMatchers(HttpMethod.POST, "/api/products").hasAnyRole("ADMIN", "MAGASINIER")
 				.requestMatchers(HttpMethod.POST, "/api/partners").hasAnyRole("ADMIN", "COMMERCIAL")
 				.requestMatchers(HttpMethod.POST, "/api/quotes", "/api/quotes/**").hasAnyRole("ADMIN", "COMMERCIAL")
+				.requestMatchers(HttpMethod.POST, "/api/stock/**").hasAnyRole("ADMIN", "MAGASINIER")
+				.requestMatchers(HttpMethod.PUT, "/api/stock/**").hasAnyRole("ADMIN", "MAGASINIER")
 				.anyRequest().authenticated())
 			// Le jeton voyage dans l'en-tête Authorization, pas dans un cookie : pas de session, et pas d'attaque CSRF possible.
 			.sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))

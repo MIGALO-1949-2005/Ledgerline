@@ -34,6 +34,10 @@ public class Product {
 	@JsonFormat(shape = JsonFormat.Shape.STRING)
 	private BigDecimal vatRate;
 
+	// Seuil d'alerte de stock (0 = alerte seulement en rupture).
+	@JsonFormat(shape = JsonFormat.Shape.STRING)
+	private BigDecimal minStock = BigDecimal.ZERO;
+
 	public Long getId() {
 		return id;
 	}
@@ -76,6 +80,14 @@ public class Product {
 
 	public void setVatRate(BigDecimal vatRate) {
 		this.vatRate = vatRate;
+	}
+
+	public BigDecimal getMinStock() {
+		return minStock;
+	}
+
+	public void setMinStock(BigDecimal minStock) {
+		this.minStock = minStock;
 	}
 
 }

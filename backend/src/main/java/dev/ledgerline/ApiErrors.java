@@ -12,7 +12,6 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.server.ResponseStatusException;
 
-import dev.ledgerline.sales.SalesRuleException;
 
 // Pour toute l'API : transforme les erreurs connues en réponses claires pour l'écran.
 @RestControllerAdvice
@@ -28,9 +27,9 @@ public class ApiErrors {
 	}
 
 	// Règle métier violée (ex. mauvais changement d'état) → 409 avec { "message": "..." }.
-	@ExceptionHandler(SalesRuleException.class)
+	@ExceptionHandler(BusinessRuleException.class)
 	@ResponseStatus(HttpStatus.CONFLICT)
-	public Map<String, String> rule(SalesRuleException e) {
+	public Map<String, String> rule(BusinessRuleException e) {
 		return Map.of("message", e.getMessage());
 	}
 

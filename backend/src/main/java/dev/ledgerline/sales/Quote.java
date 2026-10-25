@@ -4,6 +4,7 @@ import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
+import dev.ledgerline.BusinessRuleException;
 import dev.ledgerline.partner.Partner;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Entity;
@@ -60,7 +61,7 @@ public class Quote {
 	// Le seul moyen de changer d'état : refuse tout saut (BROUILLON → COMMANDE) et tout retour en arrière.
 	public void moveTo(Status target) {
 		if (target != status.next()) {
-			throw new SalesRuleException("Impossible de passer le devis de %s à %s.".formatted(status, target));
+			throw new BusinessRuleException("Impossible de passer le devis de %s à %s.".formatted(status, target));
 		}
 		status = target;
 	}

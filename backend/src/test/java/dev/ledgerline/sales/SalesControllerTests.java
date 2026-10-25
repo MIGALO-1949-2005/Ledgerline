@@ -28,6 +28,8 @@ import dev.ledgerline.partner.Partner;
 import dev.ledgerline.partner.PartnerRepository;
 import dev.ledgerline.product.Product;
 import dev.ledgerline.product.ProductRepository;
+import dev.ledgerline.stock.StockMove;
+import dev.ledgerline.stock.StockMoveRepository;
 
 // Utilise la vraie base locale ; @Transactional annule chaque test, la base reste propre.
 @SpringBootTest
@@ -46,6 +48,9 @@ class SalesControllerTests {
 	@Autowired
 	private PartnerRepository partners;
 
+	@Autowired
+	private StockMoveRepository moves;
+
 	private Product sheet;
 
 	private Product screw;
@@ -57,6 +62,9 @@ class SalesControllerTests {
 		sheet = products.save(product("SAL-TOLE", "M2", "85.00"));
 		screw = products.save(product("SAL-VIS", "PIECE", "0.35"));
 		client = partners.save(new Partner(Partner.Type.CLIENT, "Client Ventes Test", null, null, null));
+		// Assez de stock pour que les commandes de ces tests passent (une commande fait baisser le stock).
+		moves.save(new StockMove(sheet, StockMove.Type.IN, new BigDecimal("100"), "Stock de test", null));
+		moves.save(new StockMove(screw, StockMove.Type.IN, new BigDecimal("1000"), "Stock de test", null));
 	}
 
 	private static Product product(String reference, String unit, String price) {

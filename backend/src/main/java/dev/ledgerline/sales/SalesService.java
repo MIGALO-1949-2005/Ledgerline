@@ -15,6 +15,7 @@ import dev.ledgerline.sales.SalesDtos.LineRequest;
 import dev.ledgerline.sales.SalesDtos.OrderResponse;
 import dev.ledgerline.sales.SalesDtos.QuoteRequest;
 import dev.ledgerline.sales.SalesDtos.QuoteResponse;
+import dev.ledgerline.stock.StockService;
 
 // @Transactional : chaque méthode est un tout-ou-rien. Si une étape échoue, rien n'est enregistré.
 @Service
@@ -29,12 +30,15 @@ public class SalesService {
 
 	private final ProductRepository products;
 
+	private final StockService stock;
+
 	public SalesService(QuoteRepository quotes, SalesOrderRepository orders, PartnerRepository partners,
-			ProductRepository products) {
+			ProductRepository products, StockService stock) {
 		this.quotes = quotes;
 		this.orders = orders;
 		this.partners = partners;
 		this.products = products;
+		this.stock = stock;
 	}
 
 	// shortcut: une requête par devis pour ses lignes (problème « N+1 ») ; à optimiser avec un JOIN FETCH s'il y a des milliers de devis.
@@ -75,11 +79,13 @@ public class SalesService {
 		return toResponse(quote);
 	}
 
-	// Les deux changements (état du devis + nouvelle commande) sont enregistrés ensemble, ou pas du tout.
+	// Trois changements enregistrés ensemble, ou pas du tout : état du devis, nouvelle commande, sorties de stock.
+	// S'il manque du stock, takeOutForOrder lève une erreur et la transaction annule tout.
 	public QuoteResponse convertToOrder(Long id) {
 		Quote quote = find(id);
 		quote.moveTo(Quote.Status.COMMANDE);
-		orders.save(new SalesOrder(quote));
+		SalesOrder order = orders.save(new SalesOrder(quote));
+		stock.takeOutForOrder(order);
 		return toResponse(quote);
 	}
 
