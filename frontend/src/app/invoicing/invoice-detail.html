@@ -17,6 +17,14 @@
     }
   </p>
 
+  @if (inv.creditNote; as cn) {
+    <p class="credit">
+      Annulée par l'avoir <strong>{{ cn.number }}</strong> du {{ cn.issuedOn | date: 'dd/MM/yyyy' }}
+      (−{{ cn.totalInclVat }} TTC) · motif : {{ cn.reason }}
+      <button type="button" (click)="downloadCreditNote()">PDF de l'avoir</button>
+    </p>
+  }
+
   <table>
     <thead>
       <tr>
@@ -109,7 +117,24 @@
     </tbody>
   </table>
 
-  @if (canPay && inv.summary.status !== 'PAYEE') {
+  @if (inv.reminders.length || inv.summary.overdue) {
+    <h3>Relances</h3>
+    <ul class="reminders">
+      @for (r of inv.reminders; track r.level) {
+        <li>
+          {{ r.title }} envoyé(e) le {{ r.sentOn | date: 'dd/MM/yyyy' }}
+          <button type="button" (click)="downloadReminder(r.level)">Lettre (PDF)</button>
+        </li>
+      } @empty {
+        <li>Aucune relance envoyée.</li>
+      }
+    </ul>
+    @if (canPay && inv.summary.overdue && inv.reminders.length < 3) {
+      <button type="button" (click)="remind()" [disabled]="busy()">Envoyer la relance suivante</button>
+    }
+  }
+
+  @if (canPay && (inv.summary.status === 'NON_PAYEE' || inv.summary.status === 'PARTIELLE')) {
     <h3>Enregistrer un paiement</h3>
     <form class="row" [formGroup]="form" (ngSubmit)="pay()" novalidate>
       <label>
@@ -134,6 +159,23 @@
       </label>
       <button type="submit" [disabled]="busy()">Enregistrer le paiement</button>
     </form>
+  }
+
+  @if (canPay && inv.summary.status === 'NON_PAYEE') {
+    <h3>Annuler la facture</h3>
+    <p class="hint">Une facture ne s'efface jamais : on émet un avoir du même montant. C'est définitif.</p>
+    @if (!confirmingCancel()) {
+      <button type="button" (click)="confirmingCancel.set(true)">Annuler par un avoir…</button>
+    } @else {
+      <div class="row">
+        <label>
+          Motif de l'avoir
+          <input [formControl]="cancelReason" maxlength="200" placeholder="Erreur de quantité, commande annulée…" />
+        </label>
+        <button type="button" class="danger" (click)="cancel()" [disabled]="busy()">Confirmer l'avoir de {{ inv.summary.totalInclVat }}</button>
+        <button type="button" (click)="confirmingCancel.set(false)">Ne pas annuler</button>
+      </div>
+    }
   }
 }
 

@@ -34,6 +34,10 @@ export class InvoiceDetail {
   protected readonly busy = signal(false);
   protected readonly maxDate = today();
 
+  // Annuler par un avoir est IRRÉVERSIBLE : on demande un motif, puis une confirmation explicite.
+  protected readonly confirmingCancel = signal(false);
+  protected readonly cancelReason = inject(NonNullableFormBuilder).control('', [Validators.required, Validators.maxLength(200)]);
+
   protected readonly form = inject(NonNullableFormBuilder).group({
     amount: ['', [Validators.required, Validators.pattern(AMOUNT), Validators.min(0.01)]],
     paidOn: [today(), Validators.required],
@@ -83,6 +87,67 @@ export class InvoiceDetail {
     this.invoicing.pdf(inv.summary.id).subscribe({
       next: (blob) => saveFile(blob, `${inv.summary.number}.pdf`),
       error: () => this.error.set('Impossible de télécharger le PDF.'),
+    });
+  }
+
+  protected cancel() {
+    if (this.busy() || this.cancelReason.invalid) {
+      this.error.set("Indique le motif de l'avoir (200 caractères max).");
+      return;
+    }
+    this.busy.set(true);
+    this.error.set('');
+    this.saved.set('');
+    this.invoicing.cancel(this.id(), this.cancelReason.value.trim()).subscribe({
+      next: (invoice) => {
+        this.busy.set(false);
+        this.confirmingCancel.set(false);
+        this.saved.set(`Facture annulée par l'avoir ${invoice.creditNote?.number}.`);
+        this.show(invoice);
+      },
+      error: (e: HttpErrorResponse) => {
+        this.busy.set(false);
+        this.error.set(e.error?.message ?? e.error?.reason ?? 'Avoir refusé par le serveur.');
+      },
+    });
+  }
+
+  protected downloadCreditNote() {
+    const inv = this.invoice();
+    if (!inv?.creditNote) return;
+    this.invoicing.creditNotePdf(inv.summary.id).subscribe({
+      next: (blob) => saveFile(blob, `${inv.creditNote!.number}.pdf`),
+      error: () => this.error.set("Impossible de télécharger l'avoir."),
+    });
+  }
+
+  // Enregistre la relance suivante, puis télécharge sa lettre.
+  protected remind() {
+    if (this.busy()) return;
+    this.busy.set(true);
+    this.error.set('');
+    this.saved.set('');
+    this.invoicing.remind(this.id()).subscribe({
+      next: (invoice) => {
+        this.busy.set(false);
+        this.show(invoice);
+        const last = invoice.reminders[invoice.reminders.length - 1];
+        this.saved.set(`${last.title} enregistré(e) : la lettre se télécharge.`);
+        this.downloadReminder(last.level);
+      },
+      error: (e: HttpErrorResponse) => {
+        this.busy.set(false);
+        this.error.set(e.error?.message ?? 'Relance refusée par le serveur.');
+      },
+    });
+  }
+
+  protected downloadReminder(level: number) {
+    const inv = this.invoice();
+    if (!inv) return;
+    this.invoicing.reminderPdf(inv.summary.id, level).subscribe({
+      next: (blob) => saveFile(blob, `relance-${level}-${inv.summary.number}.pdf`),
+      error: () => this.error.set('Impossible de télécharger la lettre de relance.'),
     });
   }
 }

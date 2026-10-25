@@ -1,0 +1,54 @@
+<h2>À relancer</h2>
+<p class="hint">Factures dont l'échéance est passée et qui ne sont pas entièrement payées. Trois niveaux : rappel, relance, mise en demeure.</p>
+
+<table>
+  <thead>
+    <tr>
+      <th scope="col">Facture</th>
+      <th scope="col">Client</th>
+      <th scope="col">Échéance</th>
+      <th scope="col" class="num">Retard</th>
+      <th scope="col" class="num">Reste dû</th>
+      <th scope="col">Dernière relance</th>
+      <th scope="col"><span class="sr-only">Action</span></th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (r of overdue(); track r.invoiceId) {
+      <tr>
+        <td><a [routerLink]="['/invoices', r.invoiceId]">{{ r.number }}</a></td>
+        <td>{{ r.partnerName }}</td>
+        <td>{{ r.dueOn | date: 'dd/MM/yyyy' }}</td>
+        <td class="num" [class.warn]="r.daysLate > 30">{{ r.daysLate }} j</td>
+        <td class="num">{{ r.remaining }}</td>
+        <td>
+          @if (r.lastReminder; as last) {
+            {{ last.title }} le {{ last.sentOn | date: 'dd/MM/yyyy' }}
+          } @else {
+            Aucune
+          }
+        </td>
+        <td>
+          @if (canRemind && r.nextReminder) {
+            <button type="button" (click)="remind(r)" [disabled]="busy() !== null">
+              {{ busy() === r.invoiceId ? 'Envoi…' : 'Envoyer : ' + r.nextReminder }}
+            </button>
+          } @else if (!r.nextReminder) {
+            <span class="warn">Mise en demeure déjà envoyée</span>
+          }
+        </td>
+      </tr>
+    } @empty {
+      <tr>
+        <td colspan="7">Aucune facture en retard.</td>
+      </tr>
+    }
+  </tbody>
+</table>
+
+@if (error()) {
+  <p role="alert" class="error">{{ error() }}</p>
+}
+@if (saved()) {
+  <p role="status" class="ok">{{ saved() }}</p>
+}
