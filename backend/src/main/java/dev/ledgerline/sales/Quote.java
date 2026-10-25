@@ -53,6 +53,15 @@ public class Quote {
 		this.partner = partner;
 	}
 
+	// Seul un brouillon se modifie : une fois envoyé, le client a reçu ce devis, on n'y touche plus.
+	public void startEditing(Partner newPartner) {
+		if (status != Status.BROUILLON) {
+			throw new BusinessRuleException("Seul un devis en brouillon peut être modifié (celui-ci est %s).".formatted(status));
+		}
+		this.partner = newPartner;
+		lines.clear();
+	}
+
 	public void addLine(QuoteLine line) {
 		line.attachTo(this, lines.size() + 1);
 		lines.add(line);

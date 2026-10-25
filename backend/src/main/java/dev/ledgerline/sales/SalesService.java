@@ -53,18 +53,38 @@ public class SalesService {
 	}
 
 	public QuoteResponse createQuote(QuoteRequest request) {
-		Partner client = partners.findById(request.partnerId())
+		Quote quote = new Quote(client(request.partnerId()));
+		addLines(quote, request);
+		return toResponse(quotes.save(quote));
+	}
+
+	// Remplace le client et toutes les lignes d'un brouillon (les prix sont recopiés des produits du moment).
+	public QuoteResponse updateQuote(Long id, QuoteRequest request) {
+		Quote quote = find(id);
+		quote.startEditing(client(request.partnerId()));
+		// Supprime d'abord les anciennes lignes en base : sinon Hibernate insérerait les nouvelles AVANT
+		// d'effacer les anciennes, et la contrainte UNIQUE (devis, position) refuserait.
+		quotes.flush();
+		addLines(quote, request);
+		quotes.flush();
+		return toResponse(quote);
+	}
+
+	private Partner client(Long partnerId) {
+		Partner client = partners.findById(partnerId)
 			.orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Client introuvable."));
 		if (client.getType() != Partner.Type.CLIENT) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Un devis se fait pour un client, pas un fournisseur.");
 		}
-		Quote quote = new Quote(client);
+		return client;
+	}
+
+	private void addLines(Quote quote, QuoteRequest request) {
 		for (LineRequest line : request.lines()) {
 			Product product = products.findById(line.productId())
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Produit introuvable."));
 			quote.addLine(new QuoteLine(product, line.quantity()));
 		}
-		return toResponse(quotes.save(quote));
 	}
 
 	public QuoteResponse send(Long id) {

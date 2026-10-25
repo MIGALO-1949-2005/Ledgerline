@@ -2,7 +2,11 @@ package dev.ledgerline.invoicing;
 
 import java.util.List;
 
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -32,6 +36,16 @@ public class InvoiceController {
 	@GetMapping("/api/invoices/{id}")
 	public InvoiceResponse get(@PathVariable Long id) {
 		return service.get(id);
+	}
+
+	@GetMapping("/api/invoices/{id}/pdf")
+	public ResponseEntity<byte[]> pdf(@PathVariable Long id) {
+		InvoiceResponse invoice = service.get(id);
+		return ResponseEntity.ok()
+			.contentType(MediaType.APPLICATION_PDF)
+			.header(HttpHeaders.CONTENT_DISPOSITION,
+					ContentDisposition.inline().filename(invoice.summary().number() + ".pdf").build().toString())
+			.body(InvoicePdf.render(invoice));
 	}
 
 	@PostMapping("/api/orders/{orderId}/invoice")
