@@ -35,12 +35,13 @@
   - `src/app/products/` — page Produits (liste + ajout) et `product.service.ts` (appels à `/api/products`)
   - `src/app/contacts/` — page Contacts (recherche + ajout avec validation) et `partner.service.ts`
   - `src/app/sales/` — ventes : liste des devis (`quotes`), formulaire réutilisable créer/modifier (`quote-form`), détail avec étapes, modification du brouillon, actions et PDF (`quote-detail`), commandes avec HT, coût et marge (`orders`), `sales.service.ts`
-  - `src/app/audit/` — page « Journal » (admin) : qui a fait quoi, quand, accepté ou refusé ; `audit.service.ts`
-  - `src/app/invoicing/` — factures : liste (statut, retard, filtre « à encaisser »), détail (TVA par taux, paiements, formulaire d'encaissement, PDF, annulation par avoir avec confirmation, relances et leurs lettres), page « À relancer » (`reminders.ts`), `invoicing.service.ts` ; le bouton « Facturer » est sur la page Commandes
+  - `src/app/audit/` — page « Journal » (admin) : qui a fait quoi, quand, accepté ou refusé, par pages, filtre par personne ; `audit.service.ts`
+  - `src/app/invoicing/` — factures : liste paginée côté serveur (recherche client/numéro, statut, dates, tri par colonne, export CSV), détail (TVA par taux, paiements, formulaire d'encaissement, PDF, annulation par avoir avec confirmation, relances et leurs lettres), page « À relancer » (`reminders.ts`), `invoicing.service.ts` ; le bouton « Facturer » est sur la page Commandes
   - `src/app/purchasing/` — achats : liste et création (fournisseurs seulement, préremplissage depuis les alertes de stock), détail avec étapes, envoi et réception, `purchasing.service.ts`
   - `src/app/manufacturing/` — page Fabrication : nomenclature d'un produit (voir, modifier), ordres de fabrication (planifier, terminer), `manufacturing.service.ts`
   - `src/app/users/` — page Utilisateurs (admin) : liste et création de comptes
-  - `src/app/download.ts` — `saveFile()` : enregistrer un fichier reçu de l'API (PDF)
+  - `src/app/download.ts` — `saveFile()` : enregistrer un fichier reçu de l'API (PDF, CSV)
+  - `src/app/pager.ts` — `Page<T>` (une page renvoyée par le serveur) et le composant `<app-pager>` (précédente / suivante)
   - `src/app/stock/` — page Stock : niveaux, coût moyen et valeur, alertes, historique par produit, mouvements et seuil (magasinier/admin), `stock.service.ts`
   - `src/app/app.config.ts` — services globaux (`HttpClient` + intercepteur + en-tête CSRF, routeur avec paramètres liés aux `input()`)
   - `src/app/app.spec.ts` — tests (Vitest)

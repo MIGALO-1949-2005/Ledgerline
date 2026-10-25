@@ -1,5 +1,12 @@
 <h2>Journal</h2>
-<p class="hint">Chaque action d'écriture, acceptée ou refusée, la plus récente en haut (200 dernières). Les lignes ne se modifient ni ne s'effacent.</p>
+<p class="hint">Chaque action d'écriture, acceptée ou refusée, la plus récente en haut. Les lignes ne se modifient ni ne s'effacent.</p>
+
+<p role="search">
+  <label>
+    Personne (une partie de l'email)
+    <input [formControl]="actor" type="search" placeholder="admin@…" maxlength="100" />
+  </label>
+</p>
 
 <table>
   <thead>
@@ -11,7 +18,7 @@
     </tr>
   </thead>
   <tbody>
-    @for (e of events(); track e.id) {
+    @for (e of result()?.content; track e.id) {
       <tr>
         <td>{{ e.at | date: 'dd/MM/yyyy HH:mm:ss' }}</td>
         <td>{{ e.actor }}</td>
@@ -24,11 +31,13 @@
       </tr>
     } @empty {
       <tr>
-        <td colspan="4">Aucune action enregistrée.</td>
+        <td colspan="4">{{ result() ? 'Aucune action enregistrée.' : 'Chargement…' }}</td>
       </tr>
     }
   </tbody>
 </table>
+
+<app-pager [page]="result()" (go)="pageIndex.set($event)" />
 
 @if (error()) {
   <p role="alert" class="error">{{ error() }}</p>

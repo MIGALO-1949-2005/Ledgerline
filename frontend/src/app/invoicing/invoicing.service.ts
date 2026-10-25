@@ -1,5 +1,6 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
+import { Page } from '../pager';
 
 export type InvoiceStatus = 'NON_PAYEE' | 'PARTIELLE' | 'PAYEE' | 'ANNULEE';
 export type PaymentMethod = 'VIREMENT' | 'CHEQUE' | 'ESPECES' | 'CARTE';
@@ -86,12 +87,41 @@ export const METHOD_LABEL: Record<PaymentMethod, string> = {
   CARTE: 'Carte',
 };
 
+// Ce que l'écran demande au serveur. « TO_COLLECT » = non payées + partielles (deux statuts à la fois).
+export type InvoiceSort = 'number' | 'partnerName' | 'issuedOn' | 'dueOn' | 'totalInclVat';
+export interface InvoiceQuery {
+  q: string;
+  status: InvoiceStatus | 'TO_COLLECT' | '';
+  from: string;
+  to: string;
+  sort: InvoiceSort;
+  dir: 'asc' | 'desc';
+  page: number;
+}
+
+// Les filtres vides ne partent pas : /api/invoices?status=NON_PAYEE&status=PARTIELLE&sort=dueOn&dir=asc&page=0
+function filterParams(query: InvoiceQuery) {
+  let params = new HttpParams().set('sort', query.sort).set('dir', query.dir);
+  if (query.q.trim()) params = params.set('q', query.q.trim());
+  const statuses = query.status === 'TO_COLLECT' ? ['NON_PAYEE', 'PARTIELLE'] : query.status ? [query.status] : [];
+  for (const s of statuses) params = params.append('status', s);
+  if (query.from) params = params.set('from', query.from);
+  if (query.to) params = params.set('to', query.to);
+  return params;
+}
+
 @Injectable({ providedIn: 'root' })
 export class InvoicingService {
   private readonly http = inject(HttpClient);
 
-  invoices() {
-    return this.http.get<InvoiceSummary[]>('/api/invoices');
+  invoices(query: InvoiceQuery) {
+    const params = filterParams(query).set('page', query.page).set('size', 20);
+    return this.http.get<Page<InvoiceSummary>>('/api/invoices', { params });
+  }
+
+  // Toutes les lignes qui correspondent aux filtres (pas seulement la page affichée), en CSV pour Excel.
+  exportCsv(query: InvoiceQuery) {
+    return this.http.get('/api/invoices/export', { params: filterParams(query), responseType: 'blob' });
   }
 
   invoice(id: number) {

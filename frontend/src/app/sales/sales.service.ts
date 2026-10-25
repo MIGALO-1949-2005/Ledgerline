@@ -43,6 +43,9 @@ export interface Order {
   costOfGoods: string | null;
   margin: string | null;
   marginRate: string | null;
+  // La facture de la commande, si elle existe (null = pas encore facturée).
+  invoiceId: number | null;
+  invoiceNumber: string | null;
 }
 
 export interface NewQuote {

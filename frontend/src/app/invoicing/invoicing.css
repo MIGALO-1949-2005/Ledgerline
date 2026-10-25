@@ -103,3 +103,21 @@ button.danger {
   overflow: hidden;
   clip: rect(0 0 0 0);
 }
+
+/* En-tête triable : un vrai bouton (clavier, lecteur d'écran), mais qui ressemble à du texte. */
+button.sort {
+  background: none;
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+  font-weight: bold;
+  padding: 0;
+}
+
+th[aria-sort='ascending'] button.sort::after {
+  content: ' ▲';
+}
+
+th[aria-sort='descending'] button.sort::after {
+  content: ' ▼';
+}

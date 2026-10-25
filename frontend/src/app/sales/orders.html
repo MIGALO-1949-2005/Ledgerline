@@ -28,8 +28,8 @@
           <td class="num unknown" colspan="2" title="Commande passée avant le calcul des coûts">coût inconnu</td>
         }
         <td>
-          @if (invoiceOf().get(o.id); as invoice) {
-            <a [routerLink]="['/invoices', invoice.id]">{{ invoice.number }}</a>
+          @if (o.invoiceId) {
+            <a [routerLink]="['/invoices', o.invoiceId]">{{ o.invoiceNumber }}</a>
           } @else if (canBill) {
             <button type="button" (click)="bill(o)" [disabled]="busy() !== null">
               {{ busy() === o.id ? 'Facturation…' : 'Facturer' }}

@@ -1,5 +1,6 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
+import { Page } from '../pager';
 
 // Une ligne du journal, comme AuditLog.AuditEvent côté Java.
 export interface AuditEvent {
@@ -15,7 +16,10 @@ export interface AuditEvent {
 export class AuditService {
   private readonly http = inject(HttpClient);
 
-  latest() {
-    return this.http.get<AuditEvent[]>('/api/audit');
+  // « actor » : une partie de l'email (vide = tout le monde). La plus récente d'abord.
+  page(actor: string, page: number) {
+    let params = new HttpParams().set('page', page);
+    if (actor.trim()) params = params.set('actor', actor.trim());
+    return this.http.get<Page<AuditEvent>>('/api/audit', { params });
   }
 }

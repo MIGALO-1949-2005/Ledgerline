@@ -3,30 +3,53 @@
 <p>
   @if (overdueCount()) {
     <strong class="warn">{{ overdueCount() }} facture(s) en retard de paiement.</strong>
+    <a routerLink="/reminders">Voir les relances</a>
   } @else {
     Aucune facture en retard.
   }
-  <label class="inline">
-    <input type="checkbox" [checked]="onlyToCollect()" (change)="toggle($event)" />
-    Seulement les factures à encaisser
-  </label>
 </p>
+
+<form class="row" [formGroup]="filters" (submit)="$event.preventDefault()" role="search" aria-label="Filtrer les factures">
+  <label>
+    Client ou numéro
+    <input formControlName="q" type="search" placeholder="Alpha, FAC-00012…" maxlength="100" />
+  </label>
+  <label>
+    Statut
+    <select formControlName="status">
+      <option value="">Tous</option>
+      <option value="TO_COLLECT">À encaisser</option>
+      @for (s of statuses; track s) {
+        <option [value]="s">{{ statusLabel[s] }}</option>
+      }
+    </select>
+  </label>
+  <label>
+    Émise du
+    <input formControlName="from" type="date" />
+  </label>
+  <label>
+    au
+    <input formControlName="to" type="date" />
+  </label>
+  <button type="button" (click)="exportCsv()">Exporter en CSV</button>
+</form>
 
 <table>
   <thead>
     <tr>
-      <th scope="col">Numéro</th>
-      <th scope="col">Client</th>
+      <th scope="col" [attr.aria-sort]="ariaSort('number')"><button type="button" class="sort" (click)="sortBy('number')">Numéro</button></th>
+      <th scope="col" [attr.aria-sort]="ariaSort('partnerName')"><button type="button" class="sort" (click)="sortBy('partnerName')">Client</button></th>
       <th scope="col">Commande</th>
-      <th scope="col">Émise le</th>
-      <th scope="col">Échéance</th>
-      <th scope="col" class="num">Total TTC</th>
+      <th scope="col" [attr.aria-sort]="ariaSort('issuedOn')"><button type="button" class="sort" (click)="sortBy('issuedOn')">Émise le</button></th>
+      <th scope="col" [attr.aria-sort]="ariaSort('dueOn')"><button type="button" class="sort" (click)="sortBy('dueOn')">Échéance</button></th>
+      <th scope="col" class="num" [attr.aria-sort]="ariaSort('totalInclVat')"><button type="button" class="sort" (click)="sortBy('totalInclVat')">Total TTC</button></th>
       <th scope="col" class="num">Reste dû</th>
       <th scope="col">Statut</th>
     </tr>
   </thead>
   <tbody>
-    @for (i of shown(); track i.id) {
+    @for (i of result()?.content; track i.id) {
       <tr>
         <td><a [routerLink]="['/invoices', i.id]">{{ i.number }}</a></td>
         <td>{{ i.partnerName }}</td>
@@ -44,11 +67,13 @@
       </tr>
     } @empty {
       <tr>
-        <td colspan="8">{{ onlyToCollect() ? 'Rien à encaisser.' : 'Aucune facture. Facture une commande depuis la page Commandes.' }}</td>
+        <td colspan="8">{{ result() ? 'Aucune facture ne correspond à ces filtres.' : 'Chargement…' }}</td>
       </tr>
     }
   </tbody>
 </table>
+
+<app-pager [page]="result()" (go)="pageIndex.set($event)" />
 
 @if (error()) {
   <p role="alert" class="error">{{ error() }}</p>
