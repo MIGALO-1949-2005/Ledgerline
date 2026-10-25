@@ -1,5 +1,11 @@
-<main>
+<header>
   <h1>Ledgerline</h1>
-  <p>{{ message() }}</p>
-  <app-products />
+  <p class="status">{{ message() }}</p>
+  <nav aria-label="Modules">
+    <a routerLink="/products" routerLinkActive="active" ariaCurrentWhenActive="page">Produits</a>
+    <a routerLink="/contacts" routerLinkActive="active" ariaCurrentWhenActive="page">Contacts</a>
+  </nav>
+</header>
+<main>
+  <router-outlet />
 </main>

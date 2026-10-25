@@ -14,9 +14,11 @@
   - `src/main/resources/db/migration/` — migrations Flyway (`V1__…sql`, `V2__…sql`)
   - `src/test/java/dev/ledgerline/` — tests JUnit
 - `frontend/` — écran Angular (lancer avec `npm start`, tests avec `npx ng test`)
-  - `src/app/app.ts` / `app.html` — page d'accueil, affiche le message de `/api/hello`
+  - `src/app/app.ts` / `app.html` — cadre de l'appli : titre, message de `/api/hello`, menu, `<router-outlet>`
+  - `src/app/app.routes.ts` — adresses des pages (`/products`, `/contacts`)
   - `src/app/products/` — page Produits (liste + ajout) et `product.service.ts` (appels à `/api/products`)
-  - `src/app/app.config.ts` — services globaux (dont `HttpClient`)
+  - `src/app/contacts/` — page Contacts (recherche + ajout avec validation) et `partner.service.ts`
+  - `src/app/app.config.ts` — services globaux (`HttpClient`, routeur)
   - `src/app/app.spec.ts` — tests (Vitest)
   - `proxy.conf.json` — envoie `/api/...` vers le backend (port 8080) pendant le développement
 - `.claude/launch.json` — lancement du frontend dans l'aperçu de Claude

@@ -1,10 +1,9 @@
 import { HttpClient } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
-import { Products } from './products/products';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 
-// shortcut: une seule page pour l'instant, le routeur Angular arrive avec le 2e module (étape 3).
 @Component({
-  imports: [Products],
+  imports: [RouterLink, RouterLinkActive, RouterOutlet],
   selector: 'app-root',
   styleUrl: './app.css',
   templateUrl: './app.html',
