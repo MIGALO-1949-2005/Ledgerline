@@ -21,7 +21,8 @@ td {
   background: #eee;
 }
 
-.status[data-status='ENVOYE'] {
+.status[data-status='ENVOYE'],
+.status[data-status='ENVOYEE'] {
   background: #e3ecff;
 }
 
@@ -29,7 +30,8 @@ td {
   background: #fff2cc;
 }
 
-.status[data-status='COMMANDE'] {
+.status[data-status='COMMANDE'],
+.status[data-status='RECUE'] {
   background: #dff3e4;
 }
 
