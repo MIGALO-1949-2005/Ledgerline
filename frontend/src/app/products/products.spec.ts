@@ -1,0 +1,82 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { Products } from './products';
+
+const SAMPLE = {
+  id: 1,
+  reference: 'EX-01',
+  name: 'Produit exemple',
+  unit: 'M2',
+  unitPrice: '85.00',
+  vatRate: '20.00',
+};
+
+describe('Products', () => {
+  let http: HttpTestingController;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      imports: [Products],
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  function setup() {
+    const fixture = TestBed.createComponent(Products);
+    const el = fixture.nativeElement as HTMLElement;
+    return { fixture, el };
+  }
+
+  function fill(el: HTMLElement, name: string, value: string) {
+    const input = el.querySelector<HTMLInputElement>(`[formControlName="${name}"]`)!;
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+  }
+
+  it('lists products with the amount kept as text', async () => {
+    const { fixture, el } = setup();
+    http.expectOne('/api/products').flush([SAMPLE]);
+    await fixture.whenStable();
+    expect(el.querySelector('tbody')?.textContent).toContain('85.00');
+  });
+
+  it('posts the form then reloads the list', async () => {
+    const { fixture, el } = setup();
+    http.expectOne('/api/products').flush([]);
+    await fixture.whenStable();
+
+    fill(el, 'reference', 'EX-01');
+    fill(el, 'name', 'Produit exemple');
+    fill(el, 'unitPrice', '85.00');
+    el.querySelector('form')!.dispatchEvent(new Event('submit'));
+
+    const post = http.expectOne({ method: 'POST', url: '/api/products' });
+    expect(post.request.body).toEqual({
+      reference: 'EX-01',
+      name: 'Produit exemple',
+      unit: 'PIECE',
+      unitPrice: '85.00',
+      vatRate: '20',
+    });
+    post.flush(SAMPLE);
+    http.expectOne('/api/products').flush([SAMPLE]);
+    await fixture.whenStable();
+    expect(el.querySelector('tbody')?.textContent).toContain('EX-01');
+  });
+
+  it('shows an error when the server refuses', async () => {
+    const { fixture, el } = setup();
+    http.expectOne('/api/products').flush([]);
+    await fixture.whenStable();
+
+    fill(el, 'reference', 'EX-01');
+    fill(el, 'name', 'Produit exemple');
+    fill(el, 'unitPrice', '85.00');
+    el.querySelector('form')!.dispatchEvent(new Event('submit'));
+    http.expectOne({ method: 'POST', url: '/api/products' }).flush(null, { status: 400, statusText: 'Bad Request' });
+    await fixture.whenStable();
+    expect(el.querySelector('[role="alert"]')?.textContent).toContain('Produit refusé');
+  });
+});

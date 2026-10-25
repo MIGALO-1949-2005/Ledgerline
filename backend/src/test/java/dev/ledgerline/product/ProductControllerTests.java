@@ -35,7 +35,7 @@ class ProductControllerTests {
 		mockMvc.perform(get("/api/products"))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$[?(@.reference == 'TEST-001')].name").value("Tôle exemple"))
-			.andExpect(jsonPath("$[?(@.reference == 'TEST-001')].unitPrice").value(12.50));
+			.andExpect(jsonPath("$[?(@.reference == 'TEST-001')].unitPrice").value("12.50"));
 	}
 
 	@Test

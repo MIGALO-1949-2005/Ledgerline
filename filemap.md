@@ -13,6 +13,7 @@
   - `src/test/java/dev/ledgerline/` — tests JUnit
 - `frontend/` — écran Angular (lancer avec `npm start`, tests avec `npx ng test`)
   - `src/app/app.ts` / `app.html` — page d'accueil, affiche le message de `/api/hello`
+  - `src/app/products/` — page Produits (liste + ajout) et `product.service.ts` (appels à `/api/products`)
   - `src/app/app.config.ts` — services globaux (dont `HttpClient`)
   - `src/app/app.spec.ts` — tests (Vitest)
   - `proxy.conf.json` — envoie `/api/...` vers le backend (port 8080) pendant le développement

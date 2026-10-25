@@ -1,0 +1,49 @@
+import { Component, inject, signal } from '@angular/core';
+import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Product, ProductService } from './product.service';
+
+const AMOUNT = /^\d+(\.\d{1,2})?$/;
+
+@Component({
+  selector: 'app-products',
+  imports: [ReactiveFormsModule],
+  templateUrl: './products.html',
+  styleUrl: './products.css',
+})
+export class Products {
+  private readonly service = inject(ProductService);
+
+  protected readonly products = signal<Product[]>([]);
+  protected readonly error = signal('');
+
+  protected readonly form = inject(NonNullableFormBuilder).group({
+    reference: ['', Validators.required],
+    name: ['', Validators.required],
+    unit: ['PIECE' as Product['unit'], Validators.required],
+    unitPrice: ['', [Validators.required, Validators.pattern(AMOUNT)]],
+    vatRate: ['20', [Validators.required, Validators.pattern(AMOUNT)]],
+  });
+
+  constructor() {
+    this.load();
+  }
+
+  private load() {
+    this.service.list().subscribe({
+      next: (list) => this.products.set(list),
+      error: () => this.error.set('Impossible de charger les produits.'),
+    });
+  }
+
+  protected add() {
+    if (this.form.invalid) return;
+    this.error.set('');
+    this.service.create(this.form.getRawValue()).subscribe({
+      next: () => {
+        this.form.reset();
+        this.load();
+      },
+      error: () => this.error.set('Produit refusé : référence déjà utilisée ou valeur invalide.'),
+    });
+  }
+}

@@ -2,6 +2,8 @@ package dev.ledgerline.product;
 
 import java.math.BigDecimal;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
+
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -25,8 +27,11 @@ public class Product {
 	@Enumerated(EnumType.STRING)
 	private Unit unit;
 
+	// Montants envoyés en texte ("85.00") : JavaScript ne perd ni les zéros ni la précision.
+	@JsonFormat(shape = JsonFormat.Shape.STRING)
 	private BigDecimal unitPrice;
 
+	@JsonFormat(shape = JsonFormat.Shape.STRING)
 	private BigDecimal vatRate;
 
 	public Long getId() {
