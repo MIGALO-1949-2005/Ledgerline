@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Products } from './products';
+import { signInAs } from '../testing';
 
 const SAMPLE = {
   id: 1,
@@ -16,12 +17,15 @@ describe('Products', () => {
   let http: HttpTestingController;
 
   beforeEach(() => {
+    signInAs('MAGASINIER');
     TestBed.configureTestingModule({
       imports: [Products],
       providers: [provideHttpClient(), provideHttpClientTesting()],
     });
     http = TestBed.inject(HttpTestingController);
   });
+
+  afterEach(() => sessionStorage.clear());
 
   function setup() {
     const fixture = TestBed.createComponent(Products);
@@ -78,5 +82,14 @@ describe('Products', () => {
     http.expectOne({ method: 'POST', url: '/api/products' }).flush(null, { status: 400, statusText: 'Bad Request' });
     await fixture.whenStable();
     expect(el.querySelector('[role="alert"]')?.textContent).toContain('Produit refusé');
+  });
+
+  it('hides the add form from a commercial', async () => {
+    sessionStorage.clear();
+    signInAs('COMMERCIAL');
+    const { fixture, el } = setup();
+    http.expectOne('/api/products').flush([]);
+    await fixture.whenStable();
+    expect(el.querySelector('form')).toBeNull();
   });
 });

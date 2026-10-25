@@ -1,6 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Product, ProductService } from './product.service';
+import { AuthService } from '../auth/auth.service';
 
 const AMOUNT = /^\d+(\.\d{1,2})?$/;
 
@@ -11,6 +12,8 @@ const AMOUNT = /^\d+(\.\d{1,2})?$/;
   styleUrl: './products.css',
 })
 export class Products {
+  // Le serveur refuse de toute façon ; ici on évite juste d'afficher un formulaire inutile.
+  protected readonly canAdd = inject(AuthService).hasRole('ADMIN', 'MAGASINIER');
   private readonly service = inject(ProductService);
 
   protected readonly products = signal<Product[]>([]);

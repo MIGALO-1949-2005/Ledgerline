@@ -1,10 +1,14 @@
 <header>
   <h1>Ledgerline</h1>
   <p class="status">{{ message() }}</p>
-  <nav aria-label="Modules">
-    <a routerLink="/products" routerLinkActive="active" ariaCurrentWhenActive="page">Produits</a>
-    <a routerLink="/contacts" routerLinkActive="active" ariaCurrentWhenActive="page">Contacts</a>
-  </nav>
+  @if (auth.user(); as user) {
+    <nav aria-label="Modules">
+      <a routerLink="/products" routerLinkActive="active" ariaCurrentWhenActive="page">Produits</a>
+      <a routerLink="/contacts" routerLinkActive="active" ariaCurrentWhenActive="page">Contacts</a>
+      <span class="who">{{ user.name }} ({{ roleLabels[user.role] }})</span>
+      <button type="button" (click)="auth.logout()">Se déconnecter</button>
+    </nav>
+  }
 </header>
 <main>
   <router-outlet />

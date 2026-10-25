@@ -10,10 +10,17 @@ header {
 
 nav {
   display: flex;
+  align-items: center;
   gap: 1rem;
   padding-bottom: 0.6rem;
 }
 
 nav a.active {
   font-weight: bold;
+}
+
+.who {
+  margin-left: auto;
+  color: #666;
+  font-size: 0.9rem;
 }

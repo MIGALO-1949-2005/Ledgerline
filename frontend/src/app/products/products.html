@@ -27,21 +27,23 @@
   </tbody>
 </table>
 
-<h3>Ajouter un produit</h3>
-<form [formGroup]="form" (ngSubmit)="add()">
-  <label>Référence <input formControlName="reference" /></label>
-  <label>Nom <input formControlName="name" /></label>
-  <label>
-    Unité
-    <select formControlName="unit">
-      <option value="PIECE">Pièce</option>
-      <option value="M2">m²</option>
-    </select>
-  </label>
-  <label>Prix HT <input formControlName="unitPrice" inputmode="decimal" placeholder="85.00" /></label>
-  <label>TVA % <input formControlName="vatRate" inputmode="decimal" /></label>
-  <button type="submit" [disabled]="form.invalid">Ajouter</button>
-</form>
+@if (canAdd) {
+  <h3>Ajouter un produit</h3>
+  <form [formGroup]="form" (ngSubmit)="add()">
+    <label>Référence <input formControlName="reference" /></label>
+    <label>Nom <input formControlName="name" /></label>
+    <label>
+      Unité
+      <select formControlName="unit">
+        <option value="PIECE">Pièce</option>
+        <option value="M2">m²</option>
+      </select>
+    </label>
+    <label>Prix HT <input formControlName="unitPrice" inputmode="decimal" placeholder="85.00" /></label>
+    <label>TVA % <input formControlName="vatRate" inputmode="decimal" /></label>
+    <button type="submit" [disabled]="form.invalid">Ajouter</button>
+  </form>
+}
 
 @if (error()) {
   <p role="alert" class="error">{{ error() }}</p>

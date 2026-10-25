@@ -4,6 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Subject, catchError, debounceTime, merge, of, startWith, switchMap } from 'rxjs';
 import { Partner, PartnerService, PartnerType } from './partner.service';
+import { AuthService } from '../auth/auth.service';
 
 // Mêmes règles et mêmes messages que PartnerRequest.java : l'écran prévient, le serveur décide.
 const PHONE = /^[+0-9 ()-]{6,30}$/;
@@ -20,6 +21,8 @@ const MESSAGES: Record<string, string> = {
   styleUrl: './contacts.css',
 })
 export class Contacts {
+  // Le serveur refuse de toute façon ; ici on évite juste d'afficher un formulaire inutile.
+  protected readonly canAdd = inject(AuthService).hasRole('ADMIN', 'COMMERCIAL');
   private readonly service = inject(PartnerService);
   private readonly reload = new Subject<void>();
 

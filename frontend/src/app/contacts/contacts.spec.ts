@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Contacts } from './contacts';
+import { signInAs } from '../testing';
 
 const ALPHA = { id: 1, type: 'CLIENT', name: 'Client Exemple Alpha', city: 'Ville A', phone: null, email: null };
 
@@ -9,6 +10,7 @@ describe('Contacts', () => {
   let http: HttpTestingController;
 
   beforeEach(() => {
+    signInAs('COMMERCIAL');
     TestBed.configureTestingModule({
       imports: [Contacts],
       providers: [provideHttpClient(), provideHttpClientTesting()],
@@ -16,7 +18,10 @@ describe('Contacts', () => {
     http = TestBed.inject(HttpTestingController);
   });
 
-  afterEach(() => vi.useRealTimers());
+  afterEach(() => {
+    vi.useRealTimers();
+    sessionStorage.clear();
+  });
 
   async function setup() {
     const fixture = TestBed.createComponent(Contacts);

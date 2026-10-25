@@ -17,7 +17,9 @@
   - `src/test/java/dev/ledgerline/` — tests JUnit
 - `frontend/` — écran Angular (lancer avec `npm start`, tests avec `npx ng test`)
   - `src/app/app.ts` / `app.html` — cadre de l'appli : titre, message de `/api/hello`, menu, `<router-outlet>`
-  - `src/app/app.routes.ts` — adresses des pages (`/products`, `/contacts`)
+  - `src/app/app.routes.ts` — adresses des pages (`/login`, `/products`, `/contacts`), protégées par `authGuard`
+  - `src/app/auth/` — connexion : `auth.service.ts` (session, rôle), `auth.interceptor.ts` (ajoute le jeton, gère 401), `auth.guard.ts`, page `login`
+  - `src/app/testing.ts` — aides de test (faux jeton, connexion simulée)
   - `src/app/products/` — page Produits (liste + ajout) et `product.service.ts` (appels à `/api/products`)
   - `src/app/contacts/` — page Contacts (recherche + ajout avec validation) et `partner.service.ts`
   - `src/app/app.config.ts` — services globaux (`HttpClient`, routeur)

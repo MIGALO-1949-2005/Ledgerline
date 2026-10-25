@@ -36,37 +36,39 @@
   </tbody>
 </table>
 
-<h3>Ajouter un contact</h3>
-<form [formGroup]="form" (ngSubmit)="add()" novalidate>
-  <label>
-    Type
-    <select formControlName="type">
-      <option value="CLIENT">Client</option>
-      <option value="SUPPLIER">Fournisseur</option>
-    </select>
-  </label>
-  <label>
-    Nom
-    <input formControlName="name" maxlength="200" [attr.aria-invalid]="!!fieldError('name')" aria-describedby="err-name" />
-    <span id="err-name" class="error">{{ fieldError('name') }}</span>
-  </label>
-  <label>
-    Ville
-    <input formControlName="city" maxlength="100" />
-  </label>
-  <label>
-    Téléphone
-    <input formControlName="phone" type="tel" [attr.aria-invalid]="!!fieldError('phone')" aria-describedby="err-phone" />
-    <span id="err-phone" class="error">{{ fieldError('phone') }}</span>
-  </label>
-  <label>
-    Email
-    <input formControlName="email" type="email" maxlength="200" [attr.aria-invalid]="!!fieldError('email')" aria-describedby="err-email" />
-    <span id="err-email" class="error">{{ fieldError('email') }}</span>
-  </label>
-  <button type="submit">Ajouter</button>
-</form>
+@if (canAdd) {
+  <h3>Ajouter un contact</h3>
+  <form [formGroup]="form" (ngSubmit)="add()" novalidate>
+    <label>
+      Type
+      <select formControlName="type">
+        <option value="CLIENT">Client</option>
+        <option value="SUPPLIER">Fournisseur</option>
+      </select>
+    </label>
+    <label>
+      Nom
+      <input formControlName="name" maxlength="200" [attr.aria-invalid]="!!fieldError('name')" aria-describedby="err-name" />
+      <span id="err-name" class="error">{{ fieldError('name') }}</span>
+    </label>
+    <label>
+      Ville
+      <input formControlName="city" maxlength="100" />
+    </label>
+    <label>
+      Téléphone
+      <input formControlName="phone" type="tel" [attr.aria-invalid]="!!fieldError('phone')" aria-describedby="err-phone" />
+      <span id="err-phone" class="error">{{ fieldError('phone') }}</span>
+    </label>
+    <label>
+      Email
+      <input formControlName="email" type="email" maxlength="200" [attr.aria-invalid]="!!fieldError('email')" aria-describedby="err-email" />
+      <span id="err-email" class="error">{{ fieldError('email') }}</span>
+    </label>
+    <button type="submit">Ajouter</button>
+  </form>
 
-@if (serverErrors()['form']) {
-  <p role="alert" class="error">{{ serverErrors()['form'] }}</p>
+  @if (serverErrors()['form']) {
+    <p role="alert" class="error">{{ serverErrors()['form'] }}</p>
+  }
 }
