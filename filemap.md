@@ -27,13 +27,14 @@
   - `src/test/java/dev/ledgerline/` — tests JUnit
 - `frontend/` — écran Angular (lancer avec `npm start`, tests avec `npx ng test`)
   - `src/app/app.ts` / `app.html` — cadre de l'appli : titre, message de `/api/hello`, menu, `<router-outlet>`
-  - `src/app/app.routes.ts` — adresses des pages (`/login`, `/dashboard`, `/users`, `/products`, `/contacts`, `/quotes`, `/quotes/:id`, `/orders`, `/invoices`, `/invoices/:id`, `/reminders`, `/purchases`, `/purchases/:id`, `/manufacturing`, `/stock`), protégées par `authGuard` ; l'accueil dépend du rôle (tableau de bord ou stock)
+  - `src/app/app.routes.ts` — adresses des pages (`/login`, `/dashboard`, `/users`, `/products`, `/contacts`, `/quotes`, `/quotes/:id`, `/orders`, `/invoices`, `/invoices/:id`, `/reminders`, `/audit`, `/purchases`, `/purchases/:id`, `/manufacturing`, `/stock`), protégées par `authGuard` ; l'accueil dépend du rôle (tableau de bord ou stock)
   - `src/app/auth/` — connexion : `auth.service.ts` (utilisateur affiché ; le jeton reste dans le cookie HttpOnly), `auth.interceptor.ts` (gère 401), `auth.guard.ts` (`authGuard`, `roleGuard`, `homeFor`), page `login`
   - `src/app/testing.ts` — aide de test (connexion simulée)
   - `src/app/dashboard/` — tableau de bord : cartes de chiffres clés (dont marge brute du mois et valeur du stock), graphique SVG du CA sur 12 mois (sans bibliothèque), top produits
   - `src/app/products/` — page Produits (liste + ajout) et `product.service.ts` (appels à `/api/products`)
   - `src/app/contacts/` — page Contacts (recherche + ajout avec validation) et `partner.service.ts`
   - `src/app/sales/` — ventes : liste des devis (`quotes`), formulaire réutilisable créer/modifier (`quote-form`), détail avec étapes, modification du brouillon, actions et PDF (`quote-detail`), commandes avec HT, coût et marge (`orders`), `sales.service.ts`
+  - `src/app/audit/` — page « Journal » (admin) : qui a fait quoi, quand, accepté ou refusé ; `audit.service.ts`
   - `src/app/invoicing/` — factures : liste (statut, retard, filtre « à encaisser »), détail (TVA par taux, paiements, formulaire d'encaissement, PDF, annulation par avoir avec confirmation, relances et leurs lettres), page « À relancer » (`reminders.ts`), `invoicing.service.ts` ; le bouton « Facturer » est sur la page Commandes
   - `src/app/purchasing/` — achats : liste et création (fournisseurs seulement, préremplissage depuis les alertes de stock), détail avec étapes, envoi et réception, `purchasing.service.ts`
   - `src/app/manufacturing/` — page Fabrication : nomenclature d'un produit (voir, modifier), ordres de fabrication (planifier, terminer), `manufacturing.service.ts`

@@ -1,0 +1,35 @@
+<h2>Journal</h2>
+<p class="hint">Chaque action d'écriture, acceptée ou refusée, la plus récente en haut (200 dernières). Les lignes ne se modifient ni ne s'effacent.</p>
+
+<table>
+  <thead>
+    <tr>
+      <th scope="col">Quand</th>
+      <th scope="col">Qui</th>
+      <th scope="col">Action</th>
+      <th scope="col">Résultat</th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (e of events(); track e.id) {
+      <tr>
+        <td>{{ e.at | date: 'dd/MM/yyyy HH:mm:ss' }}</td>
+        <td>{{ e.actor }}</td>
+        <td><code>{{ e.method }} {{ e.path }}</code></td>
+        @if (e.status < 400) {
+          <td class="ok">OK ({{ e.status }})</td>
+        } @else {
+          <td class="warn">Refusé ({{ e.status }})</td>
+        }
+      </tr>
+    } @empty {
+      <tr>
+        <td colspan="4">Aucune action enregistrée.</td>
+      </tr>
+    }
+  </tbody>
+</table>
+
+@if (error()) {
+  <p role="alert" class="error">{{ error() }}</p>
+}
