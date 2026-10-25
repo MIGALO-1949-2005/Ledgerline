@@ -31,6 +31,7 @@ export const routes: Routes = [
       { path: 'invoices/:id', title: 'Facture', loadComponent: () => import('./invoicing/invoice-detail').then((m) => m.InvoiceDetail) },
       { path: 'purchases', title: 'Achats', loadComponent: () => import('./purchasing/purchases').then((m) => m.Purchases) },
       { path: 'purchases/:id', title: 'Achat', loadComponent: () => import('./purchasing/purchase-detail').then((m) => m.PurchaseDetail) },
+      { path: 'manufacturing', title: 'Fabrication', loadComponent: () => import('./manufacturing/manufacturing').then((m) => m.Manufacturing) },
       { path: 'stock', title: 'Stock', loadComponent: () => import('./stock/stock').then((m) => m.Stock) },
       { path: 'orders', title: 'Commandes', loadComponent: () => import('./sales/orders').then((m) => m.Orders) },
     ],
