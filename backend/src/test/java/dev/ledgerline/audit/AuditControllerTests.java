@@ -48,10 +48,10 @@ class AuditControllerTests {
 
 		mockMvc.perform(get("/api/audit").with(ADMIN))
 			.andExpect(status().isOk())
-			.andExpect(jsonPath("$[0].actor").value("commercial@exemple.test"))
-			.andExpect(jsonPath("$[0].method").value("POST"))
-			.andExpect(jsonPath("$[0].path").value("/api/partners"))
-			.andExpect(jsonPath("$[0].status").value(201));
+			.andExpect(jsonPath("$.content[0].actor").value("commercial@exemple.test"))
+			.andExpect(jsonPath("$.content[0].method").value("POST"))
+			.andExpect(jsonPath("$.content[0].path").value("/api/partners"))
+			.andExpect(jsonPath("$.content[0].status").value(201));
 	}
 
 	@Test
@@ -59,7 +59,7 @@ class AuditControllerTests {
 		mockMvc.perform(post("/api/partners").with(COMMERCIAL).contentType(MediaType.APPLICATION_JSON).content("""
 				{"type":"CLIENT","name":" "}""")).andExpect(status().isBadRequest());
 
-		mockMvc.perform(get("/api/audit").with(ADMIN)).andExpect(jsonPath("$[0].status").value(400));
+		mockMvc.perform(get("/api/audit").with(ADMIN)).andExpect(jsonPath("$.content[0].status").value(400));
 	}
 
 	@Test
@@ -75,11 +75,25 @@ class AuditControllerTests {
 				{"email":"  Inconnu@Exemple.TEST ","password":"secret-de-test"}""")).andExpect(status().isUnauthorized());
 
 		mockMvc.perform(get("/api/audit").with(ADMIN))
-			.andExpect(jsonPath("$[0].actor").value("inconnu@exemple.test"))
-			.andExpect(jsonPath("$[0].path").value("/api/auth/login"))
-			.andExpect(jsonPath("$[0].status").value(401));
+			.andExpect(jsonPath("$.content[0].actor").value("inconnu@exemple.test"))
+			.andExpect(jsonPath("$.content[0].path").value("/api/auth/login"))
+			.andExpect(jsonPath("$.content[0].status").value(401));
 		assertThat(jdbc.queryForObject("SELECT count(*) FROM audit_event WHERE path LIKE '%secret-de-test%'", Integer.class))
 			.isZero();
+	}
+
+	@Test
+	void theLogIsPagedAndFilteredByPerson() throws Exception {
+		mockMvc.perform(post("/api/partners").with(COMMERCIAL).contentType(MediaType.APPLICATION_JSON).content("""
+				{"type":"CLIENT","name":" "}""")).andExpect(status().isBadRequest());
+
+		mockMvc.perform(get("/api/audit").with(ADMIN).param("actor", "COMMERCIAL@exemple").param("size", "1"))
+			.andExpect(jsonPath("$.content.length()").value(1))
+			.andExpect(jsonPath("$.content[0].actor").value("commercial@exemple.test"))
+			.andExpect(jsonPath("$.size").value(1));
+		mockMvc.perform(get("/api/audit").with(ADMIN).param("actor", "personne-de-tel@nulle.part"))
+			.andExpect(jsonPath("$.totalElements").value(0));
+		mockMvc.perform(get("/api/audit").with(ADMIN).param("size", "500")).andExpect(status().isBadRequest());
 	}
 
 	@Test

@@ -1,5 +1,6 @@
 package dev.ledgerline.invoicing;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 import org.springframework.http.ContentDisposition;
@@ -11,9 +12,11 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import dev.ledgerline.PageResponse;
 import dev.ledgerline.invoicing.InvoiceDtos.CancelRequest;
 import dev.ledgerline.invoicing.InvoiceDtos.InvoiceResponse;
 import dev.ledgerline.invoicing.InvoiceDtos.OverdueInvoice;
@@ -30,9 +33,22 @@ public class InvoiceController {
 		this.service = service;
 	}
 
+	// Ex. /api/invoices?q=alpha&status=NON_PAYEE&status=PARTIELLE&page=0&size=20&sort=dueOn&dir=asc
 	@GetMapping("/api/invoices")
-	public List<InvoiceSummary> list() {
-		return service.list();
+	public PageResponse<InvoiceSummary> list(InvoiceFilter filter, @RequestParam(defaultValue = "0") int page,
+			@RequestParam(defaultValue = "20") int size, @RequestParam(defaultValue = "number") String sort,
+			@RequestParam(defaultValue = "desc") String dir) {
+		return service.list(filter, PageResponse.request(page, size, InvoiceFilter.sort(sort, dir)));
+	}
+
+	// Mêmes filtres que la liste ; « attachment » : le navigateur enregistre le fichier au lieu de l'afficher.
+	@GetMapping("/api/invoices/export")
+	public ResponseEntity<byte[]> export(InvoiceFilter filter, @RequestParam(defaultValue = "number") String sort,
+			@RequestParam(defaultValue = "desc") String dir) {
+		return ResponseEntity.ok()
+			.contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
+			.header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename("factures.csv").build().toString())
+			.body(service.exportCsv(filter, InvoiceFilter.sort(sort, dir)));
 	}
 
 	@GetMapping("/api/invoices/{id}")

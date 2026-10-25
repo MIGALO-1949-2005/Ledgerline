@@ -156,6 +156,10 @@ public class Invoice {
 	}
 
 	public String number() {
+		return number(id);
+	}
+
+	public static String number(Long id) {
 		return "FAC-%05d".formatted(id);
 	}
 
