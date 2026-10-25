@@ -3,6 +3,7 @@ package dev.ledgerline.stock;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 
+import dev.ledgerline.manufacturing.ManufacturingOrder;
 import dev.ledgerline.product.Product;
 import dev.ledgerline.purchasing.PurchaseOrder;
 import dev.ledgerline.sales.SalesOrder;
@@ -41,6 +42,9 @@ public class StockMove {
 	@ManyToOne(fetch = FetchType.LAZY)
 	private PurchaseOrder purchaseOrder;
 
+	@ManyToOne(fetch = FetchType.LAZY)
+	private ManufacturingOrder manufacturingOrder;
+
 	private OffsetDateTime createdAt = OffsetDateTime.now();
 
 	protected StockMove() {
@@ -58,6 +62,13 @@ public class StockMove {
 	static StockMove received(Product product, BigDecimal quantity, PurchaseOrder purchase) {
 		StockMove move = new StockMove(product, Type.IN, quantity, "Réception " + purchase.number(), null);
 		move.purchaseOrder = purchase;
+		return move;
+	}
+
+	// Mouvement d'un ordre de fabrication : sortie d'un composant, ou entrée du produit fini.
+	static StockMove manufactured(Product product, Type type, BigDecimal quantity, ManufacturingOrder order) {
+		StockMove move = new StockMove(product, type, quantity, "Fabrication " + order.number(), null);
+		move.manufacturingOrder = order;
 		return move;
 	}
 
