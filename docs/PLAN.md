@@ -15,6 +15,6 @@ Cocher chaque étape une fois faite ET comprise.
   - [x] **9a. Achats** : commande fournisseur, réception qui fait entrer le stock. Concepts : réutiliser une machine à états, mouvements de stock liés.
   - [x] **9b. Améliorations** : modifier un devis brouillon, PDF de facture, page Utilisateurs (admin). Concepts : PUT/remplacement de lignes, gestion des comptes.
   - [x] **9c. Fabrication** : nomenclature (de quoi est fait un produit), ordre de fabrication qui consomme les composants et produit le fini. Concepts : relations produit ↔ composants, transaction multi-mouvements.
-  - [ ] **9d. Docker** : base + backend + frontend lancés d'une seule commande. Concepts : image, conteneur, docker compose.
+  - [x] **9d. Docker** : base + backend + frontend lancés d'une seule commande. Concepts : image, conteneur, docker compose.
   - [ ] **9e. Préparer la mise en ligne** : cookie HttpOnly, HTTPS, réglages de production. Concepts : sécurité web, configuration par environnement.
   - Application mobile : plus tard, hors de ce plan.
