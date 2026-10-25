@@ -70,6 +70,10 @@ export class InvoicingService {
     return this.http.get<Invoice>(`/api/invoices/${id}`);
   }
 
+  pdf(id: number) {
+    return this.http.get(`/api/invoices/${id}/pdf`, { responseType: 'blob' });
+  }
+
   invoiceOrder(orderId: number) {
     return this.http.post<Invoice>(`/api/orders/${orderId}/invoice`, null);
   }

@@ -29,44 +29,7 @@
 
 @if (canEdit) {
   <h3>Nouveau devis</h3>
-  <form [formGroup]="form" (ngSubmit)="create()" novalidate>
-    <label>
-      Client
-      <select formControlName="partnerId">
-        <option [ngValue]="0" disabled>— choisir —</option>
-        @for (c of clients(); track c.id) {
-          <option [ngValue]="c.id">{{ c.name }}</option>
-        }
-      </select>
-    </label>
-
-    <fieldset formArrayName="lines">
-      <legend>Lignes</legend>
-      @for (line of form.controls.lines.controls; track line; let i = $index) {
-        <div class="line" [formGroupName]="i">
-          <label>
-            Produit
-            <select formControlName="productId">
-              <option [ngValue]="0" disabled>— choisir —</option>
-              @for (p of products(); track p.id) {
-                <option [ngValue]="p.id">{{ p.reference }} – {{ p.name }} ({{ p.unitPrice }} HT / {{ p.unit }})</option>
-              }
-            </select>
-          </label>
-          <label>
-            Quantité
-            <input formControlName="quantity" inputmode="decimal" />
-          </label>
-          @if (form.controls.lines.length > 1) {
-            <button type="button" (click)="removeLine(i)" [attr.aria-label]="'Retirer la ligne ' + (i + 1)">Retirer</button>
-          }
-        </div>
-      }
-      <button type="button" (click)="addLine()">+ Ajouter une ligne</button>
-    </fieldset>
-
-    <button type="submit">Créer le devis</button>
-  </form>
+  <app-quote-form (save)="create($event)" />
 }
 
 @if (error()) {

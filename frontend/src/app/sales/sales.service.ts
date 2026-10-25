@@ -75,6 +75,11 @@ export class SalesService {
     return this.http.post<Quote>('/api/quotes', quote);
   }
 
+  // Remplace le client et les lignes d'un brouillon (le serveur refuse si le devis est déjà envoyé).
+  update(id: number, quote: NewQuote) {
+    return this.http.put<Quote>(`/api/quotes/${id}`, quote);
+  }
+
   advance(id: number, action: 'send' | 'accept' | 'order') {
     return this.http.post<Quote>(`/api/quotes/${id}/${action}`, null);
   }

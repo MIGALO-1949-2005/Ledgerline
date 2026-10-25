@@ -5,6 +5,12 @@ import { tap } from 'rxjs';
 
 export type Role = 'ADMIN' | 'COMMERCIAL' | 'MAGASINIER';
 
+export const ROLE_LABEL: Record<Role, string> = {
+  ADMIN: 'Administrateur',
+  COMMERCIAL: 'Commercial',
+  MAGASINIER: 'Magasinier',
+};
+
 export interface User {
   id: number;
   name: string;

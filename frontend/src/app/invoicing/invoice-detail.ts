@@ -4,6 +4,7 @@ import { Component, inject, input, numberAttribute, signal } from '@angular/core
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../auth/auth.service';
+import { saveFile } from '../download';
 import { Invoice, InvoicingService, METHOD_LABEL, PaymentMethod, STATUS_LABEL } from './invoicing.service';
 
 const AMOUNT = /^\d+(\.\d{1,2})?$/;
@@ -73,6 +74,15 @@ export class InvoiceDetail {
         const err = e.error ?? {};
         this.error.set(err.message ?? err.amount ?? err.paidOn ?? err.method ?? 'Paiement refusé par le serveur.');
       },
+    });
+  }
+
+  protected downloadPdf() {
+    const inv = this.invoice();
+    if (!inv) return;
+    this.invoicing.pdf(inv.summary.id).subscribe({
+      next: (blob) => saveFile(blob, `${inv.summary.number}.pdf`),
+      error: () => this.error.set('Impossible de télécharger le PDF.'),
     });
   }
 }

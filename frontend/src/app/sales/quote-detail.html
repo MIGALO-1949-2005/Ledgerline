@@ -56,7 +56,15 @@
     </tfoot>
   </table>
 
+  @if (editing()) {
+    <h3>Modifier le devis</h3>
+    <app-quote-form [initial]="asForm()" submitLabel="Enregistrer les modifications" (save)="update($event)" (cancel)="editing.set(false)" />
+  }
+
   <div class="actions">
+    @if (canEdit && q.status === 'BROUILLON' && !editing()) {
+      <button type="button" (click)="editing.set(true)">Modifier</button>
+    }
     @if (canEdit && next(); as step) {
       <button type="button" (click)="advance()" [disabled]="busy()">{{ step.label }}</button>
     }
@@ -66,4 +74,7 @@
 
 @if (error()) {
   <p role="alert" class="error">{{ error() }}</p>
+}
+@if (saved()) {
+  <p role="status">{{ saved() }}</p>
 }

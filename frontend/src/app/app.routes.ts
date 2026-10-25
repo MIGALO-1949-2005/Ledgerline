@@ -17,6 +17,12 @@ export const routes: Routes = [
         canActivate: [roleGuard('ADMIN', 'COMMERCIAL')],
         loadComponent: () => import('./dashboard/dashboard').then((m) => m.Dashboard),
       },
+      {
+        path: 'users',
+        title: 'Utilisateurs',
+        canActivate: [roleGuard('ADMIN')],
+        loadComponent: () => import('./users/users').then((m) => m.Users),
+      },
       { path: 'products', title: 'Produits', loadComponent: () => import('./products/products').then((m) => m.Products) },
       { path: 'contacts', title: 'Contacts', loadComponent: () => import('./contacts/contacts').then((m) => m.Contacts) },
       { path: 'quotes', title: 'Devis', loadComponent: () => import('./sales/quotes').then((m) => m.Quotes) },

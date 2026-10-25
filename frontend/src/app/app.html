@@ -13,6 +13,9 @@
       <a routerLink="/invoices" routerLinkActive="active" ariaCurrentWhenActive="page">Factures</a>
       <a routerLink="/purchases" routerLinkActive="active" ariaCurrentWhenActive="page">Achats</a>
       <a routerLink="/stock" routerLinkActive="active" ariaCurrentWhenActive="page">Stock</a>
+      @if (auth.hasRole('ADMIN')) {
+        <a routerLink="/users" routerLinkActive="active" ariaCurrentWhenActive="page">Utilisateurs</a>
+      }
       <span class="who">{{ user.name }} ({{ roleLabels[user.role] }})</span>
       <button type="button" (click)="auth.logout()">Se déconnecter</button>
     </nav>
