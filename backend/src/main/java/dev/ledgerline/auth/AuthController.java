@@ -21,10 +21,12 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+import dev.ledgerline.audit.AuditInterceptor;
 import dev.ledgerline.user.AppUser;
 import dev.ledgerline.user.AppUserRepository;
 import dev.ledgerline.user.UserResponse;
 import dev.ledgerline.user.UserService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 
@@ -60,8 +62,11 @@ public class AuthController {
 	}
 
 	@PostMapping("/login")
-	public LoginResponse login(@Valid @RequestBody LoginRequest request, HttpServletResponse response) {
-		AppUser user = users.findByEmail(UserService.normalizeEmail(request.email())).orElse(null);
+	public LoginResponse login(@Valid @RequestBody LoginRequest request, HttpServletRequest httpRequest,
+			HttpServletResponse response) {
+		String email = UserService.normalizeEmail(request.email());
+		httpRequest.setAttribute(AuditInterceptor.ACTOR, email); // le journal note qui a tenté, réussi ou non
+		AppUser user = users.findByEmail(email).orElse(null);
 		boolean ok = passwordEncoder.matches(request.password(), user != null ? user.getPasswordHash() : dummyHash);
 		if (user == null || !ok) {
 			// Même message dans les deux cas : on ne dit pas si c'est l'email ou le mot de passe qui est faux.
