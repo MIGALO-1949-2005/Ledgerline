@@ -111,7 +111,7 @@ public class SalesService {
 
 	@Transactional(readOnly = true)
 	public List<OrderResponse> listOrders() {
-		return orders.findAllByOrderByIdDesc().stream().map(OrderResponse::from).toList();
+		return orders.findAllByOrderByIdDesc().stream().map(o -> OrderResponse.from(o, stock.costOfOrder(o.getId()))).toList();
 	}
 
 	private Quote find(Long id) {

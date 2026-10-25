@@ -45,6 +45,9 @@ public class StockMove {
 	@ManyToOne(fetch = FetchType.LAZY)
 	private ManufacturingOrder manufacturingOrder;
 
+	// Coût unitaire figé au moment du mouvement (null = mouvement d'avant le calcul des coûts : coût inconnu).
+	private BigDecimal unitCost;
+
 	private OffsetDateTime createdAt = OffsetDateTime.now();
 
 	protected StockMove() {
@@ -70,6 +73,15 @@ public class StockMove {
 		StockMove move = new StockMove(product, type, quantity, "Fabrication " + order.number(), null);
 		move.manufacturingOrder = order;
 		return move;
+	}
+
+	StockMove costing(BigDecimal unitCost) {
+		this.unitCost = unitCost;
+		return this;
+	}
+
+	public BigDecimal getUnitCost() {
+		return unitCost;
 	}
 
 	public Long getId() {

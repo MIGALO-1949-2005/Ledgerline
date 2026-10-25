@@ -3,6 +3,7 @@ package dev.ledgerline.product;
 import java.math.BigDecimal;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -37,6 +38,11 @@ public class Product {
 	// Seuil d'alerte de stock (0 = alerte seulement en rupture).
 	@JsonFormat(shape = JsonFormat.Shape.STRING)
 	private BigDecimal minStock = BigDecimal.ZERO;
+
+	// Coût moyen pondéré, tenu à jour par StockService à chaque entrée. Jamais envoyé avec le produit
+	// (ni modifiable par l'API produits) : il apparaît seulement dans la valorisation du stock.
+	@JsonIgnore
+	private BigDecimal avgCost = BigDecimal.ZERO;
 
 	public Long getId() {
 		return id;
@@ -88,6 +94,14 @@ public class Product {
 
 	public void setMinStock(BigDecimal minStock) {
 		this.minStock = minStock;
+	}
+
+	public BigDecimal getAvgCost() {
+		return avgCost;
+	}
+
+	public void setAvgCost(BigDecimal avgCost) {
+		this.avgCost = avgCost;
 	}
 
 }

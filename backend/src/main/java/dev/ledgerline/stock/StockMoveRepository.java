@@ -26,4 +26,11 @@ public interface StockMoveRepository extends JpaRepository<StockMove, Long> {
 
 	List<StockMove> findTop50ByProductOrderByIdDesc(Product product);
 
+	// Pour une commande : [nombre de sorties, nombre de sorties avec un coût, coût total arrondi ligne par ligne].
+	// Si une sortie n'a pas de coût (mouvement d'avant les coûts), le coût de la commande est inconnu.
+	@Query("""
+			select count(m), count(m.unitCost), coalesce(sum(round(m.quantity * m.unitCost, 2)), 0)
+			from StockMove m where m.salesOrder.id = :orderId""")
+	List<Object[]> costOfOrder(Long orderId);
+
 }
