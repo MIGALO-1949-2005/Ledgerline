@@ -14,7 +14,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import dev.ledgerline.invoicing.InvoiceDtos.CancelRequest;
 import dev.ledgerline.invoicing.InvoiceDtos.InvoiceResponse;
+import dev.ledgerline.invoicing.InvoiceDtos.OverdueInvoice;
 import dev.ledgerline.invoicing.InvoiceDtos.InvoiceSummary;
 import dev.ledgerline.invoicing.InvoiceDtos.PaymentRequest;
 import jakarta.validation.Valid;
@@ -46,6 +48,40 @@ public class InvoiceController {
 			.header(HttpHeaders.CONTENT_DISPOSITION,
 					ContentDisposition.inline().filename(invoice.summary().number() + ".pdf").build().toString())
 			.body(InvoicePdf.render(invoice));
+	}
+
+	@PostMapping("/api/invoices/{id}/credit-note")
+	@ResponseStatus(HttpStatus.CREATED)
+	public InvoiceResponse cancel(@PathVariable Long id, @Valid @RequestBody CancelRequest request) {
+		return service.cancel(id, request);
+	}
+
+	@GetMapping("/api/invoices/{id}/credit-note/pdf")
+	public ResponseEntity<byte[]> creditNotePdf(@PathVariable Long id) {
+		return pdfResponse("avoir-facture-" + id + ".pdf", service.creditNotePdf(id));
+	}
+
+	@GetMapping("/api/reminders")
+	public List<OverdueInvoice> overdue() {
+		return service.overdue();
+	}
+
+	@PostMapping("/api/invoices/{id}/reminders")
+	@ResponseStatus(HttpStatus.CREATED)
+	public InvoiceResponse remind(@PathVariable Long id) {
+		return service.remind(id);
+	}
+
+	@GetMapping("/api/invoices/{id}/reminders/{level}/pdf")
+	public ResponseEntity<byte[]> reminderPdf(@PathVariable Long id, @PathVariable int level) {
+		return pdfResponse("relance-" + level + "-facture-" + id + ".pdf", service.reminderPdf(id, level));
+	}
+
+	private static ResponseEntity<byte[]> pdfResponse(String filename, byte[] pdf) {
+		return ResponseEntity.ok()
+			.contentType(MediaType.APPLICATION_PDF)
+			.header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.inline().filename(filename).build().toString())
+			.body(pdf);
 	}
 
 	@PostMapping("/api/orders/{orderId}/invoice")

@@ -165,6 +165,19 @@ class DashboardControllerTests {
 	}
 
 	@Test
+	void aCreditNoteTakesTheRevenueBack() throws Exception {
+		Long invoiceId = invoiced("5"); // 50.00 HT
+		backdate(invoiceId, EMPTY_MONTH);
+		invoicing.cancel(invoiceId, new dev.ledgerline.invoicing.InvoiceDtos.CancelRequest("Erreur de test"));
+		invoices.flush();
+		jdbc.update("update credit_note set issued_on = ? where invoice_id = ?", java.sql.Date.valueOf(EMPTY_MONTH.atDay(15)), invoiceId);
+
+		Map<String, Object> d = dashboard(EMPTY_MONTH);
+		assertThat(d.get("revenueExclVat")).isEqualTo("0.00"); // 50.00 facturés - 50.00 d'avoir
+		assertThat((List<?>) JsonPath.read(d, "$.topProducts")).isEmpty(); // une facture annulée n'est pas une vente
+	}
+
+	@Test
 	void onlyAdminAndCommercialSeeTheFigures() throws Exception {
 		mockMvc.perform(get("/api/dashboard").with(jwt().authorities(new SimpleGrantedAuthority("ROLE_MAGASINIER"))))
 			.andExpect(status().isForbidden());

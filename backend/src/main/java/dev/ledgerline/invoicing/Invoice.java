@@ -24,7 +24,7 @@ public class Invoice {
 
 	static final int PAYMENT_DAYS = 30;
 
-	public enum Status { NON_PAYEE, PARTIELLE, PAYEE }
+	public enum Status { NON_PAYEE, PARTIELLE, PAYEE, ANNULEE }
 
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -54,6 +54,13 @@ public class Invoice {
 	@OrderBy("paidOn, id")
 	private List<Payment> payments = new ArrayList<>();
 
+	@OneToOne(mappedBy = "invoice", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+	private CreditNote creditNote;
+
+	@OneToMany(mappedBy = "invoice", cascade = CascadeType.ALL)
+	@OrderBy("level")
+	private List<Reminder> reminders = new ArrayList<>();
+
 	protected Invoice() {
 	}
 
@@ -75,11 +82,15 @@ public class Invoice {
 		return payments.stream().map(Payment::getAmount).reduce(BigDecimal.ZERO.setScale(2), BigDecimal::add);
 	}
 
+	// Une facture annulée par un avoir ne doit plus rien.
 	public BigDecimal remaining() {
-		return totalInclVat.subtract(paid());
+		return creditNote != null ? BigDecimal.ZERO.setScale(2) : totalInclVat.subtract(paid());
 	}
 
 	public Status status() {
+		if (creditNote != null) {
+			return Status.ANNULEE;
+		}
 		if (remaining().signum() == 0) {
 			return Status.PAYEE;
 		}
@@ -88,11 +99,54 @@ public class Invoice {
 
 	// En retard = échéance dépassée et pas encore tout payé. « today » en paramètre : facile à tester.
 	public boolean isOverdue(LocalDate today) {
-		return today.isAfter(dueOn) && status() != Status.PAYEE;
+		return today.isAfter(dueOn) && (status() == Status.NON_PAYEE || status() == Status.PARTIELLE);
+	}
+
+	// Annuler = émettre un avoir du montant total. Seulement si rien n'a été payé : sinon il faudrait d'abord
+	// rembourser le client, ce que l'appli ne gère pas.
+	public CreditNote cancel(LocalDate today, String reason) {
+		if (creditNote != null) {
+			throw new BusinessRuleException("La facture %s est déjà annulée par l'avoir %s.".formatted(number(), creditNote.number()));
+		}
+		if (paid().signum() > 0) {
+			throw new BusinessRuleException("La facture %s a déjà reçu %s : rembourse le client avant de l'annuler."
+				.formatted(number(), paid()));
+		}
+		creditNote = new CreditNote(this, today, reason);
+		return creditNote;
+	}
+
+	// Relancer = passer au niveau suivant (rappel → relance → mise en demeure), seulement pour une facture en retard.
+	public Reminder remind(LocalDate today) {
+		if (!isOverdue(today)) {
+			throw new BusinessRuleException("La facture %s n'est pas en retard de paiement : pas de relance.".formatted(number()));
+		}
+		if (reminders.size() >= Reminder.Level.values().length) {
+			throw new BusinessRuleException("La facture %s a déjà reçu une mise en demeure : plus de relance possible ici."
+				.formatted(number()));
+		}
+		Reminder reminder = new Reminder(this, Reminder.Level.of(reminders.size() + 1), today);
+		reminders.add(reminder);
+		return reminder;
+	}
+
+	public Reminder lastReminder() {
+		return reminders.isEmpty() ? null : reminders.get(reminders.size() - 1);
+	}
+
+	public CreditNote getCreditNote() {
+		return creditNote;
+	}
+
+	public List<Reminder> getReminders() {
+		return reminders;
 	}
 
 	// On ne peut jamais encaisser plus que ce qui reste dû.
 	public Payment pay(BigDecimal amount, LocalDate paidOn, Payment.Method method, String reference) {
+		if (creditNote != null) {
+			throw new BusinessRuleException("La facture %s est annulée par un avoir : plus de paiement possible.".formatted(number()));
+		}
 		if (amount.compareTo(remaining()) > 0) {
 			throw new BusinessRuleException("Paiement trop élevé : il reste %s à payer sur %s.".formatted(remaining(), number()));
 		}

@@ -63,14 +63,17 @@ public class DashboardService {
 		BigDecimal collected = jdbc.queryForObject(
 				"select coalesce(sum(amount), 0) from payment where paid_on >= ? and paid_on < ?", BigDecimal.class, start, end);
 
-		// Tout ce qui reste à encaisser, quel que soit le mois : total facturé TTC - total payé.
+		// Tout ce qui reste à encaisser, quel que soit le mois : facturé TTC - payé - annulé par des avoirs.
 		BigDecimal outstanding = jdbc.queryForObject("""
 				select (select coalesce(sum(total_incl_vat), 0) from invoice)
-				     - (select coalesce(sum(amount), 0) from payment)""", BigDecimal.class);
+				     - (select coalesce(sum(amount), 0) from payment)
+				     - (select coalesce(sum(total_incl_vat), 0) from credit_note)""", BigDecimal.class);
 
+		// En retard = échéance passée, pas tout payé, et pas annulée par un avoir.
 		Integer overdue = jdbc.queryForObject("""
 				select count(*) from invoice i
 				where i.due_on < ?
+				  and not exists (select 1 from credit_note c where c.invoice_id = i.id)
 				  and i.total_incl_vat > (select coalesce(sum(p.amount), 0) from payment p where p.invoice_id = i.id)""",
 				Integer.class, Date.valueOf(today));
 
@@ -112,8 +115,11 @@ public class DashboardService {
 		YearMonth first = last.minusMonths(MONTHS - 1);
 		Map<String, BigDecimal> found = new HashMap<>();
 		jdbc.query("""
-				select to_char(issued_on, 'YYYY-MM') as month, sum(total_excl_vat) as ht
-				from invoice
+				select to_char(issued_on, 'YYYY-MM') as month, sum(ht) as ht
+				from (select issued_on, total_excl_vat as ht from invoice
+				      union all
+				      -- un avoir est un chiffre d'affaires NÉGATIF, compté le mois où il est émis
+				      select issued_on, -total_excl_vat from credit_note) documents
 				where issued_on >= ? and issued_on < ?
 				group by 1""",
 				rs -> {
@@ -132,6 +138,7 @@ public class DashboardService {
 				select l.reference, l.name, sum(l.quantity) as qty, sum(round(l.quantity * l.unit_price, 2)) as ht
 				from invoice_line l join invoice i on i.id = l.invoice_id
 				where i.issued_on >= ? and i.issued_on < ?
+				  and not exists (select 1 from credit_note c where c.invoice_id = i.id)
 				group by l.reference, l.name
 				order by ht desc, l.reference
 				limit ?""",

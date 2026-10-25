@@ -108,4 +108,39 @@ class InvoiceTests {
 		assertThat(invoice.isOverdue(LocalDate.of(2026, 11, 1))).isFalse();
 	}
 
+	@Test
+	void aCreditNoteCancelsAnUnpaidInvoice() {
+		Invoice invoice = invoice();
+		CreditNote credit = invoice.cancel(ISSUED.plusDays(40), "Erreur de quantité");
+		assertThat(credit.getTotalInclVat()).isEqualByComparingTo("277.11");
+		assertThat(invoice.status()).isEqualTo(Status.ANNULEE);
+		assertThat(invoice.remaining()).isEqualByComparingTo("0");
+		assertThat(invoice.isOverdue(ISSUED.plusDays(40))).isFalse(); // annulée : plus en retard
+		assertThatThrownBy(() -> invoice.cancel(ISSUED, "encore")).hasMessageContaining("déjà annulée");
+		assertThatThrownBy(() -> invoice.pay(new BigDecimal("1.00"), ISSUED, Method.CARTE, null))
+			.hasMessageContaining("annulée par un avoir");
+	}
+
+	@Test
+	void aPaidInvoiceCannotSimplyBeCancelled() {
+		Invoice invoice = invoice();
+		invoice.pay(new BigDecimal("10.00"), ISSUED, Method.ESPECES, null);
+		assertThatThrownBy(() -> invoice.cancel(ISSUED, "Erreur"))
+			.isInstanceOf(BusinessRuleException.class)
+			.hasMessageContaining("rembourse le client");
+	}
+
+	@Test
+	void remindersGoUpThreeLevelsOnlyWhenLate() {
+		Invoice invoice = invoice();
+		LocalDate late = ISSUED.plusDays(45);
+		assertThatThrownBy(() -> invoice.remind(ISSUED.plusDays(10))).hasMessageContaining("pas en retard");
+
+		assertThat(invoice.remind(late).getLevel()).isEqualTo(Reminder.Level.RAPPEL);
+		assertThat(invoice.remind(late).getLevel()).isEqualTo(Reminder.Level.RELANCE);
+		assertThat(invoice.remind(late).getLevel()).isEqualTo(Reminder.Level.MISE_EN_DEMEURE);
+		assertThatThrownBy(() -> invoice.remind(late)).hasMessageContaining("mise en demeure");
+		assertThat(invoice.lastReminder().getLevel()).isEqualTo(Reminder.Level.MISE_EN_DEMEURE);
+	}
+
 }

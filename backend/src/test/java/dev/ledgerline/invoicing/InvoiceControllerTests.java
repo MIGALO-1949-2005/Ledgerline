@@ -16,6 +16,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -25,6 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.jayway.jsonpath.JsonPath;
 
 import dev.ledgerline.partner.Partner;
+import jakarta.persistence.EntityManager;
 import dev.ledgerline.partner.PartnerRepository;
 import dev.ledgerline.product.Product;
 import dev.ledgerline.product.ProductRepository;
@@ -173,6 +175,69 @@ class InvoiceControllerTests {
 				.contentType(MediaType.APPLICATION_PDF))
 			.andReturn().getResponse().getContentAsByteArray();
 		org.assertj.core.api.Assertions.assertThat(new String(pdf, 0, 5)).isEqualTo("%PDF-");
+	}
+
+	@Autowired
+	private JdbcTemplate jdbc;
+
+	@Autowired
+	private InvoiceRepository invoices;
+
+	// Place la facture 2 mois dans le passé : elle devient en retard.
+	private void makeLate(Long invoiceId) {
+		invoices.flush();
+		jdbc.update("update invoice set issued_on = ?, due_on = ? where id = ?",
+				java.sql.Date.valueOf(LocalDate.now().minusDays(60)), java.sql.Date.valueOf(LocalDate.now().minusDays(30)),
+				invoiceId);
+		entityManager.clear(); // relire la facture depuis la base, avec ses nouvelles dates
+	}
+
+	@Autowired
+	private EntityManager entityManager;
+
+	@Test
+	void aCreditNoteCancelsTheInvoice() throws Exception {
+		Long id = invoiceId();
+		mockMvc.perform(post("/api/invoices/" + id + "/credit-note").with(ADMIN)
+			.contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"Erreur de quantité\"}"))
+			.andExpect(status().isCreated())
+			.andExpect(jsonPath("$.summary.status").value("ANNULEE"))
+			.andExpect(jsonPath("$.summary.remaining").value("0.00"))
+			.andExpect(jsonPath("$.creditNote.number").value(org.hamcrest.Matchers.startsWith("AV-")))
+			.andExpect(jsonPath("$.creditNote.totalInclVat").value("255.00"));
+		mockMvc.perform(get("/api/invoices/" + id + "/credit-note/pdf").with(ADMIN)).andExpect(status().isOk());
+		pay(id, """
+				{"amount":"1","method":"CARTE"}""").andExpect(status().isConflict());
+		mockMvc.perform(post("/api/invoices/" + id + "/credit-note").with(ADMIN)
+			.contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\" \"}"))
+			.andExpect(status().isBadRequest());
+	}
+
+	@Test
+	void lateInvoicesAreListedAndRemindedLevelByLevel() throws Exception {
+		Long id = invoiceId();
+		makeLate(id);
+
+		mockMvc.perform(get("/api/reminders").with(ADMIN))
+			.andExpect(jsonPath("$[?(@.invoiceId == %d)].daysLate".formatted(id)).value(30))
+			.andExpect(jsonPath("$[?(@.invoiceId == %d)].nextReminder".formatted(id)).value("Rappel"));
+
+		mockMvc.perform(post("/api/invoices/" + id + "/reminders").with(ADMIN))
+			.andExpect(status().isCreated())
+			.andExpect(jsonPath("$.reminders[0].title").value("Rappel"));
+		mockMvc.perform(get("/api/invoices/" + id + "/reminders/1/pdf").with(ADMIN)).andExpect(status().isOk());
+		mockMvc.perform(get("/api/invoices/" + id + "/reminders/2/pdf").with(ADMIN)).andExpect(status().isNotFound());
+
+		mockMvc.perform(get("/api/reminders").with(ADMIN))
+			.andExpect(jsonPath("$[?(@.invoiceId == %d)].nextReminder".formatted(id)).value("Relance"));
+	}
+
+	@Test
+	void anInvoiceOnTimeCannotBeReminded() throws Exception {
+		Long id = invoiceId();
+		mockMvc.perform(post("/api/invoices/" + id + "/reminders").with(ADMIN))
+			.andExpect(status().isConflict())
+			.andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("pas en retard")));
 	}
 
 }
