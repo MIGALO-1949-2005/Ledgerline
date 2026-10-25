@@ -1,0 +1,76 @@
+import { formatDate } from '@angular/common';
+import { Component, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { Dashboard as DashboardData, DashboardService } from './dashboard.service';
+
+const MONTH_NAMES = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+
+// Graphique : 12 barres dans une zone de 600 × 200 (unités SVG, l'image s'adapte à la largeur).
+const CHART_WIDTH = 600;
+const CHART_HEIGHT = 160;
+const SLOT = CHART_WIDTH / 12;
+
+export function monthLabel(month: string): string {
+  const [year, m] = month.split('-');
+  return `${MONTH_NAMES[Number(m) - 1]} ${year.slice(2)}`;
+}
+
+@Component({
+  selector: 'app-dashboard',
+  imports: [RouterLink],
+  templateUrl: './dashboard.html',
+  styleUrl: './dashboard.css',
+})
+export class Dashboard {
+  private readonly service = inject(DashboardService);
+
+  protected readonly month = signal(formatDate(new Date(), 'yyyy-MM', 'en'));
+  protected readonly data = signal<DashboardData | null>(null);
+  protected readonly error = signal('');
+  protected readonly monthLabel = monthLabel;
+  protected readonly chartWidth = CHART_WIDTH;
+
+  // Number() sert seulement à DESSINER (hauteur des barres) : aucun calcul d'argent ici,
+  // les montants affichés restent les textes exacts envoyés par le serveur.
+  protected readonly bars = computed(() => {
+    const months = this.data()?.revenueByMonth ?? [];
+    const max = Math.max(...months.map((m) => Number(m.exclVat)), 0);
+    return months.map((m, i) => {
+      const height = max > 0 ? (Number(m.exclVat) / max) * CHART_HEIGHT : 0;
+      return {
+        ...m,
+        label: monthLabel(m.month),
+        x: i * SLOT + SLOT * 0.15,
+        width: SLOT * 0.7,
+        y: 170 - height,
+        height,
+        current: m.month === this.data()?.month,
+      };
+    });
+  });
+
+  protected readonly topBars = computed(() => {
+    const top = this.data()?.topProducts ?? [];
+    const max = Math.max(...top.map((t) => Number(t.exclVat)), 0);
+    return top.map((t) => ({ ...t, percent: max > 0 ? (Number(t.exclVat) / max) * 100 : 0 }));
+  });
+
+  constructor() {
+    this.load();
+  }
+
+  protected changeMonth(event: Event) {
+    const value = (event.target as HTMLInputElement).value;
+    if (!/^\d{4}-\d{2}$/.test(value)) return;
+    this.month.set(value);
+    this.load();
+  }
+
+  private load() {
+    this.error.set('');
+    this.service.dashboard(this.month()).subscribe({
+      next: (d) => this.data.set(d),
+      error: () => this.error.set('Impossible de charger le tableau de bord.'),
+    });
+  }
+}

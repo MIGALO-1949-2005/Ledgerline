@@ -1,0 +1,130 @@
+<h2>Stock</h2>
+
+<p>
+  @if (alertCount()) {
+    <strong class="warn">{{ alertCount() }} produit(s) à surveiller</strong> (rupture ou sous le seuil).
+  } @else {
+    Aucun produit en alerte.
+  }
+  <label class="inline">
+    <input type="checkbox" [checked]="onlyAlerts()" (change)="toggleAlerts($event)" />
+    Afficher seulement les alertes
+  </label>
+</p>
+
+<table>
+  <thead>
+    <tr>
+      <th scope="col">Réf.</th>
+      <th scope="col">Produit</th>
+      <th scope="col" class="num">Disponible</th>
+      <th scope="col">Unité</th>
+      <th scope="col" class="num">Seuil</th>
+      <th scope="col">Alerte</th>
+      <th scope="col"><span class="sr-only">Détail</span></th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (l of shown(); track l.productId) {
+      <tr [class.selected]="selected()?.productId === l.productId">
+        <td>{{ l.reference }}</td>
+        <td>{{ l.name }}</td>
+        <td class="num">{{ l.available }}</td>
+        <td>{{ l.unit }}</td>
+        <td class="num">{{ l.minStock }}</td>
+        <td>
+          @if (l.alert === 'RUPTURE') {
+            <span class="badge rupture">Rupture</span>
+          } @else if (l.alert === 'BAS') {
+            <span class="badge bas">À recommander</span>
+          }
+        </td>
+        <td>
+          <button type="button" (click)="open(l)" [attr.aria-expanded]="selected()?.productId === l.productId">
+            {{ selected()?.productId === l.productId ? 'Fermer' : 'Historique' }}
+          </button>
+        </td>
+      </tr>
+    } @empty {
+      <tr>
+        <td colspan="7">{{ onlyAlerts() ? 'Aucune alerte.' : 'Aucun produit.' }}</td>
+      </tr>
+    }
+  </tbody>
+</table>
+
+@if (selected(); as s) {
+  <section class="panel" aria-label="Historique du produit">
+    <h3>{{ s.reference }} – {{ s.name }}</h3>
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Date</th>
+          <th scope="col">Mouvement</th>
+          <th scope="col" class="num">Quantité</th>
+          <th scope="col">Motif</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (m of history(); track m.id) {
+          <tr>
+            <td>{{ m.createdAt | date: 'dd/MM/yyyy HH:mm' }}</td>
+            <td>{{ m.type === 'IN' ? 'Entrée' : 'Sortie' }}</td>
+            <td class="num">{{ m.type === 'IN' ? '+' : '−' }}{{ m.quantity }}</td>
+            <td>{{ m.reason }}</td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="4">Aucun mouvement.</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+
+    @if (canEdit) {
+      <form class="row" [formGroup]="minStockForm" (ngSubmit)="saveMinStock()">
+        <label>
+          Seuil d'alerte ({{ s.unit }})
+          <input formControlName="minStock" inputmode="decimal" />
+        </label>
+        <button type="submit">Enregistrer le seuil</button>
+      </form>
+    }
+  </section>
+}
+
+@if (canEdit) {
+  <h3>Nouveau mouvement</h3>
+  <form class="row" [formGroup]="moveForm" (ngSubmit)="addMove()" novalidate>
+    <label>
+      Produit
+      <select formControlName="productId">
+        <option [ngValue]="0" disabled>— choisir —</option>
+        @for (l of levels(); track l.productId) {
+          <option [ngValue]="l.productId">{{ l.reference }} – {{ l.name }} (dispo {{ l.available }})</option>
+        }
+      </select>
+    </label>
+    <fieldset class="inline">
+      <legend>Type</legend>
+      <label class="inline"><input type="radio" formControlName="type" value="IN" /> Entrée</label>
+      <label class="inline"><input type="radio" formControlName="type" value="OUT" /> Sortie</label>
+    </fieldset>
+    <label>
+      Quantité
+      <input formControlName="quantity" inputmode="decimal" />
+    </label>
+    <label>
+      Motif
+      <input formControlName="reason" maxlength="200" placeholder="Réception fournisseur, casse, inventaire…" />
+    </label>
+    <button type="submit">Enregistrer</button>
+  </form>
+}
+
+@if (error()) {
+  <p role="alert" class="error">{{ error() }}</p>
+}
+@if (saved()) {
+  <p role="status" class="ok">{{ saved() }}</p>
+}

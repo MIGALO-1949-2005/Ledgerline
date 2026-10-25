@@ -1,0 +1,165 @@
+package dev.ledgerline.invoicing;
+
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.jayway.jsonpath.JsonPath;
+
+import dev.ledgerline.partner.Partner;
+import dev.ledgerline.partner.PartnerRepository;
+import dev.ledgerline.product.Product;
+import dev.ledgerline.product.ProductRepository;
+import dev.ledgerline.sales.SalesDtos.LineRequest;
+import dev.ledgerline.sales.SalesDtos.QuoteRequest;
+import dev.ledgerline.sales.SalesOrderRepository;
+import dev.ledgerline.sales.SalesService;
+import dev.ledgerline.stock.StockDtos.MoveRequest;
+import dev.ledgerline.stock.StockMove;
+import dev.ledgerline.stock.StockService;
+
+// Utilise la vraie base locale ; @Transactional annule chaque test, la base reste propre.
+@SpringBootTest
+@AutoConfigureMockMvc
+@Transactional
+class InvoiceControllerTests {
+
+	private static final RequestPostProcessor ADMIN = jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN"));
+
+	@Autowired
+	private MockMvc mockMvc;
+
+	@Autowired
+	private SalesService sales;
+
+	@Autowired
+	private StockService stock;
+
+	@Autowired
+	private SalesOrderRepository orders;
+
+	@Autowired
+	private ProductRepository products;
+
+	@Autowired
+	private PartnerRepository partners;
+
+	private Long orderId;
+
+	@BeforeEach
+	void anOrder() {
+		Product p = new Product();
+		p.setReference("INV-TEST");
+		p.setName("Produit facture test");
+		p.setUnit(Product.Unit.M2);
+		p.setUnitPrice(new BigDecimal("85.00"));
+		p.setVatRate(new BigDecimal("20"));
+		p = products.save(p);
+		Partner client = partners.save(new Partner(Partner.Type.CLIENT, "Client Facture Test", null, null, null));
+		stock.move(new MoveRequest(p.getId(), StockMove.Type.IN, new BigDecimal("100"), "Stock de test"));
+		Long quoteId = sales.createQuote(new QuoteRequest(client.getId(), List.of(new LineRequest(p.getId(), new BigDecimal("2.5"))))).id();
+		sales.send(quoteId);
+		sales.accept(quoteId);
+		sales.convertToOrder(quoteId);
+		orderId = orders.findAll().stream().filter(o -> o.getQuote().getId().equals(quoteId)).findFirst().orElseThrow().getId();
+	}
+
+	private ResultActions invoice(RequestPostProcessor who) throws Exception {
+		return mockMvc.perform(post("/api/orders/" + orderId + "/invoice").with(who));
+	}
+
+	private Long invoiceId() throws Exception {
+		String body = invoice(ADMIN).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+		return ((Number) JsonPath.read(body, "$.summary.id")).longValue();
+	}
+
+	private ResultActions pay(Long id, String json) throws Exception {
+		return mockMvc.perform(post("/api/invoices/" + id + "/payments").with(ADMIN)
+			.contentType(MediaType.APPLICATION_JSON).content(json));
+	}
+
+	@Test
+	void orderBecomesAnInvoiceWithTheSameTotal() throws Exception {
+		invoice(ADMIN)
+			.andExpect(status().isCreated())
+			.andExpect(jsonPath("$.summary.partnerName").value("Client Facture Test"))
+			.andExpect(jsonPath("$.summary.status").value("NON_PAYEE"))
+			.andExpect(jsonPath("$.summary.dueOn").value(LocalDate.now().plusDays(30).toString()))
+			.andExpect(jsonPath("$.lines[0].totalExclVat").value("212.50"))
+			.andExpect(jsonPath("$.vatByRate[0].rate").value("20"))
+			.andExpect(jsonPath("$.vatByRate[0].vat").value("42.50"))
+			.andExpect(jsonPath("$.summary.totalInclVat").value("255.00"));
+	}
+
+	@Test
+	void anOrderIsInvoicedOnlyOnce() throws Exception {
+		invoiceId();
+		invoice(ADMIN).andExpect(status().isConflict()).andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("déjà facturée")));
+		mockMvc.perform(post("/api/orders/999999/invoice").with(ADMIN)).andExpect(status().isNotFound());
+	}
+
+	@Test
+	void paymentsUntilFullyPaid() throws Exception {
+		Long id = invoiceId();
+		pay(id, """
+				{"amount":"100.00","method":"VIREMENT","reference":"VIR-001"}""")
+			.andExpect(status().isCreated())
+			.andExpect(jsonPath("$.summary.status").value("PARTIELLE"))
+			.andExpect(jsonPath("$.summary.remaining").value("155.00"));
+		pay(id, """
+				{"amount":"155.01","method":"CHEQUE"}""")
+			.andExpect(status().isConflict())
+			.andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("il reste 155.00")));
+		pay(id, """
+				{"amount":"155","method":"CHEQUE"}""")
+			.andExpect(jsonPath("$.summary.status").value("PAYEE"))
+			.andExpect(jsonPath("$.summary.paid").value("255.00"))
+			.andExpect(jsonPath("$.payments.length()").value(2))
+			.andExpect(jsonPath("$.payments[1].amount").value("155.00"));
+	}
+
+	@Test
+	void badPaymentsAreRejected() throws Exception {
+		Long id = invoiceId();
+		pay(id, """
+				{"amount":"10.001","method":"CARTE"}""").andExpect(status().isBadRequest()).andExpect(jsonPath("$.amount").exists());
+		pay(id, """
+				{"amount":"10","method":"CARTE","paidOn":"%s"}""".formatted(LocalDate.now().plusDays(1)))
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.paidOn").exists());
+		pay(id, """
+				{"amount":"10","method":"CARTE","paidOn":"2000-01-01"}""").andExpect(status().isConflict());
+		pay(id, """
+				{"amount":"10"}""").andExpect(status().isBadRequest()).andExpect(jsonPath("$.method").exists());
+	}
+
+	@Test
+	void magasinierCanReadButNotInvoiceOrCollect() throws Exception {
+		RequestPostProcessor magasinier = jwt().authorities(new SimpleGrantedAuthority("ROLE_MAGASINIER"));
+		invoice(magasinier).andExpect(status().isForbidden());
+		Long id = invoiceId();
+		mockMvc.perform(get("/api/invoices").with(magasinier)).andExpect(status().isOk());
+		mockMvc.perform(post("/api/invoices/" + id + "/payments").with(magasinier)
+			.contentType(MediaType.APPLICATION_JSON).content("{\"amount\":\"1\",\"method\":\"CARTE\"}"))
+			.andExpect(status().isForbidden());
+	}
+
+}

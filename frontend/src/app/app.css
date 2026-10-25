@@ -1,0 +1,27 @@
+header {
+  border-bottom: 1px solid #ddd;
+  margin-bottom: 1rem;
+}
+
+.status {
+  color: #666;
+  font-size: 0.85rem;
+}
+
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 1rem;
+  padding-bottom: 0.6rem;
+}
+
+nav a.active {
+  font-weight: bold;
+}
+
+.who {
+  margin-left: auto;
+  color: #666;
+  font-size: 0.9rem;
+}

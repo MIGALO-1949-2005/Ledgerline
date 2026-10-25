@@ -1,0 +1,74 @@
+<h2>Contacts</h2>
+
+<label class="search">
+  Rechercher (nom ou ville)
+  <input type="search" [formControl]="search" />
+</label>
+
+@if (loadError()) {
+  <p role="alert" class="error">{{ loadError() }}</p>
+}
+
+<table>
+  <thead>
+    <tr>
+      <th scope="col">Type</th>
+      <th scope="col">Nom</th>
+      <th scope="col">Ville</th>
+      <th scope="col">Téléphone</th>
+      <th scope="col">Email</th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (p of partners(); track p.id) {
+      <tr>
+        <td>{{ p.type === 'CLIENT' ? 'Client' : 'Fournisseur' }}</td>
+        <td>{{ p.name }}</td>
+        <td>{{ p.city }}</td>
+        <td>{{ p.phone }}</td>
+        <td>{{ p.email }}</td>
+      </tr>
+    } @empty {
+      <tr>
+        <td colspan="5">Aucun contact trouvé.</td>
+      </tr>
+    }
+  </tbody>
+</table>
+
+@if (canAdd) {
+  <h3>Ajouter un contact</h3>
+  <form [formGroup]="form" (ngSubmit)="add()" novalidate>
+    <label>
+      Type
+      <select formControlName="type">
+        <option value="CLIENT">Client</option>
+        <option value="SUPPLIER">Fournisseur</option>
+      </select>
+    </label>
+    <label>
+      Nom
+      <input formControlName="name" maxlength="200" [attr.aria-invalid]="!!fieldError('name')" aria-describedby="err-name" />
+      <span id="err-name" class="error">{{ fieldError('name') }}</span>
+    </label>
+    <label>
+      Ville
+      <input formControlName="city" maxlength="100" />
+    </label>
+    <label>
+      Téléphone
+      <input formControlName="phone" type="tel" [attr.aria-invalid]="!!fieldError('phone')" aria-describedby="err-phone" />
+      <span id="err-phone" class="error">{{ fieldError('phone') }}</span>
+    </label>
+    <label>
+      Email
+      <input formControlName="email" type="email" maxlength="200" [attr.aria-invalid]="!!fieldError('email')" aria-describedby="err-email" />
+      <span id="err-email" class="error">{{ fieldError('email') }}</span>
+    </label>
+    <button type="submit">Ajouter</button>
+  </form>
+
+  @if (serverErrors()['form']) {
+    <p role="alert" class="error">{{ serverErrors()['form'] }}</p>
+  }
+}

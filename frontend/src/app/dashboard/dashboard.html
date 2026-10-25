@@ -1,0 +1,95 @@
+<div class="head">
+  <h2>Tableau de bord</h2>
+  <label>
+    Mois
+    <input type="month" [value]="month()" (change)="changeMonth($event)" />
+  </label>
+</div>
+
+@if (data(); as d) {
+  <section class="cards" aria-label="Chiffres clés">
+    <div class="card">
+      <span class="label">Chiffre d'affaires HT ({{ monthLabel(d.month) }})</span>
+      <span class="value">{{ d.revenueExclVat }}</span>
+    </div>
+    <div class="card">
+      <span class="label">Encaissé ce mois</span>
+      <span class="value">{{ d.collected }}</span>
+    </div>
+    <div class="card">
+      <span class="label">Reste à encaisser (total)</span>
+      <span class="value">{{ d.outstanding }}</span>
+    </div>
+    <a class="card" routerLink="/invoices" [class.alert]="d.overdueInvoices > 0">
+      <span class="label">Factures en retard</span>
+      <span class="value">{{ d.overdueInvoices }}</span>
+    </a>
+    <a class="card" routerLink="/orders">
+      <span class="label">Commandes du mois</span>
+      <span class="value">{{ d.orders }}</span>
+    </a>
+    <a class="card" routerLink="/quotes">
+      <span class="label">Devis envoyés en attente</span>
+      <span class="value">{{ d.quotesWaiting }}</span>
+    </a>
+    <a class="card" routerLink="/stock" [class.alert]="d.stockAlerts > 0">
+      <span class="label">Alertes de stock</span>
+      <span class="value">{{ d.stockAlerts }}</span>
+    </a>
+  </section>
+
+  <section aria-labelledby="chart-title">
+    <h3 id="chart-title">Chiffre d'affaires HT sur 12 mois</h3>
+    <svg
+      class="chart"
+      [attr.viewBox]="'0 0 ' + chartWidth + ' 200'"
+      role="img"
+      aria-label="Graphique en barres du chiffre d'affaires HT par mois ; les montants exacts sont dans le tableau ci-dessous"
+    >
+      <line x1="0" y1="170" [attr.x2]="chartWidth" y2="170" class="axis" />
+      @for (b of bars(); track b.month) {
+        <rect [attr.x]="b.x" [attr.y]="b.y" [attr.width]="b.width" [attr.height]="b.height" [class.current]="b.current">
+          <title>{{ b.label }} : {{ b.exclVat }} HT</title>
+        </rect>
+        <text [attr.x]="b.x + b.width / 2" y="188" text-anchor="middle">{{ b.label }}</text>
+      }
+    </svg>
+    <details>
+      <summary>Voir les montants</summary>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Mois</th>
+            <th scope="col" class="num">CA HT</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (b of bars(); track b.month) {
+            <tr>
+              <td>{{ b.label }}</td>
+              <td class="num">{{ b.exclVat }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </details>
+  </section>
+
+  <section aria-labelledby="top-title">
+    <h3 id="top-title">Top produits ({{ monthLabel(d.month) }}, HT facturé)</h3>
+    @for (t of topBars(); track t.reference) {
+      <div class="top">
+        <span class="name">{{ t.reference }} – {{ t.name }}</span>
+        <span class="bar" aria-hidden="true"><span [style.width.%]="t.percent"></span></span>
+        <span class="num">{{ t.exclVat }}</span>
+        <span class="qty">qté {{ t.quantity }}</span>
+      </div>
+    } @empty {
+      <p>Aucune vente facturée ce mois-ci.</p>
+    }
+  </section>
+}
+
+@if (error()) {
+  <p role="alert" class="error">{{ error() }}</p>
+}

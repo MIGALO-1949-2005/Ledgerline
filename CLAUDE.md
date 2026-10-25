@@ -3,7 +3,7 @@
 Mini-ERP personnel pour APPRENDRE (pas pour PROFILACIER). Utilisateur : Othmane, débutant en Java, connaît TypeScript (Astro). Il écrit en français ; réponses courtes, étapes numérotées, mots simples.
 
 ## Stack
-Java 21 + Spring Boot 3 (backend, Maven wrapper `mvnw`), Angular (frontend, TypeScript), PostgreSQL. API REST JSON entre les deux.
+Java 21 + Spring Boot 4 (backend, Maven wrapper `mvnw`), Angular (frontend, TypeScript), PostgreSQL. API REST JSON entre les deux.
 
 ## Règles
 - Mode apprentissage : avant chaque étape, expliquer le concept en 3 à 5 phrases ; après, dire ce qui a été appris et proposer un petit exercice. Ne pas tout écrire d'un coup : une étape du PLAN à la fois, validée par l'utilisateur.

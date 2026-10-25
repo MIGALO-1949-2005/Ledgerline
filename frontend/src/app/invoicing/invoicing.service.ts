@@ -1,0 +1,80 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+
+export type InvoiceStatus = 'NON_PAYEE' | 'PARTIELLE' | 'PAYEE';
+export type PaymentMethod = 'VIREMENT' | 'CHEQUE' | 'ESPECES' | 'CARTE';
+
+// Montants en texte, calculés et figés par le serveur : l'écran les affiche sans jamais les recalculer.
+export interface InvoiceSummary {
+  id: number;
+  number: string;
+  orderId: number;
+  orderNumber: string;
+  partnerName: string;
+  issuedOn: string;
+  dueOn: string;
+  totalInclVat: string;
+  paid: string;
+  remaining: string;
+  status: InvoiceStatus;
+  overdue: boolean;
+}
+
+export interface Invoice {
+  summary: InvoiceSummary;
+  lines: {
+    position: number;
+    reference: string;
+    name: string;
+    unit: string;
+    quantity: string;
+    unitPrice: string;
+    vatRate: string;
+    totalExclVat: string;
+  }[];
+  vatByRate: { rate: string; base: string; vat: string }[];
+  totalExclVat: string;
+  totalVat: string;
+  payments: { id: number; amount: string; paidOn: string; method: PaymentMethod; reference: string | null }[];
+}
+
+export interface NewPayment {
+  amount: string;
+  paidOn: string;
+  method: PaymentMethod;
+  reference: string;
+}
+
+export const STATUS_LABEL: Record<InvoiceStatus, string> = {
+  NON_PAYEE: 'Non payée',
+  PARTIELLE: 'Partiellement payée',
+  PAYEE: 'Payée',
+};
+
+export const METHOD_LABEL: Record<PaymentMethod, string> = {
+  VIREMENT: 'Virement',
+  CHEQUE: 'Chèque',
+  ESPECES: 'Espèces',
+  CARTE: 'Carte',
+};
+
+@Injectable({ providedIn: 'root' })
+export class InvoicingService {
+  private readonly http = inject(HttpClient);
+
+  invoices() {
+    return this.http.get<InvoiceSummary[]>('/api/invoices');
+  }
+
+  invoice(id: number) {
+    return this.http.get<Invoice>(`/api/invoices/${id}`);
+  }
+
+  invoiceOrder(orderId: number) {
+    return this.http.post<Invoice>(`/api/orders/${orderId}/invoice`, null);
+  }
+
+  pay(invoiceId: number, payment: NewPayment) {
+    return this.http.post<Invoice>(`/api/invoices/${invoiceId}/payments`, payment);
+  }
+}

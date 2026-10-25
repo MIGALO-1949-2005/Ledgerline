@@ -1,0 +1,10 @@
+# Copier ce fichier en application-local.properties (même dossier) et remplir les valeurs.
+# application-local.properties est ignoré par Git : ne jamais le commiter.
+spring.datasource.password=CHANGE_MOI
+
+# Clé qui signe les jetons de connexion (JWT) : au moins 32 caractères au hasard.
+ledgerline.jwt.secret=CHANGE_MOI_AVEC_AU_MOINS_32_CARACTERES
+
+# Premier compte ADMIN, créé au démarrage seulement si la table app_user est vide (mot de passe : 12 caractères minimum).
+ledgerline.first-admin.email=admin@ledgerline.example
+ledgerline.first-admin.password=CHANGE_MOI

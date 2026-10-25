@@ -1,0 +1,8 @@
+CREATE TABLE partner (
+    id     BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    type   VARCHAR(10)  NOT NULL CHECK (type IN ('CLIENT', 'SUPPLIER')),
+    name   VARCHAR(200) NOT NULL,
+    city   VARCHAR(100),
+    phone  VARCHAR(30),
+    email  VARCHAR(200)
+);

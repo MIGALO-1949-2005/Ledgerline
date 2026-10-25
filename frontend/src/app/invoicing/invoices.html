@@ -1,0 +1,55 @@
+<h2>Factures</h2>
+
+<p>
+  @if (overdueCount()) {
+    <strong class="warn">{{ overdueCount() }} facture(s) en retard de paiement.</strong>
+  } @else {
+    Aucune facture en retard.
+  }
+  <label class="inline">
+    <input type="checkbox" [checked]="onlyToCollect()" (change)="toggle($event)" />
+    Seulement les factures à encaisser
+  </label>
+</p>
+
+<table>
+  <thead>
+    <tr>
+      <th scope="col">Numéro</th>
+      <th scope="col">Client</th>
+      <th scope="col">Commande</th>
+      <th scope="col">Émise le</th>
+      <th scope="col">Échéance</th>
+      <th scope="col" class="num">Total TTC</th>
+      <th scope="col" class="num">Reste dû</th>
+      <th scope="col">Statut</th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (i of shown(); track i.id) {
+      <tr>
+        <td><a [routerLink]="['/invoices', i.id]">{{ i.number }}</a></td>
+        <td>{{ i.partnerName }}</td>
+        <td>{{ i.orderNumber }}</td>
+        <td>{{ i.issuedOn | date: 'dd/MM/yyyy' }}</td>
+        <td [class.warn]="i.overdue">{{ i.dueOn | date: 'dd/MM/yyyy' }}</td>
+        <td class="num">{{ i.totalInclVat }}</td>
+        <td class="num">{{ i.remaining }}</td>
+        <td>
+          <span class="badge" [attr.data-status]="i.status">{{ statusLabel[i.status] }}</span>
+          @if (i.overdue) {
+            <span class="badge late">En retard</span>
+          }
+        </td>
+      </tr>
+    } @empty {
+      <tr>
+        <td colspan="8">{{ onlyToCollect() ? 'Rien à encaisser.' : 'Aucune facture. Facture une commande depuis la page Commandes.' }}</td>
+      </tr>
+    }
+  </tbody>
+</table>
+
+@if (error()) {
+  <p role="alert" class="error">{{ error() }}</p>
+}

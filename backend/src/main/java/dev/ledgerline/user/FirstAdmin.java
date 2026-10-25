@@ -1,0 +1,37 @@
+package dev.ledgerline.user;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.ApplicationArguments;
+import org.springframework.boot.ApplicationRunner;
+import org.springframework.stereotype.Component;
+
+// Au démarrage, si aucun utilisateur n'existe, crée le premier ADMIN à partir de application-local.properties.
+// Sans lui, personne ne pourrait se connecter pour créer les autres comptes.
+@Component
+public class FirstAdmin implements ApplicationRunner {
+
+	private final AppUserRepository users;
+
+	private final UserService userService;
+
+	private final String email;
+
+	private final String password;
+
+	public FirstAdmin(AppUserRepository users, UserService userService,
+			@Value("${ledgerline.first-admin.email:}") String email,
+			@Value("${ledgerline.first-admin.password:}") String password) {
+		this.users = users;
+		this.userService = userService;
+		this.email = email;
+		this.password = password;
+	}
+
+	@Override
+	public void run(ApplicationArguments args) {
+		if (users.count() == 0 && !email.isBlank() && !password.isBlank()) {
+			userService.create(new UserRequest("Administrateur", email, password, AppUser.Role.ADMIN));
+		}
+	}
+
+}
