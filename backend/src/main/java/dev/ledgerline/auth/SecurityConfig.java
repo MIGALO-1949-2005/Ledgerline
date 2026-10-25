@@ -10,6 +10,7 @@ import java.util.Set;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 
+import jakarta.servlet.DispatcherType;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -54,6 +55,9 @@ public class SecurityConfig {
 	SecurityFilterChain api(HttpSecurity http) throws Exception {
 		return http
 			.authorizeHttpRequests(auth -> auth
+				// Quand une erreur arrive (403, 404...), le serveur la renvoie vers sa page /error. Ce renvoi interne
+				// doit passer, sinon il est lui-même refusé et le vrai code (ex. 403) est remplacé par un 401.
+				.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
 				.requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/logout").permitAll()
 				.requestMatchers(HttpMethod.GET, "/api/hello").permitAll()
 				.requestMatchers("/api/users/**").hasRole("ADMIN")
