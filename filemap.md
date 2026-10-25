@@ -20,12 +20,13 @@
   - `src/test/java/dev/ledgerline/` — tests JUnit
 - `frontend/` — écran Angular (lancer avec `npm start`, tests avec `npx ng test`)
   - `src/app/app.ts` / `app.html` — cadre de l'appli : titre, message de `/api/hello`, menu, `<router-outlet>`
-  - `src/app/app.routes.ts` — adresses des pages (`/login`, `/products`, `/contacts`, `/quotes`, `/quotes/:id`, `/orders`), protégées par `authGuard`
+  - `src/app/app.routes.ts` — adresses des pages (`/login`, `/products`, `/contacts`, `/quotes`, `/quotes/:id`, `/orders`, `/stock`), protégées par `authGuard`
   - `src/app/auth/` — connexion : `auth.service.ts` (session, rôle), `auth.interceptor.ts` (ajoute le jeton, gère 401), `auth.guard.ts`, page `login`
   - `src/app/testing.ts` — aides de test (faux jeton, connexion simulée)
   - `src/app/products/` — page Produits (liste + ajout) et `product.service.ts` (appels à `/api/products`)
   - `src/app/contacts/` — page Contacts (recherche + ajout avec validation) et `partner.service.ts`
   - `src/app/sales/` — ventes : liste et création de devis (`quotes`), détail avec étapes, actions et PDF (`quote-detail`), commandes (`orders`), `sales.service.ts`
+  - `src/app/stock/` — page Stock : niveaux et alertes, historique par produit, mouvements et seuil (magasinier/admin), `stock.service.ts`
   - `src/app/app.config.ts` — services globaux (`HttpClient` + intercepteur, routeur avec paramètres liés aux `input()`)
   - `src/app/app.spec.ts` — tests (Vitest)
   - `proxy.conf.json` — envoie `/api/...` vers le backend (port 8080) pendant le développement

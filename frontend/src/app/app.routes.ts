@@ -13,6 +13,7 @@ export const routes: Routes = [
       { path: 'contacts', title: 'Contacts', loadComponent: () => import('./contacts/contacts').then((m) => m.Contacts) },
       { path: 'quotes', title: 'Devis', loadComponent: () => import('./sales/quotes').then((m) => m.Quotes) },
       { path: 'quotes/:id', title: 'Devis', loadComponent: () => import('./sales/quote-detail').then((m) => m.QuoteDetail) },
+      { path: 'stock', title: 'Stock', loadComponent: () => import('./stock/stock').then((m) => m.Stock) },
       { path: 'orders', title: 'Commandes', loadComponent: () => import('./sales/orders').then((m) => m.Orders) },
     ],
   },

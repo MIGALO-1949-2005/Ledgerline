@@ -1,0 +1,92 @@
+table {
+  border-collapse: collapse;
+  margin-bottom: 1.2rem;
+}
+
+th,
+td {
+  border-bottom: 1px solid #ddd;
+  padding: 0.4rem 0.8rem;
+  text-align: left;
+}
+
+.num {
+  text-align: right;
+}
+
+tr.selected {
+  background: #f3f6ff;
+}
+
+.badge {
+  border-radius: 999px;
+  font-size: 0.8rem;
+  padding: 0.1rem 0.6rem;
+}
+
+.badge.rupture {
+  background: #fde2e1;
+  color: #8a1c14;
+}
+
+.badge.bas {
+  background: #fff2cc;
+  color: #6b4e00;
+}
+
+.warn {
+  color: #8a1c14;
+}
+
+.panel {
+  border: 1px solid #ddd;
+  margin-bottom: 1.2rem;
+  padding: 0 1rem 1rem;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+  align-items: end;
+}
+
+label {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.9rem;
+}
+
+label.inline {
+  display: inline-flex;
+  flex-direction: row;
+  gap: 0.3rem;
+  margin-left: 1rem;
+}
+
+fieldset.inline {
+  border: none;
+  display: flex;
+  margin: 0;
+  padding: 0;
+}
+
+fieldset.inline legend {
+  font-size: 0.9rem;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.error {
+  color: #b00020;
+}
+
+.ok {
+  color: #1d5c2c;
+}
