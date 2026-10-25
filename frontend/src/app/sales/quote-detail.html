@@ -1,0 +1,69 @@
+<p><a routerLink="/quotes">← Tous les devis</a></p>
+
+@if (quote(); as q) {
+  <h2>Devis {{ q.number }}</h2>
+  <p>
+    Client : <strong>{{ q.partnerName }}</strong> · créé le {{ q.createdAt | date: 'dd/MM/yyyy' }}
+    @if (q.orderNumber) {
+      · commande <strong>{{ q.orderNumber }}</strong>
+    }
+  </p>
+
+  <ol class="steps" aria-label="Avancement du devis">
+    @for (s of steps; track s; let i = $index) {
+      <li [class.done]="i <= stepIndex()" [attr.aria-current]="i === stepIndex() ? 'step' : null">{{ statusLabel[s] }}</li>
+    }
+  </ol>
+
+  <table>
+    <thead>
+      <tr>
+        <th scope="col">Réf.</th>
+        <th scope="col">Désignation</th>
+        <th scope="col" class="num">Qté</th>
+        <th scope="col">Unité</th>
+        <th scope="col" class="num">PU HT</th>
+        <th scope="col" class="num">TVA %</th>
+        <th scope="col" class="num">Total HT</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (l of q.lines; track l.position) {
+        <tr>
+          <td>{{ l.reference }}</td>
+          <td>{{ l.name }}</td>
+          <td class="num">{{ l.quantity }}</td>
+          <td>{{ l.unit }}</td>
+          <td class="num">{{ l.unitPrice }}</td>
+          <td class="num">{{ l.vatRate }}</td>
+          <td class="num">{{ l.totalExclVat }}</td>
+        </tr>
+      }
+    </tbody>
+    <tfoot>
+      <tr>
+        <td colspan="6" class="num">Total HT</td>
+        <td class="num">{{ q.totalExclVat }}</td>
+      </tr>
+      <tr>
+        <td colspan="6" class="num">TVA</td>
+        <td class="num">{{ q.totalVat }}</td>
+      </tr>
+      <tr>
+        <th scope="row" colspan="6" class="num">Total TTC</th>
+        <th class="num">{{ q.totalInclVat }}</th>
+      </tr>
+    </tfoot>
+  </table>
+
+  <div class="actions">
+    @if (canEdit && next(); as step) {
+      <button type="button" (click)="advance()" [disabled]="busy()">{{ step.label }}</button>
+    }
+    <button type="button" (click)="downloadPdf()">Télécharger le PDF</button>
+  </div>
+}
+
+@if (error()) {
+  <p role="alert" class="error">{{ error() }}</p>
+}

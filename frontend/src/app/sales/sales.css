@@ -1,0 +1,96 @@
+table {
+  border-collapse: collapse;
+  margin-bottom: 1.5rem;
+}
+
+th,
+td {
+  border-bottom: 1px solid #ddd;
+  padding: 0.4rem 0.8rem;
+  text-align: left;
+}
+
+.num {
+  text-align: right;
+}
+
+.status {
+  border-radius: 999px;
+  font-size: 0.8rem;
+  padding: 0.1rem 0.6rem;
+  background: #eee;
+}
+
+.status[data-status='ENVOYE'] {
+  background: #e3ecff;
+}
+
+.status[data-status='ACCEPTE'] {
+  background: #fff2cc;
+}
+
+.status[data-status='COMMANDE'] {
+  background: #dff3e4;
+}
+
+form,
+fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  align-items: start;
+}
+
+fieldset {
+  border: 1px solid #ddd;
+  padding: 0.8rem;
+}
+
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+  align-items: end;
+}
+
+label {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.9rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+  margin: 1rem 0;
+}
+
+.error {
+  color: #b00020;
+}
+
+.steps {
+  display: flex;
+  gap: 0.4rem;
+  list-style: none;
+  padding: 0;
+}
+
+.steps li {
+  border: 1px solid #ccc;
+  border-radius: 999px;
+  color: #666;
+  font-size: 0.85rem;
+  padding: 0.2rem 0.8rem;
+}
+
+.steps li.done {
+  background: #dff3e4;
+  border-color: #8cc79a;
+  color: #1d5c2c;
+}
+
+.steps li[aria-current='step'] {
+  font-weight: bold;
+}

@@ -13,17 +13,18 @@
   - `src/main/java/dev/ledgerline/auth/` — `SecurityConfig` (qui a droit à quoi, JWT) et `AuthController` (`/api/auth/login`, `/api/auth/me`)
   - `src/main/java/dev/ledgerline/ApiErrors.java` — erreurs de l'API en clair : validation `{ "champ": "message" }`, règles métier et conflits `{ "message": ... }`
   - `src/main/resources/application.properties` — réglages (sans secret)
-  - `src/main/resources/application-local.properties` — mot de passe de la base (ignoré par Git ; modèle : `.example`)
-  - `src/main/resources/db/migration/` — migrations Flyway (`V1__…sql`, `V2__…sql`)
+  - `src/main/resources/application-local.properties` — secrets locaux : base, clé JWT, premier admin, comptes de démo (ignoré par Git ; modèle : `.example`)
+  - `src/main/resources/db/migration/` — migrations Flyway (`V1` produits → `V4` ventes ; on ajoute, on ne modifie jamais)
   - `src/test/java/dev/ledgerline/` — tests JUnit
 - `frontend/` — écran Angular (lancer avec `npm start`, tests avec `npx ng test`)
   - `src/app/app.ts` / `app.html` — cadre de l'appli : titre, message de `/api/hello`, menu, `<router-outlet>`
-  - `src/app/app.routes.ts` — adresses des pages (`/login`, `/products`, `/contacts`), protégées par `authGuard`
+  - `src/app/app.routes.ts` — adresses des pages (`/login`, `/products`, `/contacts`, `/quotes`, `/quotes/:id`, `/orders`), protégées par `authGuard`
   - `src/app/auth/` — connexion : `auth.service.ts` (session, rôle), `auth.interceptor.ts` (ajoute le jeton, gère 401), `auth.guard.ts`, page `login`
   - `src/app/testing.ts` — aides de test (faux jeton, connexion simulée)
   - `src/app/products/` — page Produits (liste + ajout) et `product.service.ts` (appels à `/api/products`)
   - `src/app/contacts/` — page Contacts (recherche + ajout avec validation) et `partner.service.ts`
-  - `src/app/app.config.ts` — services globaux (`HttpClient`, routeur)
+  - `src/app/sales/` — ventes : liste et création de devis (`quotes`), détail avec étapes, actions et PDF (`quote-detail`), commandes (`orders`), `sales.service.ts`
+  - `src/app/app.config.ts` — services globaux (`HttpClient` + intercepteur, routeur avec paramètres liés aux `input()`)
   - `src/app/app.spec.ts` — tests (Vitest)
   - `proxy.conf.json` — envoie `/api/...` vers le backend (port 8080) pendant le développement
 - `.claude/launch.json` — lancement du frontend dans l'aperçu de Claude

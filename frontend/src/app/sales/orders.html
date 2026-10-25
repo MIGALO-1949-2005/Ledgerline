@@ -1,0 +1,32 @@
+<h2>Commandes</h2>
+
+<table>
+  <thead>
+    <tr>
+      <th scope="col">Numéro</th>
+      <th scope="col">Date</th>
+      <th scope="col">Client</th>
+      <th scope="col">Devis d'origine</th>
+      <th scope="col" class="num">Total TTC</th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (o of orders(); track o.id) {
+      <tr>
+        <td>{{ o.number }}</td>
+        <td>{{ o.createdAt | date: 'dd/MM/yyyy' }}</td>
+        <td>{{ o.partnerName }}</td>
+        <td><a [routerLink]="['/quotes', o.quoteId]">{{ o.quoteNumber }}</a></td>
+        <td class="num">{{ o.totalInclVat }}</td>
+      </tr>
+    } @empty {
+      <tr>
+        <td colspan="5">Aucune commande pour l'instant.</td>
+      </tr>
+    }
+  </tbody>
+</table>
+
+@if (error()) {
+  <p role="alert" class="error">{{ error() }}</p>
+}

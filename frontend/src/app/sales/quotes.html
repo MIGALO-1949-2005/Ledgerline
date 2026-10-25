@@ -1,0 +1,74 @@
+<h2>Devis</h2>
+
+<table>
+  <thead>
+    <tr>
+      <th scope="col">Numéro</th>
+      <th scope="col">Client</th>
+      <th scope="col">État</th>
+      <th scope="col" class="num">Total TTC</th>
+      <th scope="col">Commande</th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (q of quotes(); track q.id) {
+      <tr>
+        <td><a [routerLink]="['/quotes', q.id]">{{ q.number }}</a></td>
+        <td>{{ q.partnerName }}</td>
+        <td><span class="status" [attr.data-status]="q.status">{{ statusLabel[q.status] }}</span></td>
+        <td class="num">{{ q.totalInclVat }}</td>
+        <td>{{ q.orderNumber ?? '' }}</td>
+      </tr>
+    } @empty {
+      <tr>
+        <td colspan="5">Aucun devis pour l'instant.</td>
+      </tr>
+    }
+  </tbody>
+</table>
+
+@if (canEdit) {
+  <h3>Nouveau devis</h3>
+  <form [formGroup]="form" (ngSubmit)="create()" novalidate>
+    <label>
+      Client
+      <select formControlName="partnerId">
+        <option [ngValue]="0" disabled>— choisir —</option>
+        @for (c of clients(); track c.id) {
+          <option [ngValue]="c.id">{{ c.name }}</option>
+        }
+      </select>
+    </label>
+
+    <fieldset formArrayName="lines">
+      <legend>Lignes</legend>
+      @for (line of form.controls.lines.controls; track line; let i = $index) {
+        <div class="line" [formGroupName]="i">
+          <label>
+            Produit
+            <select formControlName="productId">
+              <option [ngValue]="0" disabled>— choisir —</option>
+              @for (p of products(); track p.id) {
+                <option [ngValue]="p.id">{{ p.reference }} – {{ p.name }} ({{ p.unitPrice }} HT / {{ p.unit }})</option>
+              }
+            </select>
+          </label>
+          <label>
+            Quantité
+            <input formControlName="quantity" inputmode="decimal" />
+          </label>
+          @if (form.controls.lines.length > 1) {
+            <button type="button" (click)="removeLine(i)" [attr.aria-label]="'Retirer la ligne ' + (i + 1)">Retirer</button>
+          }
+        </div>
+      }
+      <button type="button" (click)="addLine()">+ Ajouter une ligne</button>
+    </fieldset>
+
+    <button type="submit">Créer le devis</button>
+  </form>
+}
+
+@if (error()) {
+  <p role="alert" class="error">{{ error() }}</p>
+}
