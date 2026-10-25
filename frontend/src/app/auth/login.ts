@@ -45,5 +45,5 @@ export class Login {
 
 // Seulement une adresse de notre appli ("/contacts"), jamais un autre site ("//pirate.example").
 function safeReturnUrl(url: string | null): string {
-  return url && url.startsWith('/') && !url.startsWith('//') ? url : '/products';
+  return url && url.startsWith('/') && !url.startsWith('//') ? url : '/';
 }

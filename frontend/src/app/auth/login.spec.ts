@@ -53,6 +53,6 @@ describe('Login', () => {
     const { el, http, navigate } = await setup('//pirate.example');
     fillAndSubmit(el);
     http.expectOne('/api/auth/login').flush({ token: fakeToken(3600), user: { id: 1, name: 'A', email: 'a', role: 'ADMIN' } });
-    expect(navigate).toHaveBeenCalledWith('/products');
+    expect(navigate).toHaveBeenCalledWith('/');
   });
 });

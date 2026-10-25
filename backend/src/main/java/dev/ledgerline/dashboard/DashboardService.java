@@ -1,0 +1,122 @@
+package dev.ledgerline.dashboard;
+
+import java.math.BigDecimal;
+import java.sql.Date;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import dev.ledgerline.stock.StockService;
+
+// Les statistiques sont calculées par PostgreSQL (SUM, COUNT, GROUP BY) : la base lit des milliers de lignes
+// et ne renvoie que quelques chiffres. Ici on écrit le SQL nous-mêmes avec JdbcTemplate.
+@Service
+@Transactional(readOnly = true)
+public class DashboardService {
+
+	static final int MONTHS = 12;
+
+	static final int TOP = 5;
+
+	public record MonthRevenue(String month, String exclVat) {
+	}
+
+	public record TopProduct(String reference, String name, String quantity, String exclVat) {
+	}
+
+	public record Dashboard(String month, String revenueExclVat, String collected, String outstanding,
+			int overdueInvoices, int orders, int quotesWaiting, int stockAlerts, List<MonthRevenue> revenueByMonth,
+			List<TopProduct> topProducts) {
+	}
+
+	private final JdbcTemplate jdbc;
+
+	private final StockService stock;
+
+	private final Clock clock;
+
+	public DashboardService(JdbcTemplate jdbc, StockService stock, Clock clock) {
+		this.jdbc = jdbc;
+		this.stock = stock;
+		this.clock = clock;
+	}
+
+	public Dashboard dashboard(YearMonth month) {
+		LocalDate today = LocalDate.now(clock);
+		Date start = Date.valueOf(month.atDay(1));
+		Date end = Date.valueOf(month.plusMonths(1).atDay(1));
+
+		List<MonthRevenue> byMonth = revenueByMonth(month);
+		String revenue = byMonth.get(byMonth.size() - 1).exclVat();
+
+		BigDecimal collected = jdbc.queryForObject(
+				"select coalesce(sum(amount), 0) from payment where paid_on >= ? and paid_on < ?", BigDecimal.class, start, end);
+
+		// Tout ce qui reste à encaisser, quel que soit le mois : total facturé TTC - total payé.
+		BigDecimal outstanding = jdbc.queryForObject("""
+				select (select coalesce(sum(total_incl_vat), 0) from invoice)
+				     - (select coalesce(sum(amount), 0) from payment)""", BigDecimal.class);
+
+		Integer overdue = jdbc.queryForObject("""
+				select count(*) from invoice i
+				where i.due_on < ?
+				  and i.total_incl_vat > (select coalesce(sum(p.amount), 0) from payment p where p.invoice_id = i.id)""",
+				Integer.class, Date.valueOf(today));
+
+		Integer orders = jdbc.queryForObject(
+				"select count(*) from sales_order where created_at >= ? and created_at < ?", Integer.class, start, end);
+
+		Integer waiting = jdbc.queryForObject("select count(*) from quote where status = 'ENVOYE'", Integer.class);
+
+		int alerts = (int) stock.levels().stream().filter(l -> l.alert() != null).count();
+
+		return new Dashboard(month.toString(), revenue, money(collected), money(outstanding), overdue, orders, waiting,
+				alerts, byMonth, topProducts(start, end));
+	}
+
+	// Les 12 derniers mois jusqu'au mois choisi, AVEC les mois sans facture (0.00) : sinon le graphique aurait des trous.
+	private List<MonthRevenue> revenueByMonth(YearMonth last) {
+		YearMonth first = last.minusMonths(MONTHS - 1);
+		Map<String, BigDecimal> found = new HashMap<>();
+		jdbc.query("""
+				select to_char(issued_on, 'YYYY-MM') as month, sum(total_excl_vat) as ht
+				from invoice
+				where issued_on >= ? and issued_on < ?
+				group by 1""",
+				rs -> {
+					found.put(rs.getString("month"), rs.getBigDecimal("ht"));
+				}, Date.valueOf(first.atDay(1)), Date.valueOf(last.plusMonths(1).atDay(1)));
+		List<MonthRevenue> months = new ArrayList<>();
+		for (YearMonth m = first; !m.isAfter(last); m = m.plusMonths(1)) {
+			months.add(new MonthRevenue(m.toString(), money(found.getOrDefault(m.toString(), BigDecimal.ZERO))));
+		}
+		return months;
+	}
+
+	// round(..., 2) de PostgreSQL arrondit comme HALF_UP en Java : mêmes montants HT que sur les factures.
+	private List<TopProduct> topProducts(Date start, Date end) {
+		return jdbc.query("""
+				select l.reference, l.name, sum(l.quantity) as qty, sum(round(l.quantity * l.unit_price, 2)) as ht
+				from invoice_line l join invoice i on i.id = l.invoice_id
+				where i.issued_on >= ? and i.issued_on < ?
+				group by l.reference, l.name
+				order by ht desc, l.reference
+				limit ?""",
+				(rs, n) -> new TopProduct(rs.getString("reference"), rs.getString("name"),
+						rs.getBigDecimal("qty").stripTrailingZeros().toPlainString(), money(rs.getBigDecimal("ht"))),
+				start, end, TOP);
+	}
+
+	private static String money(BigDecimal amount) {
+		return amount.setScale(2).toPlainString();
+	}
+
+}

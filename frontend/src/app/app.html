@@ -3,6 +3,9 @@
   <p class="status">{{ message() }}</p>
   @if (auth.user(); as user) {
     <nav aria-label="Modules">
+      @if (auth.hasRole('ADMIN', 'COMMERCIAL')) {
+        <a routerLink="/dashboard" routerLinkActive="active" ariaCurrentWhenActive="page">Tableau de bord</a>
+      }
       <a routerLink="/products" routerLinkActive="active" ariaCurrentWhenActive="page">Produits</a>
       <a routerLink="/contacts" routerLinkActive="active" ariaCurrentWhenActive="page">Contacts</a>
       <a routerLink="/quotes" routerLinkActive="active" ariaCurrentWhenActive="page">Devis</a>

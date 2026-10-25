@@ -10,8 +10,9 @@ header {
 
 nav {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 1rem;
+  gap: 0.4rem 1rem;
   padding-bottom: 0.6rem;
 }
 

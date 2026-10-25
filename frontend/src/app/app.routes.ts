@@ -1,5 +1,7 @@
+import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
-import { authGuard } from './auth/auth.guard';
+import { authGuard, homeFor, roleGuard } from './auth/auth.guard';
+import { AuthService } from './auth/auth.service';
 
 // Une adresse par module. loadComponent ne charge le code d'une page que quand on l'ouvre.
 export const routes: Routes = [
@@ -8,7 +10,13 @@ export const routes: Routes = [
     path: '',
     canActivateChild: [authGuard],
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'products' },
+      { path: '', pathMatch: 'full', redirectTo: () => homeFor(inject(AuthService)) },
+      {
+        path: 'dashboard',
+        title: 'Tableau de bord',
+        canActivate: [roleGuard('ADMIN', 'COMMERCIAL')],
+        loadComponent: () => import('./dashboard/dashboard').then((m) => m.Dashboard),
+      },
       { path: 'products', title: 'Produits', loadComponent: () => import('./products/products').then((m) => m.Products) },
       { path: 'contacts', title: 'Contacts', loadComponent: () => import('./contacts/contacts').then((m) => m.Contacts) },
       { path: 'quotes', title: 'Devis', loadComponent: () => import('./sales/quotes').then((m) => m.Quotes) },
@@ -19,5 +27,5 @@ export const routes: Routes = [
       { path: 'orders', title: 'Commandes', loadComponent: () => import('./sales/orders').then((m) => m.Orders) },
     ],
   },
-  { path: '**', redirectTo: 'products' },
+  { path: '**', redirectTo: '' },
 ];
