@@ -87,9 +87,14 @@ jobs:
           done
           curl -sf http://localhost:8088/ | grep -q '<app-root'
           curl -sf http://localhost:8088/stock | grep -q '<app-root'
-          curl -sf -X POST http://localhost:8088/api/auth/login -H 'Content-Type: application/json' \
-            -d "{\"email\":\"$FIRST_ADMIN_EMAIL\",\"password\":\"$FIRST_ADMIN_PASSWORD\"}" | grep -q '"token"'
-          echo "OK : écran, API et connexion admin fonctionnent dans Docker"
+          # La connexion doit déposer le cookie HttpOnly, et ne PAS renvoyer le jeton dans le corps.
+          curl -sf -i -X POST http://localhost:8088/api/auth/login -H 'Content-Type: application/json' \
+            -d "{\"email\":\"$FIRST_ADMIN_EMAIL\",\"password\":\"$FIRST_ADMIN_PASSWORD\"}" > login.txt
+          grep -qi '^set-cookie: ledgerline_token=.*HttpOnly' login.txt
+          ! grep -q '"token"' login.txt
+          # En-têtes de sécurité posés par nginx.
+          curl -sfI http://localhost:8088/ | grep -qi '^content-security-policy:'
+          echo "OK : écran, API, connexion (cookie HttpOnly) et en-têtes de sécurité dans Docker"
       - name: Journaux en cas d'échec
         if: failure()
         run: docker compose logs --tail 80

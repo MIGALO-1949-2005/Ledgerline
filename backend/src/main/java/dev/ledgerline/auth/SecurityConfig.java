@@ -1,16 +1,31 @@
 package dev.ledgerline.auth;
 
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.Collections;
+import java.util.Enumeration;
+import java.util.List;
+import java.util.Set;
 
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequestWrapper;
+import jakarta.servlet.http.HttpServletResponse;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.web.csrf.CsrfFilter;
+import org.springframework.security.web.csrf.CsrfToken;
+import org.springframework.web.filter.OncePerRequestFilter;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
@@ -39,7 +54,7 @@ public class SecurityConfig {
 	SecurityFilterChain api(HttpSecurity http) throws Exception {
 		return http
 			.authorizeHttpRequests(auth -> auth
-				.requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
+				.requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/logout").permitAll()
 				.requestMatchers(HttpMethod.GET, "/api/hello").permitAll()
 				.requestMatchers("/api/users/**").hasRole("ADMIN")
 				.requestMatchers("/api/dashboard").hasAnyRole("ADMIN", "COMMERCIAL")
@@ -56,11 +71,75 @@ public class SecurityConfig {
 				.requestMatchers(HttpMethod.GET, "/api/**").authenticated()
 				// Tout le reste est refusé : une nouvelle route d'écriture oubliée ici reste fermée par défaut.
 				.anyRequest().denyAll())
-			// Le jeton voyage dans l'en-tête Authorization, pas dans un cookie : pas de session, et pas d'attaque CSRF possible.
 			.sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-			.csrf(csrf -> csrf.disable())
+			// Un cookie part tout seul avec chaque requête, même si un AUTRE site la déclenche (attaque CSRF).
+			// Parade : le serveur dépose un 2e cookie lisible (XSRF-TOKEN) ; Angular le recopie dans l'en-tête
+			// X-XSRF-TOKEN. Un autre site ne peut pas lire ce cookie, donc ne peut pas fabriquer l'en-tête.
+			// Exigé seulement quand on écrit AVEC le cookie de connexion (un en-tête Authorization, lui, ne part
+			// jamais tout seul : un script ou un test qui l'utilise n'a pas besoin de CSRF).
+			.csrf(csrf -> csrf.spa().requireCsrfProtectionMatcher(SecurityConfig::writesWithAuthCookie))
+			.addFilterAfter(new CsrfCookieFilter(), CsrfFilter.class)
+			// APRÈS le contrôle CSRF : le cookie devient un en-tête Authorization pour la suite.
+			// (Si on lisait le cookie directement comme un jeton « Bearer », Spring dispenserait ces requêtes
+			// du contrôle CSRF, car il considère qu'un jeton Bearer ne peut pas venir d'un autre site.)
+			.addFilterAfter(new CookieToHeaderFilter(), CsrfCookieFilter.class)
 			.oauth2ResourceServer(rs -> rs.jwt(jwt -> jwt.jwtAuthenticationConverter(rolesFromToken())))
 			.build();
+	}
+
+	private static final Set<String> READ_METHODS = Set.of("GET", "HEAD", "OPTIONS", "TRACE");
+
+	private static boolean writesWithAuthCookie(HttpServletRequest request) {
+		return !READ_METHODS.contains(request.getMethod()) && AuthCookie.read(request) != null;
+	}
+
+	// Routes ouvertes à tous : on n'y lit pas le cookie. Sinon un vieux cookie (expiré, ou signé avec une
+	// ancienne clé) ferait refuser même la page de connexion avec un 401.
+	private static final Set<String> PUBLIC_PATHS = Set.of("/api/auth/login", "/api/auth/logout", "/api/hello");
+
+	// Le jeton peut venir de l'en-tête « Authorization: Bearer … » (scripts, tests) ou du cookie (navigateur).
+	// Sans en-tête mais avec le cookie, on fait comme si l'en-tête était là.
+	private static final class CookieToHeaderFilter extends OncePerRequestFilter {
+
+		@Override
+		protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
+				throws ServletException, IOException {
+			String token = AuthCookie.read(request);
+			if (token == null || request.getHeader(HttpHeaders.AUTHORIZATION) != null
+					|| PUBLIC_PATHS.contains(request.getRequestURI())) {
+				chain.doFilter(request, response);
+				return;
+			}
+			chain.doFilter(new HttpServletRequestWrapper(request) {
+				@Override
+				public String getHeader(String name) {
+					return HttpHeaders.AUTHORIZATION.equalsIgnoreCase(name) ? "Bearer " + token : super.getHeader(name);
+				}
+
+				@Override
+				public Enumeration<String> getHeaders(String name) {
+					return HttpHeaders.AUTHORIZATION.equalsIgnoreCase(name)
+							? Collections.enumeration(List.of("Bearer " + token)) : super.getHeaders(name);
+				}
+			}, response);
+		}
+
+	}
+
+	// Spring ne crée le cookie XSRF-TOKEN que si quelqu'un lit le jeton CSRF : ce filtre le lit à chaque
+	// requête, pour que le navigateur l'ait déjà avant sa première écriture.
+	private static final class CsrfCookieFilter extends OncePerRequestFilter {
+
+		@Override
+		protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
+				throws ServletException, IOException {
+			CsrfToken token = (CsrfToken) request.getAttribute(CsrfToken.class.getName());
+			if (token != null) {
+				token.getToken();
+			}
+			chain.doFilter(request, response);
+		}
+
 	}
 
 	// Le claim "role": "ADMIN" du jeton devient l'autorité ROLE_ADMIN, que hasRole("ADMIN") reconnaît.

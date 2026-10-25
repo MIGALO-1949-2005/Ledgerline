@@ -15,9 +15,9 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
-import org.springframework.transaction.annotation.Transactional;
 
-import com.jayway.jsonpath.JsonPath;
+import jakarta.servlet.http.Cookie;
+import org.springframework.transaction.annotation.Transactional;
 
 import dev.ledgerline.user.AppUser.Role;
 import dev.ledgerline.user.UserRequest;
@@ -56,9 +56,18 @@ class SecurityTests {
 			.content("{\"email\":\"%s\",\"password\":\"%s\"}".formatted(email, password)));
 	}
 
+	// La réponse dépose DEUX cookies (XSRF-TOKEN et le jeton) : on prend celui du jeton.
+	private static String authSetCookie(ResultActions result) {
+		return result.andReturn().getResponse().getHeaders(HttpHeaders.SET_COOKIE).stream()
+			.filter(c -> c.startsWith(AuthCookie.NAME + "="))
+			.findFirst()
+			.orElseThrow(() -> new AssertionError("pas de cookie " + AuthCookie.NAME));
+	}
+
+	// Le jeton n'est plus dans la réponse : on le lit dans le cookie déposé par le serveur.
 	private String token(String email) throws Exception {
-		String body = login(email, PASSWORD).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-		return JsonPath.read(body, "$.token");
+		String setCookie = authSetCookie(login(email, PASSWORD).andExpect(status().isOk()));
+		return setCookie.substring((AuthCookie.NAME + "=").length(), setCookie.indexOf(';'));
 	}
 
 	private ResultActions as(String email, MockHttpServletRequestBuilder request) throws Exception {
@@ -73,7 +82,7 @@ class SecurityTests {
 	void loginGivesATokenThatSaysWhoIAm() throws Exception {
 		login("Commercial.Test@ledgerline.example", PASSWORD)
 			.andExpect(status().isOk())
-			.andExpect(jsonPath("$.token").isString())
+			.andExpect(jsonPath("$.token").doesNotExist())
 			.andExpect(jsonPath("$.user.role").value("COMMERCIAL"))
 			.andExpect(jsonPath("$.user.passwordHash").doesNotExist());
 
@@ -124,6 +133,60 @@ class SecurityTests {
 		as("admin.test@ledgerline.example", postJson("/api/users", newUser.replace(PASSWORD, "court")))
 			.andExpect(status().isBadRequest())
 			.andExpect(jsonPath("$.password").exists());
+	}
+
+	// --- Cookie HttpOnly + CSRF ---
+
+	private Cookie authCookie(String email) throws Exception {
+		return new Cookie(AuthCookie.NAME, token(email));
+	}
+
+	// Le navigateur reçoit XSRF-TOKEN avec n'importe quelle réponse ; Angular le renvoie dans l'en-tête X-XSRF-TOKEN.
+	private Cookie xsrfCookie() throws Exception {
+		return mockMvc.perform(get("/api/hello")).andReturn().getResponse().getCookie("XSRF-TOKEN");
+	}
+
+	@Test
+	void loginSetsAProtectedCookie() throws Exception {
+		String setCookie = authSetCookie(login("commercial.test@ledgerline.example", PASSWORD));
+		org.assertj.core.api.Assertions.assertThat(setCookie)
+			.startsWith(AuthCookie.NAME + "=")
+			.contains("HttpOnly", "Secure", "SameSite=Strict", "Path=/api", "Max-Age=28800");
+	}
+
+	@Test
+	void theCookieAloneOpensTheApi() throws Exception {
+		mockMvc.perform(get("/api/auth/me").cookie(authCookie("commercial.test@ledgerline.example")))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.role").value("COMMERCIAL"));
+	}
+
+	@Test
+	void writingWithTheCookieNeedsTheCsrfHeader() throws Exception {
+		Cookie auth = authCookie("commercial.test@ledgerline.example");
+		Cookie xsrf = xsrfCookie();
+
+		// Sans l'en-tête : c'est exactement ce que ferait un autre site qui piège le navigateur → refusé.
+		mockMvc.perform(postJson("/api/partners", PARTNER).cookie(auth, xsrf)).andExpect(status().isForbidden());
+		// Avec l'en-tête recopié du cookie XSRF-TOKEN (ce que fait Angular) → accepté.
+		mockMvc.perform(postJson("/api/partners", PARTNER).cookie(auth, xsrf).header("X-XSRF-TOKEN", xsrf.getValue()))
+			.andExpect(status().isCreated());
+	}
+
+	@Test
+	void logoutClearsTheCookie() throws Exception {
+		Cookie xsrf = xsrfCookie();
+		String setCookie = authSetCookie(mockMvc.perform(post("/api/auth/logout")
+				.cookie(authCookie("commercial.test@ledgerline.example"), xsrf).header("X-XSRF-TOKEN", xsrf.getValue()))
+			.andExpect(status().isNoContent()));
+		org.assertj.core.api.Assertions.assertThat(setCookie).startsWith(AuthCookie.NAME + "=;").contains("Max-Age=0");
+	}
+
+	@Test
+	void anOldCookieDoesNotBlockPublicPages() throws Exception {
+		Cookie stale = new Cookie(AuthCookie.NAME, "vieux.jeton.invalide");
+		mockMvc.perform(get("/api/hello").cookie(stale)).andExpect(status().isOk());
+		mockMvc.perform(get("/api/products").cookie(stale)).andExpect(status().isUnauthorized());
 	}
 
 }

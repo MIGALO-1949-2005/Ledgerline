@@ -3,6 +3,7 @@ package dev.ledgerline.auth;
 import java.time.Duration;
 import java.time.Instant;
 
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -16,6 +17,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -23,6 +25,7 @@ import dev.ledgerline.user.AppUser;
 import dev.ledgerline.user.AppUserRepository;
 import dev.ledgerline.user.UserResponse;
 import dev.ledgerline.user.UserService;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 
 @RestController
@@ -31,7 +34,8 @@ public class AuthController {
 
 	static final Duration TOKEN_LIFETIME = Duration.ofHours(8);
 
-	public record TokenResponse(String token, UserResponse user) {
+	// Le jeton n'est PAS dans la réponse : il part dans un cookie HttpOnly, que le JavaScript ne peut pas lire.
+	public record LoginResponse(UserResponse user) {
 	}
 
 	private final AppUserRepository users;
@@ -40,19 +44,23 @@ public class AuthController {
 
 	private final JwtEncoder jwtEncoder;
 
+	private final AuthCookie cookie;
+
 	// Empreinte d'un mot de passe bidon : on vérifie même quand l'email n'existe pas,
 	// pour que le temps de réponse ne révèle pas quels emails ont un compte.
 	private final String dummyHash;
 
-	public AuthController(AppUserRepository users, PasswordEncoder passwordEncoder, JwtEncoder jwtEncoder) {
+	public AuthController(AppUserRepository users, PasswordEncoder passwordEncoder, JwtEncoder jwtEncoder,
+			AuthCookie cookie) {
 		this.users = users;
 		this.passwordEncoder = passwordEncoder;
 		this.jwtEncoder = jwtEncoder;
+		this.cookie = cookie;
 		this.dummyHash = passwordEncoder.encode("mot-de-passe-bidon");
 	}
 
 	@PostMapping("/login")
-	public TokenResponse login(@Valid @RequestBody LoginRequest request) {
+	public LoginResponse login(@Valid @RequestBody LoginRequest request, HttpServletResponse response) {
 		AppUser user = users.findByEmail(UserService.normalizeEmail(request.email())).orElse(null);
 		boolean ok = passwordEncoder.matches(request.password(), user != null ? user.getPasswordHash() : dummyHash);
 		if (user == null || !ok) {
@@ -70,7 +78,15 @@ public class AuthController {
 			.build();
 		JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
 		String token = jwtEncoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
-		return new TokenResponse(token, UserResponse.from(user));
+		response.addHeader(HttpHeaders.SET_COOKIE, cookie.create(token, TOKEN_LIFETIME));
+		return new LoginResponse(UserResponse.from(user));
+	}
+
+	// Se déconnecter = demander au navigateur d'effacer le cookie (le JavaScript, lui, ne peut pas y toucher).
+	@PostMapping("/logout")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	public void logout(HttpServletResponse response) {
+		response.addHeader(HttpHeaders.SET_COOKIE, cookie.clear());
 	}
 
 	// Qui suis-je ? Relit l'utilisateur en base : un compte supprimé ne passe plus.
