@@ -8,4 +8,9 @@
   - `src/main/java/dev/ledgerline/HelloController.java` — API `GET /api/hello`
   - `src/main/resources/application.properties` — réglages (sans secret)
   - `src/test/java/dev/ledgerline/` — tests JUnit
-- `frontend/` — (étape 1) écran Angular
+- `frontend/` — écran Angular (lancer avec `npm start`, tests avec `npx ng test`)
+  - `src/app/app.ts` / `app.html` — page d'accueil, affiche le message de `/api/hello`
+  - `src/app/app.config.ts` — services globaux (dont `HttpClient`)
+  - `src/app/app.spec.ts` — tests (Vitest)
+  - `proxy.conf.json` — envoie `/api/...` vers le backend (port 8080) pendant le développement
+- `.claude/launch.json` — lancement du frontend dans l'aperçu de Claude
