@@ -1,6 +1,7 @@
 package dev.ledgerline.purchasing;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
 
@@ -8,8 +9,11 @@ import dev.ledgerline.sales.Totals;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PastOrPresent;
+import jakarta.validation.constraints.Size;
 
 public final class PurchaseDtos {
 
@@ -44,15 +48,41 @@ public final class PurchaseDtos {
 		}
 	}
 
+	// supplierInvoice : la facture du fournisseur, si elle est saisie (seulement dans le détail d'un achat).
 	public record PurchaseResponse(Long id, String number, Long supplierId, String supplierName,
 			PurchaseOrder.Status status, OffsetDateTime createdAt, OffsetDateTime receivedAt, List<LineResponse> lines,
-			String totalExclVat, String totalVat, String totalInclVat) {
+			String totalExclVat, String totalVat, String totalInclVat, SupplierInvoiceResponse supplierInvoice) {
 
 		static PurchaseResponse from(PurchaseOrder p) {
+			return from(p, null);
+		}
+
+		static PurchaseResponse from(PurchaseOrder p, SupplierInvoiceResponse supplierInvoice) {
 			Totals t = Totals.of(p.getLines());
 			return new PurchaseResponse(p.getId(), p.number(), p.getPartner().getId(), p.getPartner().getName(),
 					p.getStatus(), p.getCreatedAt(), p.getReceivedAt(), p.getLines().stream().map(LineResponse::from).toList(),
-					t.exclVat().toPlainString(), t.vat().toPlainString(), t.inclVat().toPlainString());
+					t.exclVat().toPlainString(), t.vat().toPlainString(), t.inclVat().toPlainString(), supplierInvoice);
+		}
+	}
+
+	// dueOn facultatif : sans lui, l'échéance légale par défaut (60 jours après la facture).
+	public record SupplierInvoiceRequest(
+			@NotBlank(message = "Le numéro de facture du fournisseur est obligatoire.")
+			@Size(max = 50, message = "Le numéro fait au plus 50 caractères.") String supplierRef,
+			@NotNull(message = "La date de la facture est obligatoire.")
+			@PastOrPresent(message = "La date de la facture ne peut pas être dans le futur.") LocalDate issuedOn,
+			LocalDate dueOn) {
+	}
+
+	public record SupplierInvoiceResponse(Long id, String number, String supplierRef, Long supplierId, String supplierName,
+			Long purchaseId, String purchaseNumber, LocalDate issuedOn, LocalDate dueOn, String totalExclVat, String totalVat,
+			String totalInclVat, boolean overdue) {
+
+		static SupplierInvoiceResponse from(SupplierInvoice f, LocalDate today) {
+			return new SupplierInvoiceResponse(f.getId(), f.number(), f.getSupplierRef(), f.getPartner().getId(),
+					f.getPartner().getName(), f.getPurchaseOrder().getId(), f.getPurchaseOrder().number(), f.getIssuedOn(),
+					f.getDueOn(), f.getTotalExclVat().toPlainString(), f.getTotalVat().toPlainString(),
+					f.getTotalInclVat().toPlainString(), f.isOverdue(today));
 		}
 	}
 

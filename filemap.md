@@ -13,7 +13,7 @@
   - `src/main/java/dev/ledgerline/dashboard/` — tableau de bord : statistiques en SQL (`JdbcTemplate`) — CA du mois, encaissé, reste dû, retards, CA sur 12 mois, top 5 produits, marge brute du mois, valeur du stock ; API `/api/dashboard?month=` (ADMIN, COMMERCIAL)
   - `src/main/java/dev/ledgerline/invoicing/` — facturation : `Invoice` (copie figée de la commande, échéance 30 j, statut NON_PAYEE/PARTIELLE/PAYEE/ANNULEE, retard), lignes, `Payment` (direct, ou effet chèque/LCN : EN_PORTEFEUILLE → REMIS → ENCAISSE ou IMPAYE), `EffectService` (portefeuille d'effets, API `/api/effects`), avoir `CreditNote`, relances `Reminder` (3 niveaux), `LettersPdf` (avoir, lettres) ; API `/api/invoices` (paginée, tri, filtres `InvoiceFilter` ; + `/export` CSV, `/pdf`, `/credit-note`, `/reminders`), `/api/reminders`, `POST /api/orders/{id}/invoice`
   - `src/main/java/dev/ledgerline/manufacturing/` — fabrication : nomenclature `BomLine` (contrôle des boucles), ordre de fabrication (besoins figés, PLANIFIE → TERMINE : composants sortent, produit fini entre) ; API `/api/products/{id}/bom`, `/api/manufacturing`
-  - `src/main/java/dev/ledgerline/purchasing/` — achats : commande fournisseur (BROUILLON → ENVOYEE → RECUE), coût d'achat par ligne, réception qui fait entrer le stock ; API `/api/purchases` (écriture : ADMIN, MAGASINIER)
+  - `src/main/java/dev/ledgerline/purchasing/` — achats : commande fournisseur (BROUILLON → ENVOYEE → RECUE), coût d'achat par ligne, réception qui fait entrer le stock, facture du fournisseur `SupplierInvoice` (son numéro, échéance 60 j par défaut, 120 j au plus : loi 69-21) ; API `/api/purchases` (+ `/supplier-invoice` ; écriture : ADMIN, MAGASINIER) et `GET /api/supplier-invoices`
   - `src/main/java/dev/ledgerline/stock/` — stock : mouvements `StockMove` (IN/OUT), stock = somme en SQL, seuil d'alerte, verrou contre le stock négatif, sortie automatique à la commande, **coût moyen pondéré** (`Valuation`) et coût figé sur chaque mouvement ; API `/api/stock`
   - `src/main/java/dev/ledgerline/PageResponse.java` — une page de résultats (lignes + total) et la vérification de `page`/`size` ; `Csv.java` — export CSV pour Excel (`;`, BOM, formules neutralisées)
   - `src/main/java/dev/ledgerline/Company.java` — identité légale de la société (`ledgerline.company.*` : nom, adresse, ICE, IF, RC, TP), vérifiée au démarrage
@@ -27,7 +27,7 @@
   - `src/main/java/dev/ledgerline/ApiErrors.java` — erreurs de l'API en clair : validation `{ "champ": "message" }`, règles métier et conflits `{ "message": ... }`
   - `src/main/resources/application.properties` — réglages (sans secret) ; `application-prod.properties` — réglages de production (profil `prod`, utilisé par Docker)
   - `src/main/resources/application-local.properties` — secrets locaux : base, clé JWT, premier admin, comptes de démo (ignoré par Git ; modèle : `.example`)
-  - `src/main/resources/db/migration/` — migrations Flyway (`V1` produits → `V18` bons de livraison ; on ajoute, on ne modifie jamais)
+  - `src/main/resources/db/migration/` — migrations Flyway (`V1` produits → `V19` factures fournisseurs ; on ajoute, on ne modifie jamais)
   - `src/test/java/dev/ledgerline/` — tests JUnit
 - `frontend/` — écran Angular (lancer avec `npm start`, tests avec `npx ng test`)
   - `src/app/app.ts` / `app.html` — cadre de l'appli : titre, message de `/api/hello`, menu, `<router-outlet>`
