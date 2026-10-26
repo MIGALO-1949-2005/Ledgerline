@@ -24,7 +24,7 @@ Cocher chaque étape une fois faite ET comprise.
   - [x] **10c. Journal d'audit** : qui a fait quoi et quand, visible par l'admin. Concepts : événements, traçabilité.
   - [x] **10d. Listes pro** : pagination, tri et filtres côté serveur, export CSV. Concepts : Pageable, requêtes dynamiques.
 - [ ] **11. Se rapprocher d'Odoo, version Maroc** (idées d'Odoo, pas son code ; dans cet ordre)
-  - [ ] **11a. ICE et mentions légales** : ICE (15 chiffres), IF et RC sur les contacts ; identité légale de la société ; mentions obligatoires sur devis, factures, avoirs et lettres PDF. Concepts : validation métier, configuration, documents légaux.
+  - [x] **11a. ICE et mentions légales** : ICE (15 chiffres), IF et RC sur les contacts ; identité légale de la société ; mentions obligatoires sur devis, factures, avoirs et lettres PDF. Concepts : validation métier, configuration, documents légaux.
   - [ ] **11b. TVA marocaine** : taux 20/14/10/7/0 % seulement ; état de TVA par période (TVA facturée − TVA récupérable). Concepts : règles fiscales, agrégation par période.
   - [ ] **11c. Comptabilité CGNC** : plan comptable marocain (classes 1 à 7), journaux, écriture automatique (débit = crédit) pour chaque facture, paiement, avoir et achat ; grand livre et balance. Concepts : partie double, invariants.
   - [ ] **11d. Chèques et LCN** : effets à échéance suivis de bout en bout (en portefeuille, remis, encaissé, impayé). Concepts : cycle de vie, échéancier.

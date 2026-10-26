@@ -17,6 +17,10 @@
       <th scope="col">Ville</th>
       <th scope="col">Téléphone</th>
       <th scope="col">Email</th>
+      <th scope="col">ICE</th>
+      @if (canAdd) {
+        <th scope="col"><span class="sr-only">Action</span></th>
+      }
     </tr>
   </thead>
   <tbody>
@@ -27,18 +31,24 @@
         <td>{{ p.city }}</td>
         <td>{{ p.phone }}</td>
         <td>{{ p.email }}</td>
+        <td>{{ p.ice }}</td>
+        @if (canAdd) {
+          <td>
+            <button type="button" (click)="edit(p)" [attr.aria-label]="'Modifier ' + p.name">Modifier</button>
+          </td>
+        }
       </tr>
     } @empty {
       <tr>
-        <td colspan="5">Aucun contact trouvé.</td>
+        <td [attr.colspan]="canAdd ? 7 : 6">Aucun contact trouvé.</td>
       </tr>
     }
   </tbody>
 </table>
 
 @if (canAdd) {
-  <h3>Ajouter un contact</h3>
-  <form [formGroup]="form" (ngSubmit)="add()" novalidate>
+  <h3>{{ editing() ? 'Modifier « ' + editing()!.name + ' »' : 'Ajouter un contact' }}</h3>
+  <form [formGroup]="form" (ngSubmit)="save()" novalidate>
     <label>
       Type
       <select formControlName="type">
@@ -65,8 +75,38 @@
       <input formControlName="email" type="email" maxlength="200" [attr.aria-invalid]="!!fieldError('email')" aria-describedby="err-email" />
       <span id="err-email" class="error">{{ fieldError('email') }}</span>
     </label>
-    <button type="submit">Ajouter</button>
+    <label>
+      ICE
+      <input
+        formControlName="ice"
+        inputmode="numeric"
+        maxlength="15"
+        placeholder="15 chiffres"
+        [attr.aria-invalid]="!!fieldError('ice')"
+        aria-describedby="err-ice"
+      />
+      <span id="err-ice" class="error">{{ fieldError('ice') }}</span>
+    </label>
+    <label>
+      IF
+      <input formControlName="taxId" inputmode="numeric" maxlength="15" [attr.aria-invalid]="!!fieldError('taxId')" aria-describedby="err-taxId" />
+      <span id="err-taxId" class="error">{{ fieldError('taxId') }}</span>
+    </label>
+    <label>
+      RC
+      <input formControlName="tradeRegister" maxlength="50" placeholder="Casablanca 12345" aria-describedby="err-tradeRegister" />
+      <span id="err-tradeRegister" class="error">{{ fieldError('tradeRegister') }}</span>
+    </label>
+    <button type="submit">{{ editing() ? 'Enregistrer' : 'Ajouter' }}</button>
+    @if (editing()) {
+      <button type="button" (click)="cancelEdit()">Annuler</button>
+    }
   </form>
+  <p class="hint">ICE, IF et RC : facultatifs (un particulier n'en a pas). Ils sont imprimés sur les devis et factures.</p>
+
+  @if (saved()) {
+    <p role="status" class="ok">{{ saved() }}</p>
+  }
 
   @if (serverErrors()['form']) {
     <p role="alert" class="error">{{ serverErrors()['form'] }}</p>

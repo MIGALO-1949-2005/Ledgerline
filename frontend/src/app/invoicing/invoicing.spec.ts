@@ -27,6 +27,7 @@ const SUMMARY: InvoiceSummary = {
 
 const INVOICE: Invoice = {
   summary: SUMMARY,
+  partnerIce: '000000000000042', // ICE fictif
   lines: [
     { position: 1, reference: 'EX-01', name: 'Produit', unit: 'M2', quantity: '35', unitPrice: '85.00', vatRate: '20.00', totalExclVat: '2975.00' },
   ],
@@ -160,6 +161,7 @@ describe('Facturation', () => {
 
     it('shows VAT by rate, payments and offers the remaining amount', async () => {
       const { el } = await setup('COMMERCIAL');
+      expect(el.textContent).toContain('(ICE 000000000000042)');
       expect(el.querySelector('table.vat')?.textContent).toContain('602.00');
       expect(el.textContent).toContain('VIR-01');
       expect(el.querySelector<HTMLInputElement>('input[formControlName="amount"]')!.value).toBe('2612.00');

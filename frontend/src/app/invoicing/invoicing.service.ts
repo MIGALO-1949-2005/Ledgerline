@@ -23,6 +23,7 @@ export interface InvoiceSummary {
 
 export interface Invoice {
   summary: InvoiceSummary;
+  partnerIce: string | null; // ICE du client copié le jour de la facture (null = pas d'ICE)
   lines: {
     position: number;
     reference: string;

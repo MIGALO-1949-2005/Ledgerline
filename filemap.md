@@ -34,7 +34,7 @@
   - `src/app/testing.ts` — aide de test (connexion simulée)
   - `src/app/dashboard/` — tableau de bord : cartes de chiffres clés (dont marge brute du mois et valeur du stock), graphique SVG du CA sur 12 mois (sans bibliothèque), top produits
   - `src/app/products/` — page Produits (liste + ajout) et `product.service.ts` (appels à `/api/products`)
-  - `src/app/contacts/` — page Contacts (recherche + ajout avec validation) et `partner.service.ts`
+  - `src/app/contacts/` — page Contacts (recherche, ajout et modification avec un seul formulaire, ICE/IF/RC validés) et `partner.service.ts`
   - `src/app/sales/` — ventes : liste des devis (`quotes`), formulaire réutilisable créer/modifier (`quote-form`), détail avec étapes, modification du brouillon, actions et PDF (`quote-detail`), commandes avec HT, coût et marge (`orders`), `sales.service.ts`
   - `src/app/audit/` — page « Journal » (admin) : qui a fait quoi, quand, accepté ou refusé, par pages, filtre par personne ; `audit.service.ts`
   - `src/app/invoicing/` — factures : liste paginée côté serveur (recherche client/numéro, statut, dates, tri par colonne, export CSV), détail (TVA par taux, paiements, formulaire d'encaissement, PDF, annulation par avoir avec confirmation, relances et leurs lettres), page « À relancer » (`reminders.ts`), `invoicing.service.ts` ; le bouton « Facturer » est sur la page Commandes
