@@ -226,6 +226,14 @@ class AccountingControllerTests {
 	}
 
 	@Test
+	void theChartOfAccountsIsListedInOrder() throws Exception {
+		mockMvc.perform(get("/api/accounting/accounts").with(ADMIN))
+			.andExpect(jsonPath("$[0].code").value("3421"))
+			.andExpect(jsonPath("$[0].name").value("Clients"))
+			.andExpect(jsonPath("$[7].code").value("7111"));
+	}
+
+	@Test
 	void accountingIsForAdmins() throws Exception {
 		mockMvc.perform(get("/api/accounting/trial-balance").with(jwt().authorities(new SimpleGrantedAuthority("ROLE_COMMERCIAL")))
 			.param("from", TODAY).param("to", TODAY))

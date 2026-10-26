@@ -1,0 +1,115 @@
+import { DatePipe } from '@angular/common';
+import { Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { Observable, catchError, map, of, switchMap } from 'rxjs';
+import { periodOf } from '../vat/vat.service';
+import { AccountingService, Account, Entry, JOURNAL_LABEL, Journal, Ledger, TrialBalance } from './accounting.service';
+
+type Tab = 'journal' | 'ledger' | 'balance';
+
+// Ce que la vue affiche : une seule réponse à la fois, celle de l'onglet ouvert.
+type View = { tab: 'journal'; entries: Entry[] } | { tab: 'ledger'; ledger: Ledger } | { tab: 'balance'; balance: TrialBalance };
+
+// Comptabilité CGNC (admin) : les écritures se passent toutes seules ; cet écran sert à les lire.
+@Component({
+  selector: 'app-accounting',
+  imports: [DatePipe, ReactiveFormsModule],
+  templateUrl: './accounting.html',
+  styleUrl: './accounting.css',
+})
+export class Accounting {
+  private readonly accounting = inject(AccountingService);
+  private readonly today = new Date();
+
+  protected readonly journalLabel = JOURNAL_LABEL;
+  protected readonly journals = Object.keys(JOURNAL_LABEL) as Journal[];
+  protected readonly tab = signal<Tab>('journal');
+  protected readonly accounts = toSignal(this.accounting.accounts(), { initialValue: [] as Account[] });
+
+  // Par défaut : le mois en cours.
+  private readonly month = periodOf('MONTH', this.today.getFullYear(), this.today.getMonth() + 1);
+  protected readonly filters = inject(NonNullableFormBuilder).group({
+    from: [this.month.from],
+    to: [this.month.to],
+    journal: ['' as Journal | ''],
+    account: ['3421'],
+  });
+  private readonly filterValues = toSignal(this.filters.valueChanges, { initialValue: this.filters.getRawValue() });
+
+  // Un compteur qu'on incrémente pour forcer un rechargement (après le rattrapage).
+  private readonly refresh = signal(0);
+  private readonly query = computed(() => ({
+    ...this.filters.getRawValue(),
+    ...this.filterValues(),
+    tab: this.tab(),
+    refresh: this.refresh(),
+  }));
+
+  protected readonly view = signal<View | null>(null);
+  protected readonly error = signal('');
+  protected readonly status = signal('');
+  protected readonly busy = signal(false);
+
+  constructor() {
+    toObservable(this.query)
+      .pipe(
+        switchMap((q) => {
+          // Une date vide ou une période à l'envers : on n'interroge pas le serveur.
+          if (!q.from || !q.to || q.to < q.from) return of(null);
+          const request: Observable<View> =
+            q.tab === 'journal'
+              ? this.accounting.journal(q.from, q.to, q.journal).pipe(map((entries) => ({ tab: 'journal' as const, entries })))
+              : q.tab === 'ledger'
+                ? this.accounting.ledger(q.account, q.from, q.to).pipe(map((ledger) => ({ tab: 'ledger' as const, ledger })))
+                : this.accounting.trialBalance(q.from, q.to).pipe(map((balance) => ({ tab: 'balance' as const, balance })));
+          return request.pipe(
+            catchError(() => {
+              this.error.set('Impossible de charger la comptabilité (période d\'un an au plus).');
+              return of(null);
+            }),
+          );
+        }),
+        takeUntilDestroyed(),
+      )
+      .subscribe((view) => {
+        if (view) this.error.set('');
+        this.view.set(view);
+      });
+  }
+
+  // Depuis la balance : un clic sur un compte ouvre son grand livre, sur la même période.
+  protected openLedger(account: string) {
+    this.filters.controls.account.setValue(account);
+    this.tab.set('ledger');
+  }
+
+  protected catchUp() {
+    if (this.busy()) return;
+    this.busy.set(true);
+    this.status.set('');
+    this.accounting.catchUp().subscribe({
+      next: ({ documents }) => {
+        this.busy.set(false);
+        this.status.set(
+          documents === 0 ? 'Rien à rattraper : chaque document a déjà son écriture.' : `${documents} écriture(s) créée(s).`,
+        );
+        this.refresh.update((n) => n + 1);
+      },
+      error: () => {
+        this.busy.set(false);
+        this.error.set('Le rattrapage a échoué.');
+      },
+    });
+  }
+
+  // « -120.00 » → solde créditeur de 120.00 ; affiché sans signe avec D ou C, comme sur un grand livre papier.
+  protected side(balance: string) {
+    if (balance.startsWith('-')) return `${balance.slice(1)} C`;
+    return balance === '0.00' ? '0.00' : `${balance} D`;
+  }
+
+  protected amount(value: string) {
+    return value === '0.00' ? '' : value;
+  }
+}

@@ -1,0 +1,174 @@
+<h2>Comptabilité</h2>
+<p class="hint">
+  Plan comptable marocain (CGNC). Chaque facture, paiement, avoir et achat reçu passe son écriture tout seul ;
+  le débit égale toujours le crédit. Une écriture ne se modifie jamais.
+</p>
+
+<nav class="tabs" aria-label="Vues comptables">
+  <button type="button" [attr.aria-pressed]="tab() === 'journal'" (click)="tab.set('journal')">Journal</button>
+  <button type="button" [attr.aria-pressed]="tab() === 'ledger'" (click)="tab.set('ledger')">Grand livre</button>
+  <button type="button" [attr.aria-pressed]="tab() === 'balance'" (click)="tab.set('balance')">Balance</button>
+</nav>
+
+<form class="row" [formGroup]="filters" (submit)="$event.preventDefault()" aria-label="Période et filtres">
+  <label>
+    Du
+    <input formControlName="from" type="date" />
+  </label>
+  <label>
+    Au
+    <input formControlName="to" type="date" />
+  </label>
+  @if (tab() === 'journal') {
+    <label>
+      Journal
+      <select formControlName="journal">
+        <option value="">Tous</option>
+        @for (j of journals; track j) {
+          <option [value]="j">{{ j }} – {{ journalLabel[j] }}</option>
+        }
+      </select>
+    </label>
+  }
+  @if (tab() === 'ledger') {
+    <label>
+      Compte
+      <select formControlName="account">
+        @for (a of accounts(); track a.code) {
+          <option [value]="a.code">{{ a.code }} – {{ a.name }}</option>
+        }
+      </select>
+    </label>
+  }
+  <button type="button" (click)="catchUp()" [disabled]="busy()">
+    {{ busy() ? 'Rattrapage…' : 'Rattraper les écritures manquantes' }}
+  </button>
+</form>
+
+@if (view(); as v) {
+  @switch (v.tab) {
+    @case ('journal') {
+      @for (e of v.entries; track e.id) {
+        <table class="entry">
+          <caption>
+            {{ e.date | date: 'dd/MM/yyyy' }} · <strong>{{ e.journal }}</strong> · {{ e.label }}
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Compte</th>
+              <th scope="col" class="num">Débit</th>
+              <th scope="col" class="num">Crédit</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (l of e.lines; track $index) {
+              <tr>
+                <td [class.credit-side]="l.credit !== '0.00'">{{ l.accountCode }} {{ l.accountName }}</td>
+                <td class="num">{{ amount(l.debit) }}</td>
+                <td class="num">{{ amount(l.credit) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      } @empty {
+        <p>Aucune écriture sur la période.</p>
+      }
+    }
+    @case ('ledger') {
+      <h3>{{ v.ledger.accountCode }} – {{ v.ledger.accountName }}</h3>
+      <table class="ledger">
+        <thead>
+          <tr>
+            <th scope="col">Date</th>
+            <th scope="col">Jnl</th>
+            <th scope="col">Libellé</th>
+            <th scope="col" class="num">Débit</th>
+            <th scope="col" class="num">Crédit</th>
+            <th scope="col" class="num">Solde</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="opening">
+            <td colspan="5">Solde d'ouverture</td>
+            <td class="num">{{ side(v.ledger.opening) }}</td>
+          </tr>
+          @for (l of v.ledger.lines; track $index) {
+            <tr>
+              <td>{{ l.date | date: 'dd/MM/yyyy' }}</td>
+              <td>{{ l.journal }}</td>
+              <td>{{ l.label }}</td>
+              <td class="num">{{ amount(l.debit) }}</td>
+              <td class="num">{{ amount(l.credit) }}</td>
+              <td class="num">{{ side(l.balance) }}</td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="6">Aucun mouvement sur la période.</td>
+            </tr>
+          }
+        </tbody>
+        <tfoot>
+          <tr>
+            <th scope="row" colspan="3">Totaux et solde final</th>
+            <td class="num">{{ v.ledger.totalDebit }}</td>
+            <td class="num">{{ v.ledger.totalCredit }}</td>
+            <td class="num"><strong>{{ side(v.ledger.closing) }}</strong></td>
+          </tr>
+        </tfoot>
+      </table>
+    }
+    @case ('balance') {
+      <table class="balance">
+        <thead>
+          <tr>
+            <th scope="col">Compte</th>
+            <th scope="col" class="num">Débit</th>
+            <th scope="col" class="num">Crédit</th>
+            <th scope="col" class="num">Solde débiteur</th>
+            <th scope="col" class="num">Solde créditeur</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of v.balance.rows; track r.accountCode) {
+            <tr>
+              <td>
+                <button type="button" class="link" (click)="openLedger(r.accountCode)" [attr.aria-label]="'Grand livre du compte ' + r.accountCode">
+                  {{ r.accountCode }} {{ r.accountName }}
+                </button>
+              </td>
+              <td class="num">{{ r.debit }}</td>
+              <td class="num">{{ r.credit }}</td>
+              <td class="num">{{ amount(r.debitBalance) }}</td>
+              <td class="num">{{ amount(r.creditBalance) }}</td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="5">Aucun mouvement sur la période.</td>
+            </tr>
+          }
+        </tbody>
+        <tfoot>
+          <tr>
+            <th scope="row">Totaux</th>
+            <td class="num">{{ v.balance.totalDebit }}</td>
+            <td class="num">{{ v.balance.totalCredit }}</td>
+            <td class="num">{{ v.balance.totalDebitBalance }}</td>
+            <td class="num">{{ v.balance.totalCreditBalance }}</td>
+          </tr>
+        </tfoot>
+      </table>
+      @if (v.balance.totalDebit === v.balance.totalCredit) {
+        <p class="ok">Balance équilibrée : total débit = total crédit.</p>
+      } @else {
+        <p role="alert" class="error">Balance déséquilibrée : à signaler, c'est un bug.</p>
+      }
+    }
+  }
+}
+
+@if (status()) {
+  <p role="status" class="ok">{{ status() }}</p>
+}
+@if (error()) {
+  <p role="alert" class="error">{{ error() }}</p>
+}

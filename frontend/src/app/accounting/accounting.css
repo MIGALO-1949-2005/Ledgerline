@@ -1,0 +1,79 @@
+table {
+  border-collapse: collapse;
+  margin-bottom: 1.2rem;
+}
+
+th,
+td {
+  border-bottom: 1px solid #ddd;
+  padding: 0.35rem 0.8rem;
+  text-align: left;
+}
+
+caption {
+  padding: 0.3rem 0;
+  text-align: left;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* Comme sur un journal papier : les comptes crédités sont décalés vers la droite. */
+.credit-side {
+  padding-left: 2rem;
+}
+
+.opening td {
+  color: #666;
+  font-style: italic;
+}
+
+.tabs {
+  display: flex;
+  gap: 0.4rem;
+  margin-bottom: 1rem;
+}
+
+.tabs button[aria-pressed='true'] {
+  font-weight: bold;
+  text-decoration: underline;
+}
+
+.row {
+  align-items: end;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+  margin-bottom: 1rem;
+}
+
+label {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.9rem;
+}
+
+button.link {
+  background: none;
+  border: 0;
+  color: #0645ad;
+  cursor: pointer;
+  font: inherit;
+  padding: 0;
+  text-decoration: underline;
+}
+
+.hint {
+  color: #666;
+  font-size: 0.85rem;
+}
+
+.ok {
+  color: #1d5c2c;
+}
+
+.error {
+  color: #b00020;
+}

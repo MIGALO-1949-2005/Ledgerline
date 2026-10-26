@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+import dev.ledgerline.accounting.AccountingService.Account;
 import dev.ledgerline.accounting.AccountingService.CatchUp;
 import dev.ledgerline.accounting.AccountingService.EntryResponse;
 import dev.ledgerline.accounting.AccountingService.Ledger;
@@ -51,6 +52,12 @@ public class AccountingController {
 			@RequestParam @DateTimeFormat(iso = ISO.DATE) LocalDate to) {
 		check(from, to);
 		return service.trialBalance(from, to);
+	}
+
+	// Le plan comptable de l'appli (comptes CGNC utilisés), pour choisir un compte à l'écran.
+	@GetMapping("/accounts")
+	public List<Account> accounts() {
+		return service.accounts();
 	}
 
 	@PostMapping("/catch-up")

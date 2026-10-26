@@ -54,6 +54,9 @@ public class AccountingService {
 	public record CatchUp(int documents) {
 	}
 
+	public record Account(String code, String name) {
+	}
+
 	private static final BigDecimal ZERO = BigDecimal.ZERO.setScale(2);
 
 	private final JournalEntryRepository entries;
@@ -157,6 +160,10 @@ public class AccountingService {
 		}, Date.valueOf(from), Date.valueOf(to));
 		return new TrialBalance(from, to, rows, sum(rows, TrialRow::debit), sum(rows, TrialRow::credit),
 				sum(rows, TrialRow::debitBalance), sum(rows, TrialRow::creditBalance));
+	}
+
+	public List<Account> accounts() {
+		return jdbc.query("SELECT code, name FROM account ORDER BY code", (rs, i) -> new Account(rs.getString(1), rs.getString(2)));
 	}
 
 	private Map<String, String> accountNames() {
