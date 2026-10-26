@@ -12,14 +12,15 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-import dev.ledgerline.Company;
 import dev.ledgerline.BusinessRuleException;
+import dev.ledgerline.Company;
 import dev.ledgerline.Csv;
 import dev.ledgerline.PageResponse;
+import dev.ledgerline.accounting.Bookkeeper;
 import dev.ledgerline.invoicing.InvoiceDtos.CancelRequest;
 import dev.ledgerline.invoicing.InvoiceDtos.InvoiceResponse;
-import dev.ledgerline.invoicing.InvoiceDtos.OverdueInvoice;
 import dev.ledgerline.invoicing.InvoiceDtos.InvoiceSummary;
+import dev.ledgerline.invoicing.InvoiceDtos.OverdueInvoice;
 import dev.ledgerline.invoicing.InvoiceDtos.PaymentRequest;
 import dev.ledgerline.sales.SalesOrder;
 import dev.ledgerline.sales.SalesOrderRepository;
@@ -37,8 +38,12 @@ public class InvoiceService {
 
 	private final Company company;
 
-	public InvoiceService(InvoiceRepository invoices, SalesOrderRepository orders, Clock clock, Company company) {
+	private final Bookkeeper bookkeeper;
+
+	public InvoiceService(InvoiceRepository invoices, SalesOrderRepository orders, Clock clock, Company company,
+			Bookkeeper bookkeeper) {
 		this.company = company;
+		this.bookkeeper = bookkeeper;
 		this.invoices = invoices;
 		this.orders = orders;
 		this.clock = clock;
@@ -85,6 +90,7 @@ public class InvoiceService {
 			throw new BusinessRuleException("La commande %s est déjà facturée (%s).".formatted(order.number(), existing.number()));
 		});
 		Invoice invoice = invoices.save(new Invoice(order, LocalDate.now(clock)));
+		bookkeeper.invoiceIssued(invoice);
 		return InvoiceResponse.from(invoice, LocalDate.now(clock));
 	}
 
@@ -97,8 +103,9 @@ public class InvoiceService {
 		}
 		String reference = r.reference() == null || r.reference().isBlank() ? null : r.reference().trim();
 		// "200" → 200.00 : toujours 2 décimales (sans arrondi, @Digits en garantit au plus 2).
-		invoice.pay(r.amount().setScale(2), paidOn, r.method(), reference);
-		invoices.flush();
+		Payment payment = invoice.pay(r.amount().setScale(2), paidOn, r.method(), reference);
+		invoices.flush(); // le paiement reçoit son id, dont l'écriture a besoin
+		bookkeeper.paymentReceived(invoice, payment);
 		return InvoiceResponse.from(invoice, LocalDate.now(clock));
 	}
 
@@ -107,6 +114,7 @@ public class InvoiceService {
 		Invoice invoice = lock(invoiceId);
 		invoice.cancel(LocalDate.now(clock), r.reason().trim());
 		invoices.flush(); // l'avoir reçoit son numéro (AV-…) en base
+		bookkeeper.creditNoteIssued(invoice);
 		return InvoiceResponse.from(invoice, LocalDate.now(clock));
 	}
 

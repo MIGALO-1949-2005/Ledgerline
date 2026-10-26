@@ -1,0 +1,68 @@
+package dev.ledgerline.accounting;
+
+import java.time.LocalDate;
+import java.util.List;
+
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.format.annotation.DateTimeFormat.ISO;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
+
+import dev.ledgerline.accounting.AccountingService.CatchUp;
+import dev.ledgerline.accounting.AccountingService.EntryResponse;
+import dev.ledgerline.accounting.AccountingService.Ledger;
+import dev.ledgerline.accounting.AccountingService.TrialBalance;
+import dev.ledgerline.accounting.JournalEntry.Journal;
+
+// Réservé aux ADMIN : la règle est dans SecurityConfig.
+@RestController
+@RequestMapping("/api/accounting")
+public class AccountingController {
+
+	private final AccountingService service;
+
+	public AccountingController(AccountingService service) {
+		this.service = service;
+	}
+
+	// Ex. /api/accounting/journal?journal=VT&from=2026-10-01&to=2026-10-31 (sans journal = tous)
+	@GetMapping("/journal")
+	public List<EntryResponse> journal(@RequestParam(required = false) Journal journal,
+			@RequestParam @DateTimeFormat(iso = ISO.DATE) LocalDate from,
+			@RequestParam @DateTimeFormat(iso = ISO.DATE) LocalDate to) {
+		check(from, to);
+		return service.journal(journal, from, to);
+	}
+
+	@GetMapping("/ledger")
+	public Ledger ledger(@RequestParam String account, @RequestParam @DateTimeFormat(iso = ISO.DATE) LocalDate from,
+			@RequestParam @DateTimeFormat(iso = ISO.DATE) LocalDate to) {
+		check(from, to);
+		return service.ledger(account, from, to);
+	}
+
+	@GetMapping("/trial-balance")
+	public TrialBalance trialBalance(@RequestParam @DateTimeFormat(iso = ISO.DATE) LocalDate from,
+			@RequestParam @DateTimeFormat(iso = ISO.DATE) LocalDate to) {
+		check(from, to);
+		return service.trialBalance(from, to);
+	}
+
+	@PostMapping("/catch-up")
+	public CatchUp catchUp() {
+		return service.catchUp();
+	}
+
+	// Un exercice comptable dure un an : au-delà, c'est sûrement une erreur de saisie.
+	private static void check(LocalDate from, LocalDate to) {
+		if (to.isBefore(from) || to.isAfter(from.plusYears(1))) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Période invalide : du ≤ au, et un an au plus.");
+		}
+	}
+
+}

@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import dev.ledgerline.accounting.Bookkeeper;
 import dev.ledgerline.partner.Partner;
 import dev.ledgerline.partner.PartnerRepository;
 import dev.ledgerline.product.Product;
@@ -26,14 +27,17 @@ public class PurchaseService {
 
 	private final ProductRepository products;
 
+	private final Bookkeeper bookkeeper;
+
 	private final StockService stock;
 
 	public PurchaseService(PurchaseOrderRepository purchases, PartnerRepository partners, ProductRepository products,
-			StockService stock) {
+			StockService stock, Bookkeeper bookkeeper) {
 		this.purchases = purchases;
 		this.partners = partners;
 		this.products = products;
 		this.stock = stock;
+		this.bookkeeper = bookkeeper;
 	}
 
 	// shortcut: une requête par achat pour ses lignes (N+1), comme pour les devis ; JOIN FETCH si la liste grossit.
@@ -73,6 +77,7 @@ public class PurchaseService {
 		PurchaseOrder purchase = lock(id);
 		purchase.moveTo(PurchaseOrder.Status.RECUE);
 		stock.receive(purchase);
+		bookkeeper.purchaseReceived(purchase);
 		return PurchaseResponse.from(purchase);
 	}
 
