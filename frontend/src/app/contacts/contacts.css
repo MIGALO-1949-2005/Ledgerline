@@ -36,3 +36,20 @@ form button {
   font-size: 0.8rem;
   min-height: 1em;
 }
+
+.ok {
+  color: #1d5c2c;
+}
+
+.hint {
+  color: #666;
+  font-size: 0.85rem;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}

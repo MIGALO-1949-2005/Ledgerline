@@ -1,0 +1,101 @@
+<p><a routerLink="/orders">← Toutes les commandes</a></p>
+
+@if (data(); as d) {
+  <h2>Livraisons de la commande {{ d.orderNumber }}</h2>
+  <p>
+    Client : <strong>{{ d.partnerName }}</strong> ·
+    <span class="status" [attr.data-delivery]="d.state">{{ deliveryLabel[d.state] }}</span>
+  </p>
+
+  <table class="order-lines">
+    <thead>
+      <tr>
+        <th scope="col">Réf.</th>
+        <th scope="col">Désignation</th>
+        <th scope="col">Unité</th>
+        <th scope="col" class="num">Commandé</th>
+        <th scope="col" class="num">Livré</th>
+        <th scope="col" class="num">Reste</th>
+        @if (canDeliver && d.state !== 'COMPLETE') {
+          <th scope="col" class="num">À livrer maintenant</th>
+        }
+      </tr>
+    </thead>
+    <tbody>
+      @for (l of d.lines; track l.quoteLineId; let i = $index) {
+        <tr>
+          <td>{{ l.reference }}</td>
+          <td>{{ l.name }}</td>
+          <td>{{ l.unit }}</td>
+          <td class="num">{{ l.ordered }}</td>
+          <td class="num">{{ l.delivered }}</td>
+          <td class="num" [class.done]="l.remaining === '0'">{{ l.remaining }}</td>
+          @if (canDeliver && d.state !== 'COMPLETE') {
+            <td class="num">
+              <input
+                [formControl]="quantities.at(i)"
+                inputmode="decimal"
+                size="6"
+                [attr.aria-label]="'Quantité à livrer pour ' + l.reference"
+                [attr.aria-invalid]="quantities.at(i).invalid"
+                [readonly]="l.remaining === '0'"
+              />
+            </td>
+          }
+        </tr>
+      }
+    </tbody>
+  </table>
+
+  @if (canDeliver && d.state !== 'COMPLETE') {
+    <p class="hint">Baisse une quantité pour une livraison partielle ; mets 0 pour ne pas livrer une ligne cette fois.</p>
+    <button type="button" (click)="deliver()" [disabled]="busy()">
+      {{ busy() ? 'Enregistrement…' : 'Créer le bon de livraison' }}
+    </button>
+  }
+
+  <h3>Bons de livraison</h3>
+  <table class="notes">
+    <thead>
+      <tr>
+        <th scope="col">Numéro</th>
+        <th scope="col">Date</th>
+        <th scope="col">Livré</th>
+        <th scope="col">Facture</th>
+        <th scope="col"><span class="sr-only">PDF</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (n of d.notes; track n.id) {
+        <tr>
+          <td>{{ n.number }}</td>
+          <td>{{ n.deliveredOn | date: 'dd/MM/yyyy' }}</td>
+          <td>
+            @for (l of n.lines; track $index) {
+              {{ l.quantity }} {{ l.unit }} {{ l.reference }}{{ $last ? '' : ' · ' }}
+            }
+          </td>
+          <td>
+            @if (n.invoiceId) {
+              <a [routerLink]="['/invoices', n.invoiceId]">{{ n.invoiceNumber }}</a>
+            } @else {
+              À facturer
+            }
+          </td>
+          <td><button type="button" (click)="downloadPdf(n)">PDF</button></td>
+        </tr>
+      } @empty {
+        <tr>
+          <td colspan="5">Aucune livraison pour l'instant.</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+}
+
+@if (error()) {
+  <p role="alert" class="error">{{ error() }}</p>
+}
+@if (saved()) {
+  <p role="status" class="ok">{{ saved() }}</p>
+}

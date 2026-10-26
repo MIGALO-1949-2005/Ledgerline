@@ -4,7 +4,8 @@ import { TestBed } from '@angular/core/testing';
 import { Contacts } from './contacts';
 import { signInAs } from '../testing';
 
-const ALPHA = { id: 1, type: 'CLIENT', name: 'Client Exemple Alpha', city: 'Ville A', phone: null, email: null };
+// ICE fictif : jamais un vrai numéro d'entreprise dans ce projet.
+const ALPHA = { id: 1, type: 'CLIENT', name: 'Client Exemple Alpha', city: 'Ville A', phone: null, email: null, ice: '000000000000042', taxId: null, tradeRegister: null };
 
 describe('Contacts', () => {
   let http: HttpTestingController;
@@ -83,10 +84,55 @@ describe('Contacts', () => {
     el.querySelector('form')!.dispatchEvent(new Event('submit'));
 
     const post = http.expectOne({ method: 'POST', url: '/api/partners' });
-    expect(post.request.body).toEqual({ type: 'CLIENT', name: 'Client Exemple Beta', city: '', phone: '', email: '' });
+    expect(post.request.body).toEqual({ type: 'CLIENT', name: 'Client Exemple Beta', city: '', phone: '', email: '', ice: '', taxId: '', tradeRegister: '' });
     post.flush({ ...ALPHA, id: 2, name: 'Client Exemple Beta' });
     http.expectOne('/api/partners').flush([ALPHA, { ...ALPHA, id: 2, name: 'Client Exemple Beta' }]);
     await fixture.whenStable();
     expect(el.querySelector('tbody')?.textContent).toContain('Client Exemple Beta');
+  });
+
+  it('refuses an ICE that does not have 15 digits', async () => {
+    const { fixture, el } = await setup();
+    type(el, '[formControlName="name"]', 'Client Exemple Beta');
+    type(el, '[formControlName="ice"]', '12345');
+    el.querySelector('form')!.dispatchEvent(new Event('submit'));
+    await fixture.whenStable();
+
+    http.expectNone({ method: 'POST' });
+    expect(el.querySelector('#err-ice')?.textContent).toBe("L'ICE fait exactement 15 chiffres.");
+  });
+
+  it('shows the ICE and corrects a contact with PUT', async () => {
+    const { fixture, el } = await setup();
+    expect(el.querySelector('tbody')?.textContent).toContain('000000000000042');
+
+    el.querySelector<HTMLButtonElement>('button[aria-label="Modifier Client Exemple Alpha"]')!.click();
+    await fixture.whenStable();
+    expect(el.querySelector('h3')?.textContent).toContain('Modifier « Client Exemple Alpha »');
+    expect(el.querySelector<HTMLInputElement>('[formControlName="ice"]')!.value).toBe('000000000000042');
+    expect(el.querySelector<HTMLInputElement>('[formControlName="phone"]')!.value).toBe(''); // null → champ vide
+
+    type(el, '[formControlName="tradeRegister"]', 'Casablanca 000042');
+    el.querySelector('form')!.dispatchEvent(new Event('submit'));
+    const put = http.expectOne({ method: 'PUT', url: '/api/partners/1' });
+    expect(put.request.body).toMatchObject({ name: 'Client Exemple Alpha', ice: '000000000000042', tradeRegister: 'Casablanca 000042' });
+    put.flush({ ...ALPHA, tradeRegister: 'Casablanca 000042' });
+    http.expectOne('/api/partners').flush([ALPHA]);
+    await fixture.whenStable();
+
+    expect(el.querySelector('[role="status"]')?.textContent).toContain('Contact « Client Exemple Alpha » modifié.');
+    expect(el.querySelector('h3')?.textContent).toContain('Ajouter un contact'); // le formulaire repart en mode ajout
+  });
+
+  it('can cancel a correction without sending anything', async () => {
+    const { fixture, el } = await setup();
+    el.querySelector<HTMLButtonElement>('button[aria-label="Modifier Client Exemple Alpha"]')!.click();
+    await fixture.whenStable();
+    [...el.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Annuler')!.click();
+    await fixture.whenStable();
+
+    http.expectNone({ method: 'PUT' });
+    expect(el.querySelector('h3')?.textContent).toContain('Ajouter un contact');
+    expect(el.querySelector<HTMLInputElement>('[formControlName="name"]')!.value).toBe('');
   });
 });

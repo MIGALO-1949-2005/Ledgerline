@@ -13,13 +13,17 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import dev.ledgerline.BusinessRuleException;
+import dev.ledgerline.Company;
 import dev.ledgerline.Csv;
 import dev.ledgerline.PageResponse;
+import dev.ledgerline.accounting.Bookkeeper;
 import dev.ledgerline.invoicing.InvoiceDtos.CancelRequest;
 import dev.ledgerline.invoicing.InvoiceDtos.InvoiceResponse;
-import dev.ledgerline.invoicing.InvoiceDtos.OverdueInvoice;
 import dev.ledgerline.invoicing.InvoiceDtos.InvoiceSummary;
+import dev.ledgerline.invoicing.InvoiceDtos.OverdueInvoice;
 import dev.ledgerline.invoicing.InvoiceDtos.PaymentRequest;
+import dev.ledgerline.sales.DeliveryNote;
+import dev.ledgerline.sales.DeliveryNoteRepository;
 import dev.ledgerline.sales.SalesOrder;
 import dev.ledgerline.sales.SalesOrderRepository;
 
@@ -34,7 +38,17 @@ public class InvoiceService {
 	// L'horloge est injectée : en test on peut « se placer » à n'importe quelle date.
 	private final Clock clock;
 
-	public InvoiceService(InvoiceRepository invoices, SalesOrderRepository orders, Clock clock) {
+	private final Company company;
+
+	private final Bookkeeper bookkeeper;
+
+	private final DeliveryNoteRepository deliveries;
+
+	public InvoiceService(InvoiceRepository invoices, SalesOrderRepository orders, Clock clock, Company company,
+			Bookkeeper bookkeeper, DeliveryNoteRepository deliveries) {
+		this.deliveries = deliveries;
+		this.company = company;
+		this.bookkeeper = bookkeeper;
 		this.invoices = invoices;
 		this.orders = orders;
 		this.clock = clock;
@@ -73,14 +87,29 @@ public class InvoiceService {
 		return InvoiceResponse.from(find(id), LocalDate.now(clock));
 	}
 
-	// Une commande = une facture. La contrainte UNIQUE de la base protège aussi contre le double clic.
+	// Facturer une commande :
+	// - si elle a des bons de livraison, on facture ceux qui ne le sont pas encore (seulement ce qui est livré) ;
+	// - sinon, une seule facture pour toute la commande, comme avant les BL.
+	// Verrou sur la commande : deux clics « Facturer » ne facturent pas deux fois les mêmes livraisons.
 	public InvoiceResponse invoiceOrder(Long orderId) {
-		SalesOrder order = orders.findById(orderId)
+		SalesOrder order = orders.findByIdForUpdate(orderId)
 			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Commande introuvable."));
-		invoices.findBySalesOrder(order).ifPresent(existing -> {
-			throw new BusinessRuleException("La commande %s est déjà facturée (%s).".formatted(order.number(), existing.number()));
-		});
-		Invoice invoice = invoices.save(new Invoice(order, LocalDate.now(clock)));
+		LocalDate today = LocalDate.now(clock);
+		List<DeliveryNote> pending = deliveries.findBySalesOrderAndInvoiceIdIsNullOrderById(order);
+		Invoice invoice;
+		if (!pending.isEmpty()) {
+			Invoice ofDeliveries = invoices.save(new Invoice(order, today, pending));
+			pending.forEach(n -> n.markInvoiced(ofDeliveries.getId()));
+			invoice = ofDeliveries;
+		} else if (!deliveries.findBySalesOrderOrderById(order).isEmpty()) {
+			throw new BusinessRuleException("Rien à facturer : toutes les livraisons de %s sont déjà facturées.".formatted(order.number()));
+		} else {
+			invoices.findBySalesOrderOrderById(order).stream().findFirst().ifPresent(existing -> {
+				throw new BusinessRuleException("La commande %s est déjà facturée (%s).".formatted(order.number(), existing.number()));
+			});
+			invoice = invoices.save(new Invoice(order, today));
+		}
+		bookkeeper.invoiceIssued(invoice);
 		return InvoiceResponse.from(invoice, LocalDate.now(clock));
 	}
 
@@ -93,8 +122,9 @@ public class InvoiceService {
 		}
 		String reference = r.reference() == null || r.reference().isBlank() ? null : r.reference().trim();
 		// "200" → 200.00 : toujours 2 décimales (sans arrondi, @Digits en garantit au plus 2).
-		invoice.pay(r.amount().setScale(2), paidOn, r.method(), reference);
-		invoices.flush();
+		Payment payment = invoice.pay(r.amount().setScale(2), paidOn, r.method(), reference, r.dueOn());
+		invoices.flush(); // le paiement reçoit son id, dont l'écriture a besoin
+		bookkeeper.paymentReceived(invoice, payment);
 		return InvoiceResponse.from(invoice, LocalDate.now(clock));
 	}
 
@@ -103,6 +133,7 @@ public class InvoiceService {
 		Invoice invoice = lock(invoiceId);
 		invoice.cancel(LocalDate.now(clock), r.reason().trim());
 		invoices.flush(); // l'avoir reçoit son numéro (AV-…) en base
+		bookkeeper.creditNoteIssued(invoice);
 		return InvoiceResponse.from(invoice, LocalDate.now(clock));
 	}
 
@@ -130,7 +161,7 @@ public class InvoiceService {
 		if (invoice.getCreditNote() == null) {
 			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Cette facture n'a pas d'avoir.");
 		}
-		return LettersPdf.creditNote(invoice);
+		return LettersPdf.creditNote(company, invoice);
 	}
 
 	@Transactional(readOnly = true)
@@ -140,7 +171,7 @@ public class InvoiceService {
 			.filter(r -> r.getLevel().ordinal() + 1 == level)
 			.findFirst()
 			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cette relance n'a pas été envoyée."));
-		return LettersPdf.reminder(invoice, reminder);
+		return LettersPdf.reminder(company, invoice, reminder);
 	}
 
 	private Invoice lock(Long id) {

@@ -52,6 +52,13 @@ public class DashboardService {
 		this.clock = clock;
 	}
 
+	// Un chèque ou une LCN impayé ne compte plus comme payé.
+	private static final String COUNTS = "(effect_status is null or effect_status <> 'IMPAYE')";
+
+	// Date de l'argent reçu : la date du paiement direct, ou celle de l'encaissement de l'effet (null sinon).
+	private static final String ENCASHED_ON =
+			"(case when effect_status is null then paid_on when effect_status = 'ENCAISSE' then settled_on end)";
+
 	public Dashboard dashboard(YearMonth month) {
 		LocalDate today = LocalDate.now(clock);
 		Date start = Date.valueOf(month.atDay(1));
@@ -60,21 +67,22 @@ public class DashboardService {
 		List<MonthRevenue> byMonth = revenueByMonth(month);
 		String revenue = byMonth.get(byMonth.size() - 1).exclVat();
 
-		BigDecimal collected = jdbc.queryForObject(
-				"select coalesce(sum(amount), 0) from payment where paid_on >= ? and paid_on < ?", BigDecimal.class, start, end);
+		// Encaissé = l'argent vraiment reçu dans le mois : paiements directs à leur date, effets à leur encaissement.
+		BigDecimal collected = jdbc.queryForObject("select coalesce(sum(amount), 0) from payment where "
+				+ ENCASHED_ON + " >= ? and " + ENCASHED_ON + " < ?", BigDecimal.class, start, end);
 
 		// Tout ce qui reste à encaisser, quel que soit le mois : facturé TTC - payé - annulé par des avoirs.
 		BigDecimal outstanding = jdbc.queryForObject("""
 				select (select coalesce(sum(total_incl_vat), 0) from invoice)
-				     - (select coalesce(sum(amount), 0) from payment)
-				     - (select coalesce(sum(total_incl_vat), 0) from credit_note)""", BigDecimal.class);
+				     - (select coalesce(sum(amount), 0) from payment where %s)
+				     - (select coalesce(sum(total_incl_vat), 0) from credit_note)""".formatted(COUNTS), BigDecimal.class);
 
 		// En retard = échéance passée, pas tout payé, et pas annulée par un avoir.
 		Integer overdue = jdbc.queryForObject("""
 				select count(*) from invoice i
 				where i.due_on < ?
 				  and not exists (select 1 from credit_note c where c.invoice_id = i.id)
-				  and i.total_incl_vat > (select coalesce(sum(p.amount), 0) from payment p where p.invoice_id = i.id)""",
+				  and i.total_incl_vat > (select coalesce(sum(amount), 0) from payment where invoice_id = i.id and %s)""".formatted(COUNTS),
 				Integer.class, Date.valueOf(today));
 
 		Integer orders = jdbc.queryForObject(

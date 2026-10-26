@@ -16,11 +16,12 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import dev.ledgerline.Company;
 import dev.ledgerline.PageResponse;
 import dev.ledgerline.invoicing.InvoiceDtos.CancelRequest;
 import dev.ledgerline.invoicing.InvoiceDtos.InvoiceResponse;
-import dev.ledgerline.invoicing.InvoiceDtos.OverdueInvoice;
 import dev.ledgerline.invoicing.InvoiceDtos.InvoiceSummary;
+import dev.ledgerline.invoicing.InvoiceDtos.OverdueInvoice;
 import dev.ledgerline.invoicing.InvoiceDtos.PaymentRequest;
 import jakarta.validation.Valid;
 
@@ -29,8 +30,11 @@ public class InvoiceController {
 
 	private final InvoiceService service;
 
-	public InvoiceController(InvoiceService service) {
+	private final Company company;
+
+	public InvoiceController(InvoiceService service, Company company) {
 		this.service = service;
+		this.company = company;
 	}
 
 	// Ex. /api/invoices?q=alpha&status=NON_PAYEE&status=PARTIELLE&page=0&size=20&sort=dueOn&dir=asc
@@ -63,7 +67,7 @@ public class InvoiceController {
 			.contentType(MediaType.APPLICATION_PDF)
 			.header(HttpHeaders.CONTENT_DISPOSITION,
 					ContentDisposition.inline().filename(invoice.summary().number() + ".pdf").build().toString())
-			.body(InvoicePdf.render(invoice));
+			.body(InvoicePdf.render(company, invoice));
 	}
 
 	@PostMapping("/api/invoices/{id}/credit-note")

@@ -92,4 +92,14 @@ describe('Products', () => {
     await fixture.whenStable();
     expect(el.querySelector('form')).toBeNull();
   });
+
+  it('offers only the five Moroccan VAT rates, 20 % by default', async () => {
+    const { fixture, el } = setup();
+    http.expectOne('/api/products').flush([]);
+    await fixture.whenStable();
+
+    const select = el.querySelector<HTMLSelectElement>('select[formControlName="vatRate"]')!;
+    expect([...select.options].map((o) => o.value)).toEqual(['20', '14', '10', '7', '0']);
+    expect(select.value).toBe('20');
+  });
 });

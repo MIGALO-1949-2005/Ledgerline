@@ -27,6 +27,13 @@ public class Partner {
 
 	private String email;
 
+	// Identifiants légaux marocains (facultatifs) : ICE à 15 chiffres, IF, RC.
+	private String ice;
+
+	private String taxId;
+
+	private String tradeRegister;
+
 	protected Partner() {
 	}
 
@@ -36,6 +43,21 @@ public class Partner {
 		this.city = city;
 		this.phone = phone;
 		this.email = email;
+	}
+
+	// Modifier un contact : on remplace tout, les valeurs ont déjà été vérifiées par PartnerRequest.
+	public void update(Type type, String name, String city, String phone, String email) {
+		this.type = type;
+		this.name = name;
+		this.city = city;
+		this.phone = phone;
+		this.email = email;
+	}
+
+	public void setLegalIds(String ice, String taxId, String tradeRegister) {
+		this.ice = ice;
+		this.taxId = taxId;
+		this.tradeRegister = tradeRegister;
 	}
 
 	public Long getId() {
@@ -60,6 +82,18 @@ public class Partner {
 
 	public String getEmail() {
 		return email;
+	}
+
+	public String getIce() {
+		return ice;
+	}
+
+	public String getTaxId() {
+		return taxId;
+	}
+
+	public String getTradeRegister() {
+		return tradeRegister;
 	}
 
 }

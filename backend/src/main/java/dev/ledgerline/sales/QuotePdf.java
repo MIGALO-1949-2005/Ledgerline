@@ -12,6 +12,7 @@ import java.time.format.DateTimeFormatter;
 import com.lowagie.text.Paragraph;
 import com.lowagie.text.pdf.PdfPTable;
 
+import dev.ledgerline.Company;
 import dev.ledgerline.PdfLayout;
 import dev.ledgerline.sales.SalesDtos.LineResponse;
 import dev.ledgerline.sales.SalesDtos.QuoteResponse;
@@ -22,11 +23,11 @@ final class QuotePdf {
 	private QuotePdf() {
 	}
 
-	static byte[] render(QuoteResponse quote) {
-		return PdfLayout.render(doc -> {
+	static byte[] render(Company company, QuoteResponse quote) {
+		return PdfLayout.render(company, doc -> {
 			doc.add(new Paragraph("DEVIS " + quote.number(), TITLE));
 			doc.add(new Paragraph("Date : " + quote.createdAt().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")), NORMAL));
-			doc.add(new Paragraph("Client : " + quote.partnerName(), NORMAL));
+			doc.add(PdfLayout.client(quote.partnerName(), quote.partnerIce()));
 			doc.add(new Paragraph("État : " + quote.status(), NORMAL));
 			doc.add(new Paragraph(" "));
 

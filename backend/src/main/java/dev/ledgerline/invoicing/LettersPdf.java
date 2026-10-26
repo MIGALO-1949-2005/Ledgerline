@@ -15,6 +15,7 @@ import com.lowagie.text.Document;
 import com.lowagie.text.Paragraph;
 import com.lowagie.text.pdf.PdfPTable;
 
+import dev.ledgerline.Company;
 import dev.ledgerline.PdfLayout;
 
 // L'avoir et les lettres de relance, avec la même mise en page que le devis et la facture.
@@ -22,18 +23,15 @@ final class LettersPdf {
 
 	private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
-	// Société d'exemple : jamais de vraies coordonnées dans ce projet d'apprentissage.
-	private static final String SENDER = "Ledgerline (société d'exemple)";
-
 	private LettersPdf() {
 	}
 
-	static byte[] creditNote(Invoice invoice) {
+	static byte[] creditNote(Company company, Invoice invoice) {
 		CreditNote c = invoice.getCreditNote();
-		return PdfLayout.render(doc -> {
+		return PdfLayout.render(company, doc -> {
 			doc.add(new Paragraph("AVOIR " + c.number(), TITLE));
 			doc.add(new Paragraph("Date : " + date(c.getIssuedOn()), NORMAL));
-			doc.add(new Paragraph("Client : " + invoice.getPartnerName(), NORMAL));
+			doc.add(PdfLayout.client(invoice.getPartnerName(), invoice.getPartnerIce()));
 			doc.add(new Paragraph("Annule la facture " + invoice.number() + " du " + date(invoice.getIssuedOn()), BOLD));
 			doc.add(new Paragraph("Motif : " + c.getReason(), NORMAL));
 			doc.add(new Paragraph(" "));
@@ -54,11 +52,10 @@ final class LettersPdf {
 		});
 	}
 
-	static byte[] reminder(Invoice invoice, Reminder reminder) {
-		return PdfLayout.render(doc -> {
-			doc.add(new Paragraph(SENDER, BOLD));
-			doc.add(new Paragraph(" "));
-			doc.add(new Paragraph("À l'attention de : " + invoice.getPartnerName(), NORMAL));
+	static byte[] reminder(Company company, Invoice invoice, Reminder reminder) {
+		return PdfLayout.render(company, doc -> {
+			doc.add(new Paragraph("À l'attention de : " + invoice.getPartnerName()
+					+ (invoice.getPartnerIce() == null ? "" : " (ICE : " + invoice.getPartnerIce() + ")"), NORMAL));
 			doc.add(new Paragraph("Le " + date(reminder.getSentOn()), NORMAL));
 			doc.add(new Paragraph(" "));
 			doc.add(new Paragraph(reminder.getLevel().title().toUpperCase() + " – facture " + invoice.number(), TITLE));

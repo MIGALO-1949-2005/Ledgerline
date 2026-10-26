@@ -1,0 +1,118 @@
+<h2>TVA</h2>
+<p class="hint">
+  Régime de l'encaissement : la TVA d'une vente est due quand le client paie, pas à la facture.
+  La TVA récupérable vient des achats réceptionnés dans la période.
+</p>
+
+<form class="row" [formGroup]="form" (submit)="$event.preventDefault()" aria-label="Période de la déclaration">
+  <label>
+    Déclaration
+    <select formControlName="kind">
+      <option value="MONTH">Mensuelle</option>
+      <option value="QUARTER">Trimestrielle</option>
+    </select>
+  </label>
+  @if (form.controls.kind.value === 'MONTH') {
+    <label>
+      Mois
+      <select formControlName="month">
+        @for (m of months; track $index) {
+          <option [ngValue]="$index + 1">{{ m }}</option>
+        }
+      </select>
+    </label>
+  } @else {
+    <label>
+      Trimestre
+      <select formControlName="quarter">
+        @for (q of [1, 2, 3, 4]; track q) {
+          <option [ngValue]="q">T{{ q }}</option>
+        }
+      </select>
+    </label>
+  }
+  <label>
+    Année
+    <select formControlName="year">
+      @for (y of years; track y) {
+        <option [ngValue]="y">{{ y }}</option>
+      }
+    </select>
+  </label>
+</form>
+
+<p>Du {{ period().from | date: 'dd/MM/yyyy' }} au {{ period().to | date: 'dd/MM/yyyy' }}</p>
+
+@if (report(); as r) {
+  <h3>TVA collectée (ventes encaissées)</h3>
+  <table class="collected">
+    <thead>
+      <tr>
+        <th scope="col">Taux</th>
+        <th scope="col" class="num">Base HT encaissée</th>
+        <th scope="col" class="num">TVA</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (row of r.collected; track row.rate) {
+        <tr>
+          <td>{{ row.rate }} %</td>
+          <td class="num">{{ row.base }}</td>
+          <td class="num">{{ row.vat }}</td>
+        </tr>
+      } @empty {
+        <tr>
+          <td colspan="3">Aucun encaissement sur la période.</td>
+        </tr>
+      }
+    </tbody>
+    <tfoot>
+      <tr>
+        <th scope="row" colspan="2">Total collecté</th>
+        <td class="num">{{ r.totalCollected }}</td>
+      </tr>
+    </tfoot>
+  </table>
+
+  <h3>TVA récupérable (achats)</h3>
+  <table class="deductible">
+    <thead>
+      <tr>
+        <th scope="col">Taux</th>
+        <th scope="col" class="num">Base HT</th>
+        <th scope="col" class="num">TVA</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (row of r.deductible; track row.rate) {
+        <tr>
+          <td>{{ row.rate }} %</td>
+          <td class="num">{{ row.base }}</td>
+          <td class="num">{{ row.vat }}</td>
+        </tr>
+      } @empty {
+        <tr>
+          <td colspan="3">Aucun achat réceptionné sur la période.</td>
+        </tr>
+      }
+    </tbody>
+    <tfoot>
+      <tr>
+        <th scope="row" colspan="2">Total récupérable</th>
+        <td class="num">{{ r.totalDeductible }}</td>
+      </tr>
+    </tfoot>
+  </table>
+
+  <p class="result" role="status">
+    @if (r.credit !== '0.00') {
+      <strong>Crédit de TVA : {{ r.credit }} DH</strong> à reporter sur la période suivante. Rien à payer.
+    } @else {
+      <strong>TVA à payer : {{ r.toPay }} DH</strong>
+    }
+  </p>
+}
+
+@if (error()) {
+  <p role="alert" class="error">{{ error() }}</p>
+}

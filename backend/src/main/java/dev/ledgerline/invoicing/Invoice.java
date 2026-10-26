@@ -3,9 +3,14 @@ package dev.ledgerline.invoicing;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 import dev.ledgerline.BusinessRuleException;
+import dev.ledgerline.sales.DeliveryLine;
+import dev.ledgerline.sales.DeliveryNote;
 import dev.ledgerline.sales.QuoteLine;
 import dev.ledgerline.sales.SalesOrder;
 import dev.ledgerline.sales.Totals;
@@ -15,6 +20,7 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.OrderBy;
@@ -30,10 +36,17 @@ public class Invoice {
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;
 
-	@OneToOne(fetch = FetchType.LAZY, optional = false)
+	// Une commande livrée en plusieurs fois peut avoir plusieurs factures.
+	@ManyToOne(fetch = FetchType.LAZY, optional = false)
 	private SalesOrder salesOrder;
 
+	// Numéros des bons de livraison facturés (« BL-00001, BL-00002 ») ; null pour une facture de toute la commande.
+	private String deliveryRefs;
+
 	private String partnerName;
+
+	// Copie figée, comme le nom : si le client change d'ICE plus tard, la facture garde celui du jour.
+	private String partnerIce;
 
 	private LocalDate issuedOn;
 
@@ -67,11 +80,39 @@ public class Invoice {
 	public Invoice(SalesOrder order, LocalDate issuedOn) {
 		this.salesOrder = order;
 		this.partnerName = order.getQuote().getPartner().getName();
+		this.partnerIce = order.getQuote().getPartner().getIce();
 		this.issuedOn = issuedOn;
 		this.dueOn = issuedOn.plusDays(PAYMENT_DAYS);
 		for (QuoteLine line : order.getQuote().getLines()) {
-			lines.add(new InvoiceLine(this, line));
+			lines.add(new InvoiceLine(this, line, line.getQuantity()));
 		}
+		computeTotals();
+	}
+
+	// Facture de livraisons : seulement les quantités livrées par ces BL, aux prix figés du devis.
+	public Invoice(SalesOrder order, LocalDate issuedOn, List<DeliveryNote> notes) {
+		this.salesOrder = order;
+		this.partnerName = order.getQuote().getPartner().getName();
+		this.partnerIce = order.getQuote().getPartner().getIce();
+		this.issuedOn = issuedOn;
+		this.dueOn = issuedOn.plusDays(PAYMENT_DAYS);
+		Map<Long, BigDecimal> delivered = new HashMap<>();
+		for (DeliveryNote note : notes) {
+			for (DeliveryLine dl : note.getLines()) {
+				delivered.merge(dl.getQuoteLine().getId(), dl.getQuantity(), BigDecimal::add);
+			}
+		}
+		for (QuoteLine line : order.getQuote().getLines()) {
+			BigDecimal quantity = delivered.get(line.getId());
+			if (quantity != null) {
+				lines.add(new InvoiceLine(this, line, quantity));
+			}
+		}
+		this.deliveryRefs = notes.stream().map(DeliveryNote::number).collect(Collectors.joining(", "));
+		computeTotals();
+	}
+
+	private void computeTotals() {
 		Totals t = Totals.of(lines);
 		this.totalExclVat = t.exclVat();
 		this.totalVat = t.vat();
@@ -79,7 +120,8 @@ public class Invoice {
 	}
 
 	public BigDecimal paid() {
-		return payments.stream().map(Payment::getAmount).reduce(BigDecimal.ZERO.setScale(2), BigDecimal::add);
+		// Un chèque ou une LCN impayé ne compte plus comme payé.
+		return payments.stream().filter(Payment::counts).map(Payment::getAmount).reduce(BigDecimal.ZERO.setScale(2), BigDecimal::add);
 	}
 
 	// Une facture annulée par un avoir ne doit plus rien.
@@ -144,13 +186,18 @@ public class Invoice {
 
 	// On ne peut jamais encaisser plus que ce qui reste dû.
 	public Payment pay(BigDecimal amount, LocalDate paidOn, Payment.Method method, String reference) {
+		return pay(amount, paidOn, method, reference, null);
+	}
+
+	// dueOn : échéance d'une LCN (obligatoire) ou d'un chèque (sinon payable à vue) ; ignorée pour les autres.
+	public Payment pay(BigDecimal amount, LocalDate paidOn, Payment.Method method, String reference, LocalDate dueOn) {
 		if (creditNote != null) {
 			throw new BusinessRuleException("La facture %s est annulée par un avoir : plus de paiement possible.".formatted(number()));
 		}
 		if (amount.compareTo(remaining()) > 0) {
 			throw new BusinessRuleException("Paiement trop élevé : il reste %s à payer sur %s.".formatted(remaining(), number()));
 		}
-		Payment payment = new Payment(this, amount, paidOn, method, reference);
+		Payment payment = new Payment(this, amount, paidOn, method, reference, dueOn);
 		payments.add(payment);
 		return payment;
 	}
@@ -173,6 +220,14 @@ public class Invoice {
 
 	public String getPartnerName() {
 		return partnerName;
+	}
+
+	public String getDeliveryRefs() {
+		return deliveryRefs;
+	}
+
+	public String getPartnerIce() {
+		return partnerIce;
 	}
 
 	public LocalDate getIssuedOn() {

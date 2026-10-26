@@ -10,7 +10,8 @@
       <th scope="col" class="num">Total HT</th>
       <th scope="col" class="num">Coût</th>
       <th scope="col" class="num">Marge</th>
-      <th scope="col">Facture</th>
+      <th scope="col">Livraison</th>
+      <th scope="col">Factures</th>
     </tr>
   </thead>
   <tbody>
@@ -28,20 +29,26 @@
           <td class="num unknown" colspan="2" title="Commande passée avant le calcul des coûts">coût inconnu</td>
         }
         <td>
-          @if (o.invoiceId) {
-            <a [routerLink]="['/invoices', o.invoiceId]">{{ o.invoiceNumber }}</a>
-          } @else if (canBill) {
+          <span class="status" [attr.data-delivery]="o.delivery">{{ deliveryLabel[o.delivery] }}</span>
+          <a [routerLink]="['/orders', o.id, 'deliveries']">Livraisons</a>
+        </td>
+        <td>
+          @for (inv of o.invoices; track inv.id) {
+            <a [routerLink]="['/invoices', inv.id]">{{ inv.number }}</a>{{ $last ? '' : ', ' }}
+          }
+          <!-- Sans BL : une seule facture. Avec des BL : on peut facturer chaque nouvelle livraison. -->
+          @if (canBill && (!o.invoices.length || o.delivery !== 'AUCUNE')) {
             <button type="button" (click)="bill(o)" [disabled]="busy() !== null">
-              {{ busy() === o.id ? 'Facturation…' : 'Facturer' }}
+              {{ busy() === o.id ? 'Facturation…' : o.invoices.length ? 'Facturer les livraisons' : 'Facturer' }}
             </button>
-          } @else {
+          } @else if (!o.invoices.length) {
             À facturer
           }
         </td>
       </tr>
     } @empty {
       <tr>
-        <td colspan="8">Aucune commande pour l'instant.</td>
+        <td colspan="9">Aucune commande pour l'instant.</td>
       </tr>
     }
   </tbody>

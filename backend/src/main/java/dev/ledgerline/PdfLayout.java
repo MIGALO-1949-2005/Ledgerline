@@ -3,6 +3,8 @@ package dev.ledgerline;
 import java.awt.Color;
 import java.io.ByteArrayOutputStream;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import com.lowagie.text.Document;
 import com.lowagie.text.Element;
@@ -15,7 +17,8 @@ import com.lowagie.text.pdf.PdfPCell;
 import com.lowagie.text.pdf.PdfPTable;
 import com.lowagie.text.pdf.PdfWriter;
 
-// Mise en page commune des documents PDF (devis, facture) : mêmes polices, mêmes tableaux, même pied de page.
+// Mise en page commune des documents PDF (devis, facture, avoir, lettres) : mêmes polices, mêmes tableaux,
+// même en-tête et même pied de page avec l'identité légale de la société.
 public final class PdfLayout {
 
 	public static final Font TITLE = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 18);
@@ -29,17 +32,32 @@ public final class PdfLayout {
 	private PdfLayout() {
 	}
 
-	// Ouvre un A4, laisse `body` écrire le contenu, ajoute le pied de page et renvoie les octets du PDF.
-	public static byte[] render(Consumer<Document> body) {
+	// Ouvre un A4 : en-tête de la société, contenu écrit par `body`, puis pied de page avec les identifiants légaux.
+	public static byte[] render(Company company, Consumer<Document> body) {
 		ByteArrayOutputStream out = new ByteArrayOutputStream();
 		Document doc = new Document(PageSize.A4, 40, 40, 40, 40);
 		PdfWriter.getInstance(doc, out);
 		doc.open();
+		doc.add(new Paragraph(company.name(), BOLD));
+		doc.add(new Paragraph(company.address(), NORMAL));
+		String contact = Stream.of(company.phone(), company.email())
+			.filter(s -> s != null && !s.isBlank())
+			.collect(Collectors.joining(" · "));
+		if (!contact.isEmpty()) {
+			doc.add(new Paragraph(contact, NORMAL));
+		}
+		doc.add(new Paragraph(" "));
 		body.accept(doc);
 		doc.add(new Paragraph(" "));
+		doc.add(new Paragraph(company.name() + " · " + company.legalLine(), SMALL));
 		doc.add(new Paragraph("Document d'exemple généré par Ledgerline (projet d'apprentissage).", SMALL));
 		doc.close();
 		return out.toByteArray();
+	}
+
+	// « Client : Alpha · ICE : 001… » ; l'ICE n'apparaît que s'il est connu (un particulier n'en a pas).
+	public static Paragraph client(String name, String ice) {
+		return new Paragraph("Client : " + name + (ice == null ? "" : " · ICE : " + ice), NORMAL);
 	}
 
 	public static PdfPTable table(float[] widths, String... headers) {

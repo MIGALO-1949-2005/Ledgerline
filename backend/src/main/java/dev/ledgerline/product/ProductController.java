@@ -11,6 +11,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
+
+import dev.ledgerline.vat.MoroccanVat;
 
 // shortcut: pas encore de service ni de DTO, ils arrivent à l'étape 3 avec les règles et la validation.
 @RestController
@@ -31,6 +34,9 @@ public class ProductController {
 	@PostMapping
 	@ResponseStatus(HttpStatus.CREATED)
 	public Product create(@RequestBody Product product) {
+		if (product.getVatRate() != null && !MoroccanVat.isAllowed(product.getVatRate())) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, MoroccanVat.MESSAGE);
+		}
 		return products.save(product);
 	}
 

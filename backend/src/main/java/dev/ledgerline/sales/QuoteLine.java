@@ -47,6 +47,10 @@ public class QuoteLine implements PricedLine {
 		this.position = position;
 	}
 
+	public Long getId() {
+		return id;
+	}
+
 	public int getPosition() {
 		return position;
 	}

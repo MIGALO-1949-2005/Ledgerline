@@ -1,0 +1,79 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { signInAs } from '../testing';
+import { Vat } from './vat';
+import { VatReport, periodOf } from './vat.service';
+
+const REPORT: VatReport = {
+  from: '2026-10-01',
+  to: '2026-10-31',
+  collected: [{ rate: '20', base: '1289.58', vat: '257.92' }],
+  totalCollected: '257.92',
+  deductible: [{ rate: '20', base: '3570.00', vat: '714.00' }],
+  totalDeductible: '714.00',
+  toPay: '0.00',
+  credit: '456.08',
+};
+
+describe('periodOf', () => {
+  it('turns a month or a quarter into two dates', () => {
+    expect(periodOf('MONTH', 2026, 10)).toEqual({ from: '2026-10-01', to: '2026-10-31' });
+    expect(periodOf('MONTH', 2028, 2)).toEqual({ from: '2028-02-01', to: '2028-02-29' }); // année bissextile
+    expect(periodOf('MONTH', 2026, 2)).toEqual({ from: '2026-02-01', to: '2026-02-28' });
+    expect(periodOf('QUARTER', 2026, 4)).toEqual({ from: '2026-10-01', to: '2026-12-31' });
+    expect(periodOf('QUARTER', 2026, 1)).toEqual({ from: '2026-01-01', to: '2026-03-31' });
+  });
+});
+
+describe('Vat', () => {
+  let http: HttpTestingController;
+
+  afterEach(() => {
+    vi.useRealTimers();
+    sessionStorage.clear();
+  });
+
+  async function setup() {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 9, 26)); // 26 octobre 2026
+    signInAs('ADMIN');
+    TestBed.configureTestingModule({ imports: [Vat], providers: [provideHttpClient(), provideHttpClientTesting()] });
+    http = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(Vat);
+    await fixture.whenStable();
+    return { fixture, el: fixture.nativeElement as HTMLElement };
+  }
+
+  it('shows the current month by rate and the VAT credit', async () => {
+    const { fixture, el } = await setup();
+    const req = http.expectOne((r) => r.url === '/api/vat');
+    expect(req.request.params.get('from')).toBe('2026-10-01');
+    expect(req.request.params.get('to')).toBe('2026-10-31');
+    req.flush(REPORT);
+    await fixture.whenStable();
+
+    expect(el.querySelector('table.collected tbody')?.textContent).toContain('20 %');
+    expect(el.querySelector('table.collected tfoot')?.textContent).toContain('257.92');
+    expect(el.querySelector('table.deductible tfoot')?.textContent).toContain('714.00');
+    expect(el.querySelector('[role="status"]')?.textContent).toContain('Crédit de TVA : 456.08 DH');
+  });
+
+  it('switches to a quarter and asks the server again', async () => {
+    const { fixture, el } = await setup();
+    http.expectOne((r) => r.url === '/api/vat').flush(REPORT);
+    await fixture.whenStable();
+
+    const kind = el.querySelector<HTMLSelectElement>('select[formControlName="kind"]')!;
+    kind.value = 'QUARTER';
+    kind.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    const req = http.expectOne((r) => r.url === '/api/vat');
+    expect([req.request.params.get('from'), req.request.params.get('to')]).toEqual(['2026-10-01', '2026-12-31']);
+    req.flush({ ...REPORT, collected: [], totalCollected: '0.00', deductible: [], totalDeductible: '0.00', toPay: '0.00', credit: '0.00' });
+    await fixture.whenStable();
+
+    expect(el.querySelector('table.collected tbody')?.textContent).toContain('Aucun encaissement');
+    expect(el.querySelector('[role="status"]')?.textContent).toContain('TVA à payer : 0.00 DH');
+  });
+});

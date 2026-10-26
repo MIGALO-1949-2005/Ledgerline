@@ -122,7 +122,7 @@ class DashboardControllerTests {
 		Map<String, Object> before = dashboard(now);
 
 		Long invoiceId = invoiced("3"); // 30.00 HT, 36.00 TTC
-		invoicing.pay(invoiceId, new PaymentRequest(new BigDecimal("10.00"), null, Payment.Method.ESPECES, null));
+		invoicing.pay(invoiceId, new PaymentRequest(new BigDecimal("10.00"), null, Payment.Method.ESPECES, null, null));
 		invoices.flush();
 		Map<String, Object> after = dashboard(now);
 

@@ -121,3 +121,19 @@ th[aria-sort='ascending'] button.sort::after {
 th[aria-sort='descending'] button.sort::after {
   content: ' ▼';
 }
+
+.badge[data-effect='EN_PORTEFEUILLE'],
+.badge[data-effect='REMIS'] {
+  background: #fff2cc;
+  color: #6b4e00;
+}
+
+.badge[data-effect='ENCAISSE'] {
+  background: #dff3e4;
+  color: #1d5c2c;
+}
+
+.badge[data-effect='IMPAYE'] {
+  background: #fde2e1;
+  color: #8a1c14;
+}
