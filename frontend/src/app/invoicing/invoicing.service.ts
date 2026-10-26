@@ -26,6 +26,7 @@ export interface InvoiceSummary {
 export interface Invoice {
   summary: InvoiceSummary;
   partnerIce: string | null; // ICE du client copié le jour de la facture (null = pas d'ICE)
+  deliveryRefs: string | null; // BL facturés (« BL-00001, BL-00002 ») ; null = toute la commande
   lines: {
     position: number;
     reference: string;

@@ -29,6 +29,7 @@ const SUMMARY: InvoiceSummary = {
 const INVOICE: Invoice = {
   summary: SUMMARY,
   partnerIce: '000000000000042', // ICE fictif
+  deliveryRefs: null,
   lines: [
     { position: 1, reference: 'EX-01', name: 'Produit', unit: 'M2', quantity: '35', unitPrice: '85.00', vatRate: '20.00', totalExclVat: '2975.00' },
   ],
@@ -289,8 +290,8 @@ describe('Facturation', () => {
 
   describe('Orders → invoice', () => {
     const ORDERS = [
-      { id: 38, number: 'CMD-00038', quoteId: 44, quoteNumber: 'DEV-00044', partnerName: 'Gamma', createdAt: '2026-10-25', totalInclVat: '3612.00', totalExclVat: '3010.00', costOfGoods: null, margin: null, marginRate: null, invoiceId: 6, invoiceNumber: 'FAC-00006' },
-      { id: 39, number: 'CMD-00039', quoteId: 45, quoteNumber: 'DEV-00045', partnerName: 'Alpha', createdAt: '2026-10-25', totalInclVat: '10.00', totalExclVat: '8.33', costOfGoods: null, margin: null, marginRate: null, invoiceId: null, invoiceNumber: null },
+      { id: 38, number: 'CMD-00038', quoteId: 44, quoteNumber: 'DEV-00044', partnerName: 'Gamma', createdAt: '2026-10-25', totalInclVat: '3612.00', totalExclVat: '3010.00', costOfGoods: null, margin: null, marginRate: null, invoices: [{ id: 6, number: 'FAC-00006' }], delivery: 'AUCUNE' },
+      { id: 39, number: 'CMD-00039', quoteId: 45, quoteNumber: 'DEV-00045', partnerName: 'Alpha', createdAt: '2026-10-25', totalInclVat: '10.00', totalExclVat: '8.33', costOfGoods: null, margin: null, marginRate: null, invoices: [], delivery: 'AUCUNE' },
     ];
 
     async function setup(role: Role) {

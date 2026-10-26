@@ -125,3 +125,30 @@ form.line {
   color: #999;
   font-style: italic;
 }
+
+.status[data-delivery='PARTIELLE'] {
+  background: #fff2cc;
+}
+
+.status[data-delivery='COMPLETE'] {
+  background: #dff3e4;
+}
+
+.ok {
+  color: #1d5c2c;
+}
+
+.hint {
+  color: #666;
+  font-size: 0.85rem;
+}
+
+/* Ligne entièrement livrée : le reste « 0 » s'efface un peu. */
+td.done {
+  color: #1d5c2c;
+}
+
+/* Le badge de livraison et le lien « Livraisons » ne doivent pas se coller. */
+.status + a {
+  margin-left: 0.5rem;
+}

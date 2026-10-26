@@ -221,6 +221,8 @@ describe('Ventes', () => {
         costOfGoods: '504.39',
         margin: '558.11',
         marginRate: '52.5',
+        invoices: [],
+        delivery: 'PARTIELLE',
       },
       {
         id: 2,
@@ -234,6 +236,8 @@ describe('Ventes', () => {
         costOfGoods: null,
         margin: null,
         marginRate: null,
+        invoices: [{ id: 7, number: 'FAC-00007' }],
+        delivery: 'AUCUNE',
       },
     ]);
     await fixture.whenStable();
@@ -241,6 +245,8 @@ describe('Ventes', () => {
     expect(rows[0].textContent).toContain('558.11');
     expect(rows[0].textContent).toContain('(52.5 %)');
     expect(rows[1].textContent).toContain('coût inconnu');
+    expect(rows[0].textContent).toContain('Livrée en partie');
+    expect(rows[1].textContent).toContain('FAC-00007');
     const link = (fixture.nativeElement as HTMLElement).querySelector('tbody a')!;
     expect(link.textContent).toBe('DEV-00005');
     expect(link.getAttribute('href')).toBe('/quotes/5');

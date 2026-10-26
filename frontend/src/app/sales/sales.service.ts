@@ -43,9 +43,46 @@ export interface Order {
   costOfGoods: string | null;
   margin: string | null;
   marginRate: string | null;
-  // La facture de la commande, si elle existe (null = pas encore facturée).
-  invoiceId: number | null;
+  // Une commande livrée en plusieurs fois peut avoir plusieurs factures (vide = pas encore facturée).
+  invoices: { id: number; number: string }[];
+  delivery: DeliveryState;
+}
+
+export type DeliveryState = 'AUCUNE' | 'PARTIELLE' | 'COMPLETE';
+
+export const DELIVERY_LABEL: Record<DeliveryState, string> = {
+  AUCUNE: 'À livrer',
+  PARTIELLE: 'Livrée en partie',
+  COMPLETE: 'Livrée',
+};
+
+// Pour chaque ligne de la commande : commandé, déjà livré, reste à livrer (quantités en texte).
+export interface OrderLineStatus {
+  quoteLineId: number;
+  reference: string;
+  name: string;
+  unit: string;
+  ordered: string;
+  delivered: string;
+  remaining: string;
+}
+
+export interface DeliveryNote {
+  id: number;
+  number: string;
+  deliveredOn: string;
+  invoiceId: number | null; // null = livraison pas encore facturée
   invoiceNumber: string | null;
+  lines: { reference: string; name: string; unit: string; quantity: string }[];
+}
+
+export interface Deliveries {
+  orderId: number;
+  orderNumber: string;
+  partnerName: string;
+  lines: OrderLineStatus[];
+  notes: DeliveryNote[];
+  state: DeliveryState;
 }
 
 export interface NewQuote {
@@ -99,5 +136,18 @@ export class SalesService {
 
   orders() {
     return this.http.get<Order[]>('/api/orders');
+  }
+
+  deliveries(orderId: number) {
+    return this.http.get<Deliveries>(`/api/orders/${orderId}/deliveries`);
+  }
+
+  // Crée un bon de livraison avec les quantités livrées aujourd'hui, ligne par ligne.
+  deliver(orderId: number, lines: { quoteLineId: number; quantity: string }[]) {
+    return this.http.post<Deliveries>(`/api/orders/${orderId}/deliveries`, { lines });
+  }
+
+  deliveryPdf(noteId: number) {
+    return this.http.get(`/api/deliveries/${noteId}/pdf`, { responseType: 'blob' });
   }
 }

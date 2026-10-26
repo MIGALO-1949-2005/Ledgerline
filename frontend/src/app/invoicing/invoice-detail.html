@@ -7,7 +7,11 @@
     @if (inv.partnerIce) {
       (ICE {{ inv.partnerIce }})
     }
-    · commande {{ inv.summary.orderNumber }} · émise le
+    · commande {{ inv.summary.orderNumber }}
+    @if (inv.deliveryRefs) {
+      (livraisons {{ inv.deliveryRefs }})
+    }
+    · émise le
     {{ inv.summary.issuedOn | date: 'dd/MM/yyyy' }} · échéance
     <span [class.warn]="inv.summary.overdue">{{ inv.summary.dueOn | date: 'dd/MM/yyyy' }}</span>
   </p>

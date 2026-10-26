@@ -23,10 +23,10 @@ Cocher chaque étape une fois faite ET comprise.
   - [x] **10b. Avoirs et relances** : annuler une facture par un avoir, liste des clients à relancer, lettre de relance en PDF. Concepts : documents comptables, états.
   - [x] **10c. Journal d'audit** : qui a fait quoi et quand, visible par l'admin. Concepts : événements, traçabilité.
   - [x] **10d. Listes pro** : pagination, tri et filtres côté serveur, export CSV. Concepts : Pageable, requêtes dynamiques.
-- [ ] **11. Se rapprocher d'Odoo, version Maroc** (idées d'Odoo, pas son code ; dans cet ordre)
+- [x] **11. Se rapprocher d'Odoo, version Maroc** (idées d'Odoo, pas son code ; dans cet ordre)
   - [x] **11a. ICE et mentions légales** : ICE (15 chiffres), IF et RC sur les contacts ; identité légale de la société ; mentions obligatoires sur devis, factures, avoirs et lettres PDF. Concepts : validation métier, configuration, documents légaux.
   - [x] **11b. TVA marocaine** : taux 20/14/10/7/0 % seulement ; état de TVA par période (TVA facturée − TVA récupérable). Concepts : règles fiscales, agrégation par période.
   - [x] **11c. Comptabilité CGNC** : plan comptable marocain (classes 1 à 7), journaux, écriture automatique (débit = crédit) pour chaque facture, paiement, avoir et achat ; grand livre et balance. Concepts : partie double, invariants.
   - [x] **11d. Chèques et LCN** : effets à échéance suivis de bout en bout (en portefeuille, remis, encaissé, impayé). Concepts : cycle de vie, échéancier.
-  - [ ] **11e. Bons de livraison** : livrer une commande en un ou plusieurs BL, facturer ce qui est livré. Concepts : livraisons partielles, documents liés.
+  - [x] **11e. Bons de livraison** : livrer une commande en un ou plusieurs BL, facturer ce qui est livré. Concepts : livraisons partielles, documents liés.
   - Plus tard : facture électronique XML (DGI), dès que les règles officielles sont publiées.

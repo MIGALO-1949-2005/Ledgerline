@@ -54,6 +54,11 @@ export const routes: Routes = [
       { path: 'manufacturing', title: 'Fabrication', loadComponent: () => import('./manufacturing/manufacturing').then((m) => m.Manufacturing) },
       { path: 'stock', title: 'Stock', loadComponent: () => import('./stock/stock').then((m) => m.Stock) },
       { path: 'orders', title: 'Commandes', loadComponent: () => import('./sales/orders').then((m) => m.Orders) },
+      {
+        path: 'orders/:id/deliveries',
+        title: 'Livraisons',
+        loadComponent: () => import('./sales/deliveries').then((m) => m.DeliveriesPage),
+      },
     ],
   },
   { path: '**', redirectTo: '' },

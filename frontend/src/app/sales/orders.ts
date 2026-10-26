@@ -4,7 +4,7 @@ import { Component, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../auth/auth.service';
 import { InvoicingService } from '../invoicing/invoicing.service';
-import { Order, SalesService } from './sales.service';
+import { DELIVERY_LABEL, Order, SalesService } from './sales.service';
 
 @Component({
   selector: 'app-orders',
@@ -17,6 +17,7 @@ export class Orders {
   private readonly router = inject(Router);
 
   protected readonly canBill = inject(AuthService).hasRole('ADMIN', 'COMMERCIAL');
+  protected readonly deliveryLabel = DELIVERY_LABEL;
   protected readonly orders = signal<Order[]>([]);
   protected readonly error = signal('');
   protected readonly busy = signal<number | null>(null);
