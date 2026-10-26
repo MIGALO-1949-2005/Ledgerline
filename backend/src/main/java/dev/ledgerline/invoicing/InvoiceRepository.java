@@ -15,7 +15,7 @@ import jakarta.persistence.LockModeType;
 // JpaSpecificationExecutor : findAll(filtre, page) avec une requête construite à la demande (voir InvoiceFilter).
 public interface InvoiceRepository extends JpaRepository<Invoice, Long>, JpaSpecificationExecutor<Invoice> {
 
-	Optional<Invoice> findBySalesOrder(SalesOrder order);
+	List<Invoice> findBySalesOrderOrderById(SalesOrder order);
 
 	// Les factures dont au moins un paiement a été vraiment encaissé dans la période (état de TVA, régime de l'encaissement).
 	@Query("select distinct i from Invoice i join i.payments p where (p.effectStatus is null and p.paidOn between :from and :to)"

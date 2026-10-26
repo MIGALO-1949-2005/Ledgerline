@@ -1,5 +1,7 @@
 package dev.ledgerline.sales;
 
+import java.math.BigDecimal;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -35,8 +37,11 @@ public class SalesService {
 
 	private final StockService stock;
 
+	private final DeliveryNoteRepository deliveries;
+
 	public SalesService(QuoteRepository quotes, SalesOrderRepository orders, PartnerRepository partners,
-			ProductRepository products, StockService stock) {
+			ProductRepository products, StockService stock, DeliveryNoteRepository deliveries) {
+		this.deliveries = deliveries;
 		this.quotes = quotes;
 		this.orders = orders;
 		this.partners = partners;
@@ -114,10 +119,15 @@ public class SalesService {
 
 	@Transactional(readOnly = true)
 	public List<OrderResponse> listOrders() {
-		Map<Long, Long> invoiceOf = orders.invoiceIds().stream()
-			.collect(Collectors.toMap(OrderInvoice::getOrderId, OrderInvoice::getInvoiceId));
+		Map<Long, List<Long>> invoicesOf = orders.invoiceIds().stream()
+			.collect(Collectors.groupingBy(OrderInvoice::getOrderId,
+					Collectors.mapping(OrderInvoice::getInvoiceId, Collectors.toList())));
+		Map<Long, BigDecimal> delivered = new HashMap<>();
+		for (Object[] row : deliveries.deliveredByQuoteLine()) {
+			delivered.put((Long) row[0], (BigDecimal) row[1]);
+		}
 		return orders.findAllByOrderByIdDesc().stream()
-			.map(o -> OrderResponse.from(o, stock.costOfOrder(o.getId()), invoiceOf.get(o.getId())))
+			.map(o -> OrderResponse.from(o, stock.costOfOrder(o.getId()), invoicesOf.getOrDefault(o.getId(), List.of()), delivered))
 			.toList();
 	}
 

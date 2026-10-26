@@ -34,7 +34,8 @@ final class InvoicePdf {
 			doc.add(new Paragraph("FACTURE " + s.number(), TITLE));
 			doc.add(new Paragraph("Date : " + date(s.issuedOn()) + " · échéance : " + date(s.dueOn()), NORMAL));
 			doc.add(PdfLayout.client(s.partnerName(), invoice.partnerIce()));
-			doc.add(new Paragraph("Commande : " + s.orderNumber(), NORMAL));
+			doc.add(new Paragraph("Commande : " + s.orderNumber()
+					+ (invoice.deliveryRefs() == null ? "" : " · livraisons : " + invoice.deliveryRefs()), NORMAL));
 			doc.add(new Paragraph(" "));
 
 			PdfPTable lines = PdfLayout.table(new float[] { 2, 5, 1.5f, 1.2f, 2, 1.2f, 2 },

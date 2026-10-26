@@ -9,7 +9,7 @@
   - `src/main/java/dev/ledgerline/HelloController.java` — API `GET /api/hello`
   - `src/main/java/dev/ledgerline/product/` — module Produit : entité, repository, API `/api/products`
   - `src/main/java/dev/ledgerline/partner/` — module Contacts : entité (avec ICE 15 chiffres, IF, RC), DTO (`PartnerRequest`/`PartnerResponse`), service, API `/api/partners?q=` et `PUT /api/partners/{id}`
-  - `src/main/java/dev/ledgerline/sales/` — ventes : devis (`Quote`, machine à états BROUILLON → ENVOYE → ACCEPTE → COMMANDE), lignes, commandes, `Totals` (calculs `BigDecimal`, TVA par taux, partagé avec la facture via `PricedLine`), `QuotePdf`, API `/api/quotes` (PUT pour modifier un brouillon) et `/api/orders`
+  - `src/main/java/dev/ledgerline/sales/` — ventes : devis (`Quote`, machine à états BROUILLON → ENVOYE → ACCEPTE → COMMANDE), lignes, commandes, `Totals` (calculs `BigDecimal`, TVA par taux, partagé avec la facture via `PricedLine`), `QuotePdf`, API `/api/quotes` (PUT pour modifier un brouillon) et `/api/orders` (état de livraison, factures) ; bons de livraison : `DeliveryNote`/`DeliveryLine`, `DeliveryService` (livraisons partielles, jamais plus que commandé), `DeliveryPdf`, API `/api/orders/{id}/deliveries` (livrer : ADMIN, MAGASINIER) et `/api/deliveries/{id}/pdf`
   - `src/main/java/dev/ledgerline/dashboard/` — tableau de bord : statistiques en SQL (`JdbcTemplate`) — CA du mois, encaissé, reste dû, retards, CA sur 12 mois, top 5 produits, marge brute du mois, valeur du stock ; API `/api/dashboard?month=` (ADMIN, COMMERCIAL)
   - `src/main/java/dev/ledgerline/invoicing/` — facturation : `Invoice` (copie figée de la commande, échéance 30 j, statut NON_PAYEE/PARTIELLE/PAYEE/ANNULEE, retard), lignes, `Payment` (direct, ou effet chèque/LCN : EN_PORTEFEUILLE → REMIS → ENCAISSE ou IMPAYE), `EffectService` (portefeuille d'effets, API `/api/effects`), avoir `CreditNote`, relances `Reminder` (3 niveaux), `LettersPdf` (avoir, lettres) ; API `/api/invoices` (paginée, tri, filtres `InvoiceFilter` ; + `/export` CSV, `/pdf`, `/credit-note`, `/reminders`), `/api/reminders`, `POST /api/orders/{id}/invoice`
   - `src/main/java/dev/ledgerline/manufacturing/` — fabrication : nomenclature `BomLine` (contrôle des boucles), ordre de fabrication (besoins figés, PLANIFIE → TERMINE : composants sortent, produit fini entre) ; API `/api/products/{id}/bom`, `/api/manufacturing`
@@ -27,7 +27,7 @@
   - `src/main/java/dev/ledgerline/ApiErrors.java` — erreurs de l'API en clair : validation `{ "champ": "message" }`, règles métier et conflits `{ "message": ... }`
   - `src/main/resources/application.properties` — réglages (sans secret) ; `application-prod.properties` — réglages de production (profil `prod`, utilisé par Docker)
   - `src/main/resources/application-local.properties` — secrets locaux : base, clé JWT, premier admin, comptes de démo (ignoré par Git ; modèle : `.example`)
-  - `src/main/resources/db/migration/` — migrations Flyway (`V1` produits → `V17` chèques et LCN ; on ajoute, on ne modifie jamais)
+  - `src/main/resources/db/migration/` — migrations Flyway (`V1` produits → `V18` bons de livraison ; on ajoute, on ne modifie jamais)
   - `src/test/java/dev/ledgerline/` — tests JUnit
 - `frontend/` — écran Angular (lancer avec `npm start`, tests avec `npx ng test`)
   - `src/app/app.ts` / `app.html` — cadre de l'appli : titre, message de `/api/hello`, menu, `<router-outlet>`

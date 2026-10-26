@@ -22,6 +22,8 @@ import dev.ledgerline.invoicing.InvoiceDtos.InvoiceResponse;
 import dev.ledgerline.invoicing.InvoiceDtos.InvoiceSummary;
 import dev.ledgerline.invoicing.InvoiceDtos.OverdueInvoice;
 import dev.ledgerline.invoicing.InvoiceDtos.PaymentRequest;
+import dev.ledgerline.sales.DeliveryNote;
+import dev.ledgerline.sales.DeliveryNoteRepository;
 import dev.ledgerline.sales.SalesOrder;
 import dev.ledgerline.sales.SalesOrderRepository;
 
@@ -40,8 +42,11 @@ public class InvoiceService {
 
 	private final Bookkeeper bookkeeper;
 
+	private final DeliveryNoteRepository deliveries;
+
 	public InvoiceService(InvoiceRepository invoices, SalesOrderRepository orders, Clock clock, Company company,
-			Bookkeeper bookkeeper) {
+			Bookkeeper bookkeeper, DeliveryNoteRepository deliveries) {
+		this.deliveries = deliveries;
 		this.company = company;
 		this.bookkeeper = bookkeeper;
 		this.invoices = invoices;
@@ -82,14 +87,28 @@ public class InvoiceService {
 		return InvoiceResponse.from(find(id), LocalDate.now(clock));
 	}
 
-	// Une commande = une facture. La contrainte UNIQUE de la base protège aussi contre le double clic.
+	// Facturer une commande :
+	// - si elle a des bons de livraison, on facture ceux qui ne le sont pas encore (seulement ce qui est livré) ;
+	// - sinon, une seule facture pour toute la commande, comme avant les BL.
+	// Verrou sur la commande : deux clics « Facturer » ne facturent pas deux fois les mêmes livraisons.
 	public InvoiceResponse invoiceOrder(Long orderId) {
-		SalesOrder order = orders.findById(orderId)
+		SalesOrder order = orders.findByIdForUpdate(orderId)
 			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Commande introuvable."));
-		invoices.findBySalesOrder(order).ifPresent(existing -> {
-			throw new BusinessRuleException("La commande %s est déjà facturée (%s).".formatted(order.number(), existing.number()));
-		});
-		Invoice invoice = invoices.save(new Invoice(order, LocalDate.now(clock)));
+		LocalDate today = LocalDate.now(clock);
+		List<DeliveryNote> pending = deliveries.findBySalesOrderAndInvoiceIdIsNullOrderById(order);
+		Invoice invoice;
+		if (!pending.isEmpty()) {
+			Invoice ofDeliveries = invoices.save(new Invoice(order, today, pending));
+			pending.forEach(n -> n.markInvoiced(ofDeliveries.getId()));
+			invoice = ofDeliveries;
+		} else if (!deliveries.findBySalesOrderOrderById(order).isEmpty()) {
+			throw new BusinessRuleException("Rien à facturer : toutes les livraisons de %s sont déjà facturées.".formatted(order.number()));
+		} else {
+			invoices.findBySalesOrderOrderById(order).stream().findFirst().ifPresent(existing -> {
+				throw new BusinessRuleException("La commande %s est déjà facturée (%s).".formatted(order.number(), existing.number()));
+			});
+			invoice = invoices.save(new Invoice(order, today));
+		}
 		bookkeeper.invoiceIssued(invoice);
 		return InvoiceResponse.from(invoice, LocalDate.now(clock));
 	}

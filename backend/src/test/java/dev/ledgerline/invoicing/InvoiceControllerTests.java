@@ -267,8 +267,9 @@ class InvoiceControllerTests {
 	void ordersShowTheirInvoice() throws Exception {
 		Long id = invoiceId();
 		mockMvc.perform(get("/api/orders").with(ADMIN))
-			.andExpect(jsonPath("$[?(@.id == " + orderId + ")].invoiceId").value(id.intValue()))
-			.andExpect(jsonPath("$[?(@.id == " + orderId + ")].invoiceNumber").value("FAC-%05d".formatted(id)));
+			.andExpect(jsonPath("$[?(@.id == " + orderId + ")].invoices[0].id").value(id.intValue()))
+			.andExpect(jsonPath("$[?(@.id == " + orderId + ")].invoices[0].number").value("FAC-%05d".formatted(id)))
+			.andExpect(jsonPath("$[?(@.id == " + orderId + ")].delivery").value("AUCUNE"));
 	}
 
 	@Test

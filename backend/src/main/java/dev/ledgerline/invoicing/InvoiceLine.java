@@ -39,13 +39,13 @@ public class InvoiceLine implements PricedLine {
 	protected InvoiceLine() {
 	}
 
-	InvoiceLine(Invoice invoice, QuoteLine source) {
+	InvoiceLine(Invoice invoice, QuoteLine source, BigDecimal quantity) {
 		this.invoice = invoice;
 		this.position = source.getPosition();
 		this.reference = source.getProduct().getReference();
 		this.name = source.getProduct().getName();
 		this.unit = source.getProduct().getUnit().name();
-		this.quantity = source.getQuantity();
+		this.quantity = quantity;
 		this.unitPrice = source.getUnitPrice();
 		this.vatRate = source.getVatRate();
 	}
