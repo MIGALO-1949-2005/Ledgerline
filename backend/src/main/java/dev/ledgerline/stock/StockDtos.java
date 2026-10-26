@@ -36,24 +36,27 @@ public final class StockDtos {
 			BigDecimal minStock) {
 	}
 
+	// avgCost : coût moyen pondéré d'une unité ; value : ce que vaut le stock disponible à ce coût.
 	public record StockLevel(Long productId, String reference, String name, String unit, String available,
-			String minStock, Alert alert) {
+			String minStock, Alert alert, String avgCost, String value) {
 
 		// RUPTURE : plus rien. BAS : il reste un peu, mais pas plus que le seuil → à recommander.
 		static StockLevel of(Product p, BigDecimal available) {
 			Alert alert = available.signum() <= 0 ? Alert.RUPTURE
 					: available.compareTo(p.getMinStock()) <= 0 ? Alert.BAS : null;
+			BigDecimal value = available.signum() > 0 ? Valuation.value(available, p.getAvgCost()) : BigDecimal.ZERO.setScale(2);
 			return new StockLevel(p.getId(), p.getReference(), p.getName(), p.getUnit().name(), qty(available),
-					qty(p.getMinStock()), alert);
+					qty(p.getMinStock()), alert, p.getAvgCost().setScale(4).toPlainString(), value.toPlainString());
 		}
 	}
 
+	// unitCost : coût unitaire figé au moment du mouvement (null = mouvement ancien, coût inconnu).
 	public record MoveResponse(Long id, Long productId, StockMove.Type type, String quantity, String reason,
-			OffsetDateTime createdAt) {
+			OffsetDateTime createdAt, String unitCost) {
 
 		static MoveResponse from(StockMove m) {
 			return new MoveResponse(m.getId(), m.getProduct().getId(), m.getType(), qty(m.getQuantity()), m.getReason(),
-					m.getCreatedAt());
+					m.getCreatedAt(), m.getUnitCost() == null ? null : m.getUnitCost().setScale(4).toPlainString());
 		}
 	}
 

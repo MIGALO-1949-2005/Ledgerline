@@ -6,6 +6,7 @@ import { Role } from '../auth/auth.service';
 import { Orders } from '../sales/orders';
 import { signInAs } from '../testing';
 import { InvoiceDetail } from './invoice-detail';
+import { Reminders } from './reminders';
 import { Invoices } from './invoices';
 import { Invoice, InvoiceSummary } from './invoicing.service';
 
@@ -33,6 +34,15 @@ const INVOICE: Invoice = {
   totalExclVat: '3010.00',
   totalVat: '602.00',
   payments: [{ id: 1, amount: '1000.00', paidOn: '2026-10-25', method: 'VIREMENT', reference: 'VIR-01' }],
+  creditNote: null,
+  reminders: [],
+};
+
+// Facture non payée et en retard : on peut l'annuler par un avoir, ou la relancer.
+const UNPAID_LATE: Invoice = {
+  ...INVOICE,
+  summary: { ...SUMMARY, status: 'NON_PAYEE', paid: '0.00', remaining: '3612.00', overdue: true },
+  payments: [],
 };
 
 describe('Facturation', () => {
@@ -50,24 +60,90 @@ describe('Facturation', () => {
   afterEach(() => sessionStorage.clear());
 
   describe('Invoices', () => {
-    it('lists invoices, counts the late ones and filters what is left to collect', async () => {
+    // Une page telle que le serveur la renvoie.
+    const page = (content: InvoiceSummary[], index = 0, totalPages = 3) => ({
+      content,
+      page: index,
+      size: 20,
+      totalElements: totalPages * 20,
+      totalPages,
+    });
+    const list = () => http.expectOne((r) => r.url === '/api/invoices');
+    const debounce = () => new Promise((resolve) => setTimeout(resolve, 350));
+
+    async function setup() {
       configure('ADMIN', Invoices);
       const fixture = TestBed.createComponent(Invoices);
       const el = fixture.nativeElement as HTMLElement;
-      http.expectOne('/api/invoices').flush([
-        { ...SUMMARY, overdue: true },
-        { ...SUMMARY, id: 7, number: 'FAC-00007', status: 'PAYEE', remaining: '0.00' },
-      ]);
       await fixture.whenStable();
+      const first = list();
+      expect(first.request.params.toString()).toBe('sort=number&dir=desc&page=0&size=20');
+      first.flush(page([SUMMARY, { ...SUMMARY, id: 7, number: 'FAC-00007', status: 'PAYEE', remaining: '0.00' }]));
+      http.expectOne('/api/reminders').flush([{ invoiceId: 6 }]);
+      await fixture.whenStable();
+      return { fixture, el };
+    }
+
+    it('shows the page sent by the server and the late count', async () => {
+      const { el } = await setup();
       expect(el.textContent).toContain('1 facture(s) en retard');
       expect(el.querySelectorAll('tbody tr').length).toBe(2);
+      expect(el.querySelector('.pager')?.textContent).toContain('Page 1 sur 3 (60 résultat(s))');
+    });
 
-      const box = el.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
-      box.checked = true;
-      box.dispatchEvent(new Event('change'));
+    it('sends the filters to the server and goes back to page 1', async () => {
+      const { fixture, el } = await setup();
+      el.querySelector<HTMLButtonElement>('.pager button:last-child')!.click();
       await fixture.whenStable();
-      expect(el.querySelectorAll('tbody tr').length).toBe(1);
-      expect(el.querySelector('tbody')?.textContent).toContain('En retard');
+      list().flush(page([SUMMARY], 1));
+      await fixture.whenStable();
+
+      const status = el.querySelector<HTMLSelectElement>('select[formControlName="status"]')!;
+      status.value = 'TO_COLLECT';
+      status.dispatchEvent(new Event('change'));
+      const q = el.querySelector<HTMLInputElement>('input[formControlName="q"]')!;
+      q.value = ' gamma ';
+      q.dispatchEvent(new Event('input'));
+      await debounce();
+      await fixture.whenStable();
+      const req = list(); // une seule requête après la frappe, pas une par lettre
+      expect(req.request.params.getAll('status')).toEqual(['NON_PAYEE', 'PARTIELLE']);
+      expect(req.request.params.get('q')).toBe('gamma');
+      expect(req.request.params.get('page')).toBe('0');
+      req.flush(page([], 0, 0));
+      await fixture.whenStable();
+      expect(el.querySelector('tbody')?.textContent).toContain('Aucune facture ne correspond');
+    });
+
+    it('sorts by a column, then reverses it on a second click', async () => {
+      const { fixture, el } = await setup();
+      const header = () => el.querySelectorAll('th')[5];
+      header().querySelector('button')!.click();
+      await fixture.whenStable();
+      let req = list();
+      expect([req.request.params.get('sort'), req.request.params.get('dir')]).toEqual(['totalInclVat', 'asc']);
+      req.flush(page([SUMMARY]));
+      await fixture.whenStable();
+      expect(header().getAttribute('aria-sort')).toBe('ascending');
+
+      header().querySelector('button')!.click();
+      await fixture.whenStable();
+      req = list();
+      expect(req.request.params.get('dir')).toBe('desc');
+      req.flush(page([SUMMARY]));
+    });
+
+    it('exports the filtered list as a CSV file', async () => {
+      const { el } = await setup();
+      URL.createObjectURL = vi.fn(() => 'blob:csv');
+      URL.revokeObjectURL = vi.fn();
+      const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+      [...el.querySelectorAll('button')].find((b) => b.textContent?.includes('CSV'))!.click();
+      const req = http.expectOne((r) => r.url === '/api/invoices/export');
+      expect(req.request.params.has('page')).toBe(false); // toutes les lignes, pas seulement la page affichée
+      req.flush(new Blob(['Numéro;Client']));
+      expect(click).toHaveBeenCalled();
+      click.mockRestore();
     });
   });
 
@@ -122,6 +198,51 @@ describe('Facturation', () => {
       click.mockRestore();
     });
 
+    it('cancels an unpaid invoice by a credit note, only after confirming', async () => {
+      const { fixture, el } = await setup('COMMERCIAL', UNPAID_LATE);
+      const button = (text: string) => [...el.querySelectorAll('button')].find((b) => b.textContent?.includes(text));
+      button('Annuler par un avoir')!.click();
+      await fixture.whenStable();
+      http.expectNone({ method: 'POST' }); // un premier clic ne fait rien d'irréversible
+
+      const reason = el.querySelector<HTMLInputElement>('input[placeholder^="Erreur"]')!;
+      reason.value = 'Commande annulée';
+      reason.dispatchEvent(new Event('input'));
+      button("Confirmer l'avoir")!.click();
+      const post = http.expectOne({ method: 'POST', url: '/api/invoices/6/credit-note' });
+      expect(post.request.body).toEqual({ reason: 'Commande annulée' });
+      post.flush({
+        ...UNPAID_LATE,
+        summary: { ...UNPAID_LATE.summary, status: 'ANNULEE', remaining: '0.00', overdue: false },
+        creditNote: { number: 'AV-00004', issuedOn: '2026-10-25', reason: 'Commande annulée', totalInclVat: '3612.00' },
+      });
+      await fixture.whenStable();
+      expect(el.querySelector('.credit')?.textContent).toContain('AV-00004');
+      expect(el.querySelector('[role="status"]')?.textContent).toContain("annulée par l'avoir AV-00004");
+      expect(button('Enregistrer le paiement')).toBeUndefined();
+    });
+
+    it('does not offer a credit note once something is paid', async () => {
+      const { el } = await setup('COMMERCIAL'); // INVOICE : acompte de 1000.00
+      expect(el.textContent).not.toContain('Annuler par un avoir');
+    });
+
+    it('sends the next reminder of a late invoice and downloads its letter', async () => {
+      const { fixture, el } = await setup('COMMERCIAL', UNPAID_LATE);
+      URL.createObjectURL = vi.fn(() => 'blob:relance');
+      URL.revokeObjectURL = vi.fn();
+      const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+      [...el.querySelectorAll('button')].find((b) => b.textContent?.includes('relance suivante'))!.click();
+      http
+        .expectOne({ method: 'POST', url: '/api/invoices/6/reminders' })
+        .flush({ ...UNPAID_LATE, reminders: [{ level: 1, title: 'Rappel', sentOn: '2026-10-25' }] });
+      http.expectOne('/api/invoices/6/reminders/1/pdf').flush(new Blob(['%PDF-']));
+      await fixture.whenStable();
+      expect(el.querySelector('.reminders')?.textContent).toContain('Rappel envoyé(e)');
+      expect(click).toHaveBeenCalled();
+      click.mockRestore();
+    });
+
     it('lets a magasinier read the invoice but not record payments', async () => {
       const { el } = await setup('MAGASINIER');
       expect(el.textContent).toContain('FAC-00006');
@@ -131,15 +252,14 @@ describe('Facturation', () => {
 
   describe('Orders → invoice', () => {
     const ORDERS = [
-      { id: 38, number: 'CMD-00038', quoteId: 44, quoteNumber: 'DEV-00044', partnerName: 'Gamma', createdAt: '2026-10-25', totalInclVat: '3612.00' },
-      { id: 39, number: 'CMD-00039', quoteId: 45, quoteNumber: 'DEV-00045', partnerName: 'Alpha', createdAt: '2026-10-25', totalInclVat: '10.00' },
+      { id: 38, number: 'CMD-00038', quoteId: 44, quoteNumber: 'DEV-00044', partnerName: 'Gamma', createdAt: '2026-10-25', totalInclVat: '3612.00', totalExclVat: '3010.00', costOfGoods: null, margin: null, marginRate: null, invoiceId: 6, invoiceNumber: 'FAC-00006' },
+      { id: 39, number: 'CMD-00039', quoteId: 45, quoteNumber: 'DEV-00045', partnerName: 'Alpha', createdAt: '2026-10-25', totalInclVat: '10.00', totalExclVat: '8.33', costOfGoods: null, margin: null, marginRate: null, invoiceId: null, invoiceNumber: null },
     ];
 
     async function setup(role: Role) {
       configure(role, Orders);
       const fixture = TestBed.createComponent(Orders);
-      http.expectOne('/api/orders').flush(ORDERS);
-      http.expectOne('/api/invoices').flush([SUMMARY]);
+      http.expectOne('/api/orders').flush(ORDERS); // la facture vient avec la commande : plus besoin de toute la liste
       await fixture.whenStable();
       return { fixture, el: fixture.nativeElement as HTMLElement };
     }
@@ -159,6 +279,33 @@ describe('Facturation', () => {
       const { el } = await setup('MAGASINIER');
       expect(el.querySelector('tbody button')).toBeNull();
       expect(el.querySelectorAll('tbody tr')[1].textContent).toContain('À facturer');
+    });
+  });
+
+  describe('Reminders', () => {
+    const ROWS = [
+      { invoiceId: 6, number: 'FAC-00006', partnerName: 'Gamma', dueOn: '2026-09-01', daysLate: 54, remaining: '2612.00', lastReminder: null, nextReminder: 'Rappel' },
+      { invoiceId: 9, number: 'FAC-00009', partnerName: 'Alpha', dueOn: '2026-09-20', daysLate: 35, remaining: '10.00', lastReminder: { level: 3, title: 'Mise en demeure', sentOn: '2026-10-20' }, nextReminder: null },
+    ];
+
+    it('lists late invoices with their next reminder', async () => {
+      configure('COMMERCIAL', Reminders);
+      const fixture = TestBed.createComponent(Reminders);
+      http.expectOne('/api/reminders').flush(ROWS);
+      await fixture.whenStable();
+      const rows = (fixture.nativeElement as HTMLElement).querySelectorAll('tbody tr');
+      expect(rows[0].textContent).toContain('54 j');
+      expect(rows[0].querySelector('button')?.textContent).toContain('Envoyer : Rappel');
+      expect(rows[1].textContent).toContain('Mise en demeure déjà envoyée');
+      expect(rows[1].querySelector('button')).toBeNull();
+    });
+
+    it('lets a magasinier see the list but not send reminders', async () => {
+      configure('MAGASINIER', Reminders);
+      const fixture = TestBed.createComponent(Reminders);
+      http.expectOne('/api/reminders').flush(ROWS);
+      await fixture.whenStable();
+      expect((fixture.nativeElement as HTMLElement).querySelector('tbody button')).toBeNull();
     });
   });
 });

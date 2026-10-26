@@ -217,9 +217,30 @@ describe('Ventes', () => {
         partnerName: 'Client Exemple Alpha',
         createdAt: '2026-10-25T10:00:00+01:00',
         totalInclVat: '1275.00',
+        totalExclVat: '1062.50',
+        costOfGoods: '504.39',
+        margin: '558.11',
+        marginRate: '52.5',
+      },
+      {
+        id: 2,
+        number: 'CMD-00002',
+        quoteId: 4,
+        quoteNumber: 'DEV-00004',
+        partnerName: 'Client Exemple Alpha',
+        createdAt: '2026-10-01T10:00:00+01:00',
+        totalInclVat: '120.00',
+        totalExclVat: '100.00',
+        costOfGoods: null,
+        margin: null,
+        marginRate: null,
       },
     ]);
     await fixture.whenStable();
+    const rows = (fixture.nativeElement as HTMLElement).querySelectorAll('tbody tr');
+    expect(rows[0].textContent).toContain('558.11');
+    expect(rows[0].textContent).toContain('(52.5 %)');
+    expect(rows[1].textContent).toContain('coût inconnu');
     const link = (fixture.nativeElement as HTMLElement).querySelector('tbody a')!;
     expect(link.textContent).toBe('DEV-00005');
     expect(link.getAttribute('href')).toBe('/quotes/5');

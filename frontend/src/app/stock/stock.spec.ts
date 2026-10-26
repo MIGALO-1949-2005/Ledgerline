@@ -7,9 +7,9 @@ import { Stock } from './stock';
 import { StockLevel } from './stock.service';
 
 const LEVELS: StockLevel[] = [
-  { productId: 1, reference: 'EX-TOLE-01', name: 'Tôle', unit: 'M2', available: '15', minStock: '20', alert: 'BAS' },
-  { productId: 2, reference: 'EX-VIS-01', name: 'Vis', unit: 'PIECE', available: '400', minStock: '0', alert: null },
-  { productId: 3, reference: 'EX-NEUF', name: 'Neuf', unit: 'PIECE', available: '0', minStock: '0', alert: 'RUPTURE' },
+  { productId: 1, reference: 'EX-TOLE-01', name: 'Tôle', unit: 'M2', available: '15', minStock: '20', alert: 'BAS', avgCost: '50.4390', value: '756.59' },
+  { productId: 2, reference: 'EX-VIS-01', name: 'Vis', unit: 'PIECE', available: '400', minStock: '0', alert: null, avgCost: '0.1800', value: '72.00' },
+  { productId: 3, reference: 'EX-NEUF', name: 'Neuf', unit: 'PIECE', available: '0', minStock: '0', alert: 'RUPTURE', avgCost: '0.0000', value: '0.00' },
 ];
 
 describe('Stock', () => {
@@ -43,6 +43,8 @@ describe('Stock', () => {
     const { fixture, el, rows } = await setup('MAGASINIER');
     expect(el.textContent).toContain('2 produit(s) à surveiller');
     expect(rows()[0]).toContain('À recommander');
+    expect(rows()[0]).toContain('50.4390');
+    expect(rows()[0]).toContain('756.59');
     expect(rows()[2]).toContain('Rupture');
 
     const filter = el.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
@@ -57,13 +59,15 @@ describe('Stock', () => {
     const { fixture, el, button } = await setup('MAGASINIER');
     [...el.querySelectorAll('tbody button')][0].dispatchEvent(new Event('click'));
     http.expectOne('/api/stock/1/moves').flush([
-      { id: 2, productId: 1, type: 'OUT', quantity: '35', reason: 'Commande CMD-00038', createdAt: '2026-10-25T14:00:00+01:00' },
-      { id: 1, productId: 1, type: 'IN', quantity: '50', reason: 'Réception', createdAt: '2026-10-25T13:00:00+01:00' },
+      { id: 2, productId: 1, type: 'OUT', quantity: '35', reason: 'Commande CMD-00038', createdAt: '2026-10-25T14:00:00+01:00', unitCost: null },
+      { id: 1, productId: 1, type: 'IN', quantity: '50', reason: 'Réception', createdAt: '2026-10-25T13:00:00+01:00', unitCost: '52.0000' },
     ]);
     await fixture.whenStable();
     const panel = el.querySelector('section.panel')!;
     expect(panel.textContent).toContain('−35');
     expect(panel.textContent).toContain('Commande CMD-00038');
+    expect(panel.textContent).toContain('52.0000'); // coût figé de l'entrée
+    expect(panel.textContent).toContain('—'); // sortie ancienne : coût inconnu
     expect(button('Enregistrer le seuil')).toBeTruthy();
   });
 

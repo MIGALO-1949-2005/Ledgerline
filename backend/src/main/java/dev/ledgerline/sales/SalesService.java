@@ -1,6 +1,8 @@
 package dev.ledgerline.sales;
 
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -12,6 +14,7 @@ import dev.ledgerline.partner.PartnerRepository;
 import dev.ledgerline.product.Product;
 import dev.ledgerline.product.ProductRepository;
 import dev.ledgerline.sales.SalesDtos.LineRequest;
+import dev.ledgerline.sales.SalesOrderRepository.OrderInvoice;
 import dev.ledgerline.sales.SalesDtos.OrderResponse;
 import dev.ledgerline.sales.SalesDtos.QuoteRequest;
 import dev.ledgerline.sales.SalesDtos.QuoteResponse;
@@ -111,7 +114,11 @@ public class SalesService {
 
 	@Transactional(readOnly = true)
 	public List<OrderResponse> listOrders() {
-		return orders.findAllByOrderByIdDesc().stream().map(OrderResponse::from).toList();
+		Map<Long, Long> invoiceOf = orders.invoiceIds().stream()
+			.collect(Collectors.toMap(OrderInvoice::getOrderId, OrderInvoice::getInvoiceId));
+		return orders.findAllByOrderByIdDesc().stream()
+			.map(o -> OrderResponse.from(o, stock.costOfOrder(o.getId()), invoiceOf.get(o.getId())))
+			.toList();
 	}
 
 	private Quote find(Long id) {

@@ -14,6 +14,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import dev.ledgerline.stock.StockDtos.StockLevel;
 import dev.ledgerline.stock.StockService;
 
 // Les statistiques sont calculées par PostgreSQL (SUM, COUNT, GROUP BY) : la base lit des milliers de lignes
@@ -32,9 +33,11 @@ public class DashboardService {
 	public record TopProduct(String reference, String name, String quantity, String exclVat) {
 	}
 
+	// grossMargin : marge brute des commandes du mois dont on connaît le coût (marginOrders = combien).
+	// stockValue : ce que vaut tout le stock disponible, au coût moyen.
 	public record Dashboard(String month, String revenueExclVat, String collected, String outstanding,
 			int overdueInvoices, int orders, int quotesWaiting, int stockAlerts, List<MonthRevenue> revenueByMonth,
-			List<TopProduct> topProducts) {
+			List<TopProduct> topProducts, String grossMargin, int marginOrders, String stockValue) {
 	}
 
 	private final JdbcTemplate jdbc;
@@ -60,14 +63,17 @@ public class DashboardService {
 		BigDecimal collected = jdbc.queryForObject(
 				"select coalesce(sum(amount), 0) from payment where paid_on >= ? and paid_on < ?", BigDecimal.class, start, end);
 
-		// Tout ce qui reste à encaisser, quel que soit le mois : total facturé TTC - total payé.
+		// Tout ce qui reste à encaisser, quel que soit le mois : facturé TTC - payé - annulé par des avoirs.
 		BigDecimal outstanding = jdbc.queryForObject("""
 				select (select coalesce(sum(total_incl_vat), 0) from invoice)
-				     - (select coalesce(sum(amount), 0) from payment)""", BigDecimal.class);
+				     - (select coalesce(sum(amount), 0) from payment)
+				     - (select coalesce(sum(total_incl_vat), 0) from credit_note)""", BigDecimal.class);
 
+		// En retard = échéance passée, pas tout payé, et pas annulée par un avoir.
 		Integer overdue = jdbc.queryForObject("""
 				select count(*) from invoice i
 				where i.due_on < ?
+				  and not exists (select 1 from credit_note c where c.invoice_id = i.id)
 				  and i.total_incl_vat > (select coalesce(sum(p.amount), 0) from payment p where p.invoice_id = i.id)""",
 				Integer.class, Date.valueOf(today));
 
@@ -76,10 +82,32 @@ public class DashboardService {
 
 		Integer waiting = jdbc.queryForObject("select count(*) from quote where status = 'ENVOYE'", Integer.class);
 
-		int alerts = (int) stock.levels().stream().filter(l -> l.alert() != null).count();
+		List<StockLevel> levels = stock.levels();
+		int alerts = (int) levels.stream().filter(l -> l.alert() != null).count();
+		BigDecimal stockValue = levels.stream().map(l -> new BigDecimal(l.value())).reduce(BigDecimal.ZERO, BigDecimal::add);
+
+		// Marge du mois : ventes HT - coût des sorties, seulement pour les commandes dont TOUTES les sorties ont un
+		// coût (les commandes d'avant le calcul des coûts sont laissées de côté plutôt que comptées à coût zéro).
+		Object[] margin = jdbc.queryForObject("""
+				with month_orders as (
+				    select id, quote_id from sales_order where created_at >= ? and created_at < ?),
+				costs as (
+				    select sales_order_id as id, count(*) as outs, count(unit_cost) as costed,
+				           sum(round(quantity * unit_cost, 2)) as cost
+				    from stock_move where sales_order_id in (select id from month_orders)
+				    group by sales_order_id),
+				sales as (
+				    select o.id, sum(round(l.quantity * l.unit_price, 2)) as ht
+				    from month_orders o join quote_line l on l.quote_id = o.quote_id
+				    group by o.id)
+				select count(*), coalesce(sum(s.ht), 0), coalesce(sum(c.cost), 0)
+				from sales s join costs c on c.id = s.id
+				where c.outs = c.costed""",
+				(rs, n) -> new Object[] { rs.getInt(1), rs.getBigDecimal(2), rs.getBigDecimal(3) }, start, end);
+		BigDecimal grossMargin = ((BigDecimal) margin[1]).subtract((BigDecimal) margin[2]);
 
 		return new Dashboard(month.toString(), revenue, money(collected), money(outstanding), overdue, orders, waiting,
-				alerts, byMonth, topProducts(start, end));
+				alerts, byMonth, topProducts(start, end), money(grossMargin), (int) margin[0], money(stockValue));
 	}
 
 	// Les 12 derniers mois jusqu'au mois choisi, AVEC les mois sans facture (0.00) : sinon le graphique aurait des trous.
@@ -87,8 +115,11 @@ public class DashboardService {
 		YearMonth first = last.minusMonths(MONTHS - 1);
 		Map<String, BigDecimal> found = new HashMap<>();
 		jdbc.query("""
-				select to_char(issued_on, 'YYYY-MM') as month, sum(total_excl_vat) as ht
-				from invoice
+				select to_char(issued_on, 'YYYY-MM') as month, sum(ht) as ht
+				from (select issued_on, total_excl_vat as ht from invoice
+				      union all
+				      -- un avoir est un chiffre d'affaires NÉGATIF, compté le mois où il est émis
+				      select issued_on, -total_excl_vat from credit_note) documents
 				where issued_on >= ? and issued_on < ?
 				group by 1""",
 				rs -> {
@@ -107,6 +138,7 @@ public class DashboardService {
 				select l.reference, l.name, sum(l.quantity) as qty, sum(round(l.quantity * l.unit_price, 2)) as ht
 				from invoice_line l join invoice i on i.id = l.invoice_id
 				where i.issued_on >= ? and i.issued_on < ?
+				  and not exists (select 1 from credit_note c where c.invoice_id = i.id)
 				group by l.reference, l.name
 				order by ht desc, l.reference
 				limit ?""",

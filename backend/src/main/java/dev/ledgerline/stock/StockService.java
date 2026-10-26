@@ -49,12 +49,25 @@ public class StockService {
 		return moves.findTop50ByProductOrderByIdDesc(product).stream().map(MoveResponse::from).toList();
 	}
 
+	// Mouvement manuel (réception sans achat, casse, inventaire...) : valorisé au coût moyen actuel,
+	// qu'il ne change donc pas. Seuls les achats et la fabrication apportent un nouveau coût.
 	public MoveResponse move(MoveRequest r) {
 		Product product = lock(r.productId());
 		if (r.type() == StockMove.Type.OUT) {
 			checkEnough(product, r.quantity());
 		}
-		return MoveResponse.from(moves.save(new StockMove(product, r.type(), r.quantity(), r.reason().trim(), null)));
+		StockMove move = new StockMove(product, r.type(), r.quantity(), r.reason().trim(), null).costing(product.getAvgCost());
+		return MoveResponse.from(moves.save(move));
+	}
+
+	// Coût des marchandises vendues d'une commande = ses sorties de stock, chacune à son coût figé.
+	// null si on ne le connaît pas (commande sans sortie, ou sorties faites avant le calcul des coûts).
+	@Transactional(readOnly = true)
+	public BigDecimal costOfOrder(Long orderId) {
+		Object[] row = moves.costOfOrder(orderId).get(0);
+		long outs = ((Number) row[0]).longValue();
+		long costed = ((Number) row[1]).longValue();
+		return outs > 0 && costed == outs ? ((BigDecimal) row[2]).setScale(2) : null;
 	}
 
 	public StockLevel setMinStock(Long productId, BigDecimal minStock) {
@@ -84,30 +97,51 @@ public class StockService {
 			needed.put(line.getComponent().getId(), line.getQuantity());
 			byId.put(line.getComponent().getId(), line.getComponent());
 		}
-		takeOut(needed, byId,
+		BigDecimal componentsCost = takeOut(needed, byId,
 				(component, quantity) -> StockMove.manufactured(component, StockMove.Type.OUT, quantity, order));
-		moves.save(StockMove.manufactured(order.getProduct(), StockMove.Type.IN, order.getQuantity(), order));
+		// Une unité fabriquée coûte ce qu'ont coûté ses composants : leur coût total / nombre d'unités.
+		BigDecimal unitCost = Valuation.unitCostOf(componentsCost, order.getQuantity());
+		Product finished = lock(order.getProduct().getId());
+		enter(finished, order.getQuantity(), unitCost);
+		moves.save(StockMove.manufactured(finished, StockMove.Type.IN, order.getQuantity(), order).costing(unitCost));
 	}
 
 	// Vérifie TOUT d'abord, puis sort tout : pas de sortie à moitié faite.
 	// Produits triés par id (TreeMap) : on verrouille toujours dans le même ordre, ainsi deux opérations
 	// simultanées ne s'attendent jamais l'une l'autre en boucle (interblocage).
-	private void takeOut(Map<Long, BigDecimal> needed, Map<Long, Product> byId,
+	// Chaque sortie est valorisée au coût moyen du produit. Renvoie le coût total sorti.
+	private BigDecimal takeOut(Map<Long, BigDecimal> needed, Map<Long, Product> byId,
 			BiFunction<Product, BigDecimal, StockMove> moveFor) {
 		for (Map.Entry<Long, BigDecimal> e : needed.entrySet()) {
 			checkEnough(lock(e.getKey()), e.getValue());
 		}
+		BigDecimal total = BigDecimal.ZERO;
 		for (Map.Entry<Long, BigDecimal> e : needed.entrySet()) {
-			moves.save(moveFor.apply(byId.get(e.getKey()), e.getValue()));
+			Product product = byId.get(e.getKey());
+			moves.save(moveFor.apply(product, e.getValue()).costing(product.getAvgCost()));
+			total = total.add(Valuation.value(e.getValue(), product.getAvgCost()));
+		}
+		return total;
+	}
+
+	// Appelé par PurchaseService DANS sa transaction : une entrée par ligne d'achat, au coût d'achat de la ligne.
+	// Pas de contrôle de stock ici : une entrée ne peut jamais rendre le stock négatif.
+	// Verrou par produit (trié par id) : deux réceptions simultanées ne calculent pas le coût moyen en même temps.
+	public void receive(PurchaseOrder purchase) {
+		List<PurchaseLine> lines = purchase.getLines().stream()
+			.sorted((a, b) -> a.getProduct().getId().compareTo(b.getProduct().getId()))
+			.toList();
+		for (PurchaseLine line : lines) {
+			Product product = lock(line.getProduct().getId());
+			enter(product, line.getQuantity(), line.getUnitPrice());
+			moves.save(StockMove.received(product, line.getQuantity(), purchase).costing(line.getUnitPrice()));
 		}
 	}
 
-	// Appelé par PurchaseService DANS sa transaction : une entrée par ligne d'achat.
-	// Pas de contrôle de stock ici : une entrée ne peut jamais rendre le stock négatif.
-	public void receive(PurchaseOrder purchase) {
-		for (PurchaseLine line : purchase.getLines()) {
-			moves.save(StockMove.received(line.getProduct(), line.getQuantity(), purchase));
-		}
+	// Met à jour le coût moyen AVANT d'enregistrer l'entrée (le stock lu est donc celui d'avant l'entrée).
+	private void enter(Product locked, BigDecimal quantity, BigDecimal unitCost) {
+		BigDecimal stock = moves.available(locked.getId());
+		locked.setAvgCost(Valuation.averageAfterEntry(stock, locked.getAvgCost(), quantity, unitCost));
 	}
 
 	private Product lock(Long productId) {

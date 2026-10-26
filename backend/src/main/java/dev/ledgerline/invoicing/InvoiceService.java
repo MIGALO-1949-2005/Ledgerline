@@ -2,15 +2,22 @@ package dev.ledgerline.invoicing;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import dev.ledgerline.BusinessRuleException;
+import dev.ledgerline.Csv;
+import dev.ledgerline.PageResponse;
+import dev.ledgerline.invoicing.InvoiceDtos.CancelRequest;
 import dev.ledgerline.invoicing.InvoiceDtos.InvoiceResponse;
+import dev.ledgerline.invoicing.InvoiceDtos.OverdueInvoice;
 import dev.ledgerline.invoicing.InvoiceDtos.InvoiceSummary;
 import dev.ledgerline.invoicing.InvoiceDtos.PaymentRequest;
 import dev.ledgerline.sales.SalesOrder;
@@ -34,9 +41,31 @@ public class InvoiceService {
 	}
 
 	@Transactional(readOnly = true)
-	public List<InvoiceSummary> list() {
+	public PageResponse<InvoiceSummary> list(InvoiceFilter filter, PageRequest page) {
 		LocalDate today = LocalDate.now(clock);
-		return invoices.findAllByOrderByIdDesc().stream().map(i -> InvoiceSummary.from(i, today)).toList();
+		return PageResponse.of(invoices.findAll(filter.toSpecification(), page), i -> InvoiceSummary.from(i, today));
+	}
+
+	// Mêmes filtres et même tri que l'écran, mais toutes les lignes d'un coup.
+	// shortcut: 10 000 lignes au plus, tout en mémoire ; au-delà, écrire le fichier en flux (streaming).
+	@Transactional(readOnly = true)
+	public byte[] exportCsv(InvoiceFilter filter, Sort sort) {
+		LocalDate today = LocalDate.now(clock);
+		List<List<String>> rows = invoices.findAll(filter.toSpecification(), PageRequest.of(0, 10_000, sort)).stream()
+			.map(i -> InvoiceSummary.from(i, today))
+			.map(s -> List.of(s.number(), s.partnerName(), s.orderNumber(), CSV_DATE.format(s.issuedOn()),
+					CSV_DATE.format(s.dueOn()), decimal(s.totalInclVat()), decimal(s.paid()), decimal(s.remaining()),
+					s.status().name(), s.overdue() ? "oui" : "non"))
+			.toList();
+		return Csv.of(List.of("Numéro", "Client", "Commande", "Émise le", "Échéance", "Total TTC", "Payé", "Reste dû",
+				"Statut", "En retard"), rows);
+	}
+
+	private static final DateTimeFormatter CSV_DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+
+	// Excel en français attend une virgule décimale : 1020.50 → 1020,50.
+	private static String decimal(String amount) {
+		return amount.replace('.', ',');
 	}
 
 	@Transactional(readOnly = true)
@@ -67,6 +96,55 @@ public class InvoiceService {
 		invoice.pay(r.amount().setScale(2), paidOn, r.method(), reference);
 		invoices.flush();
 		return InvoiceResponse.from(invoice, LocalDate.now(clock));
+	}
+
+	// Annuler une facture = émettre un avoir (la facture, elle, reste telle quelle).
+	public InvoiceResponse cancel(Long invoiceId, CancelRequest r) {
+		Invoice invoice = lock(invoiceId);
+		invoice.cancel(LocalDate.now(clock), r.reason().trim());
+		invoices.flush(); // l'avoir reçoit son numéro (AV-…) en base
+		return InvoiceResponse.from(invoice, LocalDate.now(clock));
+	}
+
+	// Les factures en retard, la plus ancienne échéance d'abord : la liste de travail du recouvrement.
+	@Transactional(readOnly = true)
+	public List<OverdueInvoice> overdue() {
+		LocalDate today = LocalDate.now(clock);
+		InvoiceFilter toCollect = new InvoiceFilter(null, List.of(Invoice.Status.NON_PAYEE, Invoice.Status.PARTIELLE), null, null);
+		return invoices.findAll(toCollect.toSpecification(), Sort.by("dueOn", "id")).stream()
+			.filter(i -> i.isOverdue(today))
+			.map(i -> OverdueInvoice.from(i, today))
+			.toList();
+	}
+
+	public InvoiceResponse remind(Long invoiceId) {
+		Invoice invoice = lock(invoiceId);
+		invoice.remind(LocalDate.now(clock));
+		invoices.flush();
+		return InvoiceResponse.from(invoice, LocalDate.now(clock));
+	}
+
+	@Transactional(readOnly = true)
+	public byte[] creditNotePdf(Long invoiceId) {
+		Invoice invoice = find(invoiceId);
+		if (invoice.getCreditNote() == null) {
+			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Cette facture n'a pas d'avoir.");
+		}
+		return LettersPdf.creditNote(invoice);
+	}
+
+	@Transactional(readOnly = true)
+	public byte[] reminderPdf(Long invoiceId, int level) {
+		Invoice invoice = find(invoiceId);
+		Reminder reminder = invoice.getReminders().stream()
+			.filter(r -> r.getLevel().ordinal() + 1 == level)
+			.findFirst()
+			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cette relance n'a pas été envoyée."));
+		return LettersPdf.reminder(invoice, reminder);
+	}
+
+	private Invoice lock(Long id) {
+		return invoices.findByIdForUpdate(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Facture introuvable."));
 	}
 
 	private Invoice find(Long id) {

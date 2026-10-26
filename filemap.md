@@ -10,35 +10,39 @@
   - `src/main/java/dev/ledgerline/product/` — module Produit : entité, repository, API `/api/products`
   - `src/main/java/dev/ledgerline/partner/` — module Contacts : entité, DTO (`PartnerRequest`/`PartnerResponse`), service, API `/api/partners?q=`
   - `src/main/java/dev/ledgerline/sales/` — ventes : devis (`Quote`, machine à états BROUILLON → ENVOYE → ACCEPTE → COMMANDE), lignes, commandes, `Totals` (calculs `BigDecimal`, TVA par taux, partagé avec la facture via `PricedLine`), `QuotePdf`, API `/api/quotes` (PUT pour modifier un brouillon) et `/api/orders`
-  - `src/main/java/dev/ledgerline/dashboard/` — tableau de bord : statistiques en SQL (`JdbcTemplate`) — CA du mois, encaissé, reste dû, retards, CA sur 12 mois, top 5 produits ; API `/api/dashboard?month=` (ADMIN, COMMERCIAL)
-  - `src/main/java/dev/ledgerline/invoicing/` — facturation : `Invoice` (copie figée de la commande, échéance 30 j, statut NON_PAYEE/PARTIELLE/PAYEE, retard), lignes, `Payment` ; API `/api/invoices` (+ `/pdf`), `POST /api/orders/{id}/invoice`
+  - `src/main/java/dev/ledgerline/dashboard/` — tableau de bord : statistiques en SQL (`JdbcTemplate`) — CA du mois, encaissé, reste dû, retards, CA sur 12 mois, top 5 produits, marge brute du mois, valeur du stock ; API `/api/dashboard?month=` (ADMIN, COMMERCIAL)
+  - `src/main/java/dev/ledgerline/invoicing/` — facturation : `Invoice` (copie figée de la commande, échéance 30 j, statut NON_PAYEE/PARTIELLE/PAYEE/ANNULEE, retard), lignes, `Payment`, avoir `CreditNote`, relances `Reminder` (3 niveaux), `LettersPdf` (avoir, lettres) ; API `/api/invoices` (paginée, tri, filtres `InvoiceFilter` ; + `/export` CSV, `/pdf`, `/credit-note`, `/reminders`), `/api/reminders`, `POST /api/orders/{id}/invoice`
   - `src/main/java/dev/ledgerline/manufacturing/` — fabrication : nomenclature `BomLine` (contrôle des boucles), ordre de fabrication (besoins figés, PLANIFIE → TERMINE : composants sortent, produit fini entre) ; API `/api/products/{id}/bom`, `/api/manufacturing`
   - `src/main/java/dev/ledgerline/purchasing/` — achats : commande fournisseur (BROUILLON → ENVOYEE → RECUE), coût d'achat par ligne, réception qui fait entrer le stock ; API `/api/purchases` (écriture : ADMIN, MAGASINIER)
-  - `src/main/java/dev/ledgerline/stock/` — stock : mouvements `StockMove` (IN/OUT), stock = somme en SQL, seuil d'alerte, verrou contre le stock négatif, sortie automatique à la commande ; API `/api/stock`
+  - `src/main/java/dev/ledgerline/stock/` — stock : mouvements `StockMove` (IN/OUT), stock = somme en SQL, seuil d'alerte, verrou contre le stock négatif, sortie automatique à la commande, **coût moyen pondéré** (`Valuation`) et coût figé sur chaque mouvement ; API `/api/stock`
+  - `src/main/java/dev/ledgerline/PageResponse.java` — une page de résultats (lignes + total) et la vérification de `page`/`size` ; `Csv.java` — export CSV pour Excel (`;`, BOM, formules neutralisées)
   - `src/main/java/dev/ledgerline/PdfLayout.java` — mise en page commune des PDF (devis `QuotePdf`, facture `InvoicePdf`)
   - `src/main/java/dev/ledgerline/BusinessRuleException.java` — règle métier violée → 409
   - `src/main/java/dev/ledgerline/user/` — utilisateurs et rôles (ADMIN, COMMERCIAL, MAGASINIER), API `/api/users` (ADMIN), `FirstAdmin` crée le 1er admin
   - `src/main/java/dev/ledgerline/auth/` — `SecurityConfig` (qui a droit à quoi, JWT, CSRF ; toute écriture non listée est refusée), `AuthCookie` (cookie HttpOnly du jeton), `AuthController` (`/api/auth/login`, `/logout`, `/me`)
+  - `src/main/java/dev/ledgerline/audit/` — journal d'audit : `AuditInterceptor` note chaque écriture (qui, quoi, quand, statut), `AuditLog` (SQL), API `GET /api/audit` (admin, paginée, filtre `actor`) ; la base interdit de modifier ou d'effacer une ligne
   - `src/main/java/dev/ledgerline/ApiErrors.java` — erreurs de l'API en clair : validation `{ "champ": "message" }`, règles métier et conflits `{ "message": ... }`
   - `src/main/resources/application.properties` — réglages (sans secret) ; `application-prod.properties` — réglages de production (profil `prod`, utilisé par Docker)
   - `src/main/resources/application-local.properties` — secrets locaux : base, clé JWT, premier admin, comptes de démo (ignoré par Git ; modèle : `.example`)
-  - `src/main/resources/db/migration/` — migrations Flyway (`V1` produits → `V8` fabrication ; on ajoute, on ne modifie jamais)
+  - `src/main/resources/db/migration/` — migrations Flyway (`V1` produits → `V12` journal d'audit ; on ajoute, on ne modifie jamais)
   - `src/test/java/dev/ledgerline/` — tests JUnit
 - `frontend/` — écran Angular (lancer avec `npm start`, tests avec `npx ng test`)
   - `src/app/app.ts` / `app.html` — cadre de l'appli : titre, message de `/api/hello`, menu, `<router-outlet>`
-  - `src/app/app.routes.ts` — adresses des pages (`/login`, `/dashboard`, `/users`, `/products`, `/contacts`, `/quotes`, `/quotes/:id`, `/orders`, `/invoices`, `/invoices/:id`, `/purchases`, `/purchases/:id`, `/manufacturing`, `/stock`), protégées par `authGuard` ; l'accueil dépend du rôle (tableau de bord ou stock)
+  - `src/app/app.routes.ts` — adresses des pages (`/login`, `/dashboard`, `/users`, `/products`, `/contacts`, `/quotes`, `/quotes/:id`, `/orders`, `/invoices`, `/invoices/:id`, `/reminders`, `/audit`, `/purchases`, `/purchases/:id`, `/manufacturing`, `/stock`), protégées par `authGuard` ; l'accueil dépend du rôle (tableau de bord ou stock)
   - `src/app/auth/` — connexion : `auth.service.ts` (utilisateur affiché ; le jeton reste dans le cookie HttpOnly), `auth.interceptor.ts` (gère 401), `auth.guard.ts` (`authGuard`, `roleGuard`, `homeFor`), page `login`
   - `src/app/testing.ts` — aide de test (connexion simulée)
-  - `src/app/dashboard/` — tableau de bord : cartes de chiffres clés, graphique SVG du CA sur 12 mois (sans bibliothèque), top produits
+  - `src/app/dashboard/` — tableau de bord : cartes de chiffres clés (dont marge brute du mois et valeur du stock), graphique SVG du CA sur 12 mois (sans bibliothèque), top produits
   - `src/app/products/` — page Produits (liste + ajout) et `product.service.ts` (appels à `/api/products`)
   - `src/app/contacts/` — page Contacts (recherche + ajout avec validation) et `partner.service.ts`
-  - `src/app/sales/` — ventes : liste des devis (`quotes`), formulaire réutilisable créer/modifier (`quote-form`), détail avec étapes, modification du brouillon, actions et PDF (`quote-detail`), commandes (`orders`), `sales.service.ts`
-  - `src/app/invoicing/` — factures : liste (statut, retard, filtre « à encaisser »), détail (TVA par taux, paiements, formulaire d'encaissement, PDF), `invoicing.service.ts` ; le bouton « Facturer » est sur la page Commandes
+  - `src/app/sales/` — ventes : liste des devis (`quotes`), formulaire réutilisable créer/modifier (`quote-form`), détail avec étapes, modification du brouillon, actions et PDF (`quote-detail`), commandes avec HT, coût et marge (`orders`), `sales.service.ts`
+  - `src/app/audit/` — page « Journal » (admin) : qui a fait quoi, quand, accepté ou refusé, par pages, filtre par personne ; `audit.service.ts`
+  - `src/app/invoicing/` — factures : liste paginée côté serveur (recherche client/numéro, statut, dates, tri par colonne, export CSV), détail (TVA par taux, paiements, formulaire d'encaissement, PDF, annulation par avoir avec confirmation, relances et leurs lettres), page « À relancer » (`reminders.ts`), `invoicing.service.ts` ; le bouton « Facturer » est sur la page Commandes
   - `src/app/purchasing/` — achats : liste et création (fournisseurs seulement, préremplissage depuis les alertes de stock), détail avec étapes, envoi et réception, `purchasing.service.ts`
   - `src/app/manufacturing/` — page Fabrication : nomenclature d'un produit (voir, modifier), ordres de fabrication (planifier, terminer), `manufacturing.service.ts`
   - `src/app/users/` — page Utilisateurs (admin) : liste et création de comptes
-  - `src/app/download.ts` — `saveFile()` : enregistrer un fichier reçu de l'API (PDF)
-  - `src/app/stock/` — page Stock : niveaux et alertes, historique par produit, mouvements et seuil (magasinier/admin), `stock.service.ts`
+  - `src/app/download.ts` — `saveFile()` : enregistrer un fichier reçu de l'API (PDF, CSV)
+  - `src/app/pager.ts` — `Page<T>` (une page renvoyée par le serveur) et le composant `<app-pager>` (précédente / suivante)
+  - `src/app/stock/` — page Stock : niveaux, coût moyen et valeur, alertes, historique par produit, mouvements et seuil (magasinier/admin), `stock.service.ts`
   - `src/app/app.config.ts` — services globaux (`HttpClient` + intercepteur + en-tête CSRF, routeur avec paramètres liés aux `input()`)
   - `src/app/app.spec.ts` — tests (Vitest)
   - `proxy.conf.json` — envoie `/api/...` vers le backend (port 8080) pendant le développement

@@ -4,15 +4,15 @@ import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 
 import dev.ledgerline.sales.SalesOrder;
 import jakarta.persistence.LockModeType;
 
-public interface InvoiceRepository extends JpaRepository<Invoice, Long> {
-
-	List<Invoice> findAllByOrderByIdDesc();
+// JpaSpecificationExecutor : findAll(filtre, page) avec une requête construite à la demande (voir InvoiceFilter).
+public interface InvoiceRepository extends JpaRepository<Invoice, Long>, JpaSpecificationExecutor<Invoice> {
 
 	Optional<Invoice> findBySalesOrder(SalesOrder order);
 

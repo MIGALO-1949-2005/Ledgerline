@@ -1,9 +1,11 @@
 package dev.ledgerline.sales;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.OffsetDateTime;
 import java.util.List;
 
+import dev.ledgerline.invoicing.Invoice;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
@@ -53,13 +55,26 @@ public final class SalesDtos {
 		}
 	}
 
+	// Marge = ventes HT - coût des marchandises vendues. costOfGoods, margin et marginRate sont null
+	// quand le coût est inconnu (commande passée avant le calcul des coûts).
 	public record OrderResponse(Long id, String number, Long quoteId, String quoteNumber, String partnerName,
-			OffsetDateTime createdAt, String totalInclVat) {
+			OffsetDateTime createdAt, String totalInclVat, String totalExclVat, String costOfGoods, String margin,
+			String marginRate, Long invoiceId, String invoiceNumber) {
 
-		static OrderResponse from(SalesOrder o) {
+		static OrderResponse from(SalesOrder o, BigDecimal costOfGoods, Long invoiceId) {
 			Quote q = o.getQuote();
+			Totals t = Totals.of(q.getLines());
+			BigDecimal margin = costOfGoods == null ? null : t.exclVat().subtract(costOfGoods);
+			// Taux de marge en % des ventes HT, à 1 décimale (ex. 23.4).
+			BigDecimal rate = margin == null || t.exclVat().signum() == 0 ? null
+					: margin.multiply(BigDecimal.valueOf(100)).divide(t.exclVat(), 1, RoundingMode.HALF_UP);
 			return new OrderResponse(o.getId(), o.number(), q.getId(), q.number(), q.getPartner().getName(),
-					o.getCreatedAt(), Totals.of(q.getLines()).inclVat().toPlainString());
+					o.getCreatedAt(), t.inclVat().toPlainString(), t.exclVat().toPlainString(), text(costOfGoods), text(margin),
+					text(rate), invoiceId, invoiceId == null ? null : Invoice.number(invoiceId));
+		}
+
+		private static String text(BigDecimal value) {
+			return value == null ? null : value.toPlainString();
 		}
 	}
 
