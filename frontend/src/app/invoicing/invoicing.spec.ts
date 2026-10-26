@@ -6,6 +6,7 @@ import { Role } from '../auth/auth.service';
 import { Orders } from '../sales/orders';
 import { signInAs } from '../testing';
 import { InvoiceDetail } from './invoice-detail';
+import { Effects } from './effects';
 import { Reminders } from './reminders';
 import { Invoices } from './invoices';
 import { Invoice, InvoiceSummary } from './invoicing.service';
@@ -34,7 +35,9 @@ const INVOICE: Invoice = {
   vatByRate: [{ rate: '20', base: '3010.00', vat: '602.00' }],
   totalExclVat: '3010.00',
   totalVat: '602.00',
-  payments: [{ id: 1, amount: '1000.00', paidOn: '2026-10-25', method: 'VIREMENT', reference: 'VIR-01' }],
+  payments: [
+    { id: 1, amount: '1000.00', paidOn: '2026-10-25', method: 'VIREMENT', reference: 'VIR-01', effectStatus: null, dueOn: null, settledOn: null },
+  ],
   creditNote: null,
   reminders: [],
 };
@@ -173,10 +176,42 @@ describe('Facturation', () => {
       const post = http.expectOne({ method: 'POST', url: '/api/invoices/6/payments' });
       expect(post.request.body.amount).toBe('2612.00');
       expect(post.request.body.method).toBe('VIREMENT');
+      expect(post.request.body.dueOn).toBeNull(); // un virement n'a pas d'échéance
       post.flush({ ...INVOICE, summary: { ...SUMMARY, status: 'PAYEE', paid: '3612.00', remaining: '0.00' } });
       await fixture.whenStable();
       expect(el.querySelector('[role="status"]')?.textContent).toContain('Paiement enregistré.');
       expect(el.querySelector('form')).toBeNull();
+    });
+
+    it('asks for a due date for an LCN, and sends it', async () => {
+      const { fixture, el } = await setup('COMMERCIAL');
+      const method = el.querySelector<HTMLSelectElement>('select[formControlName="method"]')!;
+      expect(el.querySelector('input[formControlName="dueOn"]')).toBeNull(); // virement : pas d'échéance
+      method.value = 'LCN';
+      method.dispatchEvent(new Event('change'));
+      await fixture.whenStable();
+
+      el.querySelector('form')!.dispatchEvent(new Event('submit'));
+      await fixture.whenStable();
+      http.expectNone({ method: 'POST' });
+      expect(el.querySelector('[role="alert"]')?.textContent).toContain("Une LCN a toujours une date d'échéance.");
+
+      const due = el.querySelector<HTMLInputElement>('input[formControlName="dueOn"]')!;
+      due.value = '2026-12-31';
+      due.dispatchEvent(new Event('input'));
+      el.querySelector('form')!.dispatchEvent(new Event('submit'));
+      const post = http.expectOne({ method: 'POST', url: '/api/invoices/6/payments' });
+      expect(post.request.body).toMatchObject({ method: 'LCN', dueOn: '2026-12-31' });
+      post.flush({
+        ...INVOICE,
+        payments: [
+          ...INVOICE.payments,
+          { id: 2, amount: '2612.00', paidOn: '2026-10-26', method: 'LCN', reference: null, effectStatus: 'EN_PORTEFEUILLE', dueOn: '2026-12-31', settledOn: null },
+        ],
+      });
+      await fixture.whenStable();
+      expect(el.querySelector('[data-effect="EN_PORTEFEUILLE"]')?.textContent).toContain('En portefeuille');
+      expect(el.textContent).toContain('échéance 31/12/2026');
     });
 
     it('shows why the server refuses a payment', async () => {
@@ -308,6 +343,63 @@ describe('Facturation', () => {
       http.expectOne('/api/reminders').flush(ROWS);
       await fixture.whenStable();
       expect((fixture.nativeElement as HTMLElement).querySelector('tbody button')).toBeNull();
+    });
+  });
+
+  describe('Effects', () => {
+    const CHEQUE = {
+      paymentId: 11, invoiceId: 6, invoiceNumber: 'FAC-00006', partnerName: 'Gamma', method: 'CHEQUE', reference: 'CHQ-1',
+      amount: '500.00', receivedOn: '2026-10-20', dueOn: '2026-10-20', status: 'EN_PORTEFEUILLE', settledOn: null, due: true,
+    };
+    const LCN = { ...CHEQUE, paymentId: 12, method: 'LCN', reference: 'LCN-1', dueOn: '2026-12-31', status: 'REMIS', due: false };
+    const PORTFOLIO = { effects: [CHEQUE, LCN], inHand: '500.00', deposited: '500.00', bounced: '0.00' };
+
+    async function setup(role: Role) {
+      configure(role, Effects);
+      const fixture = TestBed.createComponent(Effects);
+      http.expectOne('/api/effects').flush(PORTFOLIO);
+      await fixture.whenStable();
+      return { fixture, el: fixture.nativeElement as HTMLElement };
+    }
+
+    const button = (row: Element, text: string) =>
+      [...row.querySelectorAll('button')].find((b) => b.textContent?.trim().startsWith(text));
+
+    it('lists effects by due date with only the allowed actions', async () => {
+      const { el } = await setup('COMMERCIAL');
+      const rows = el.querySelectorAll('tbody tr');
+      expect(el.querySelector('.totals')?.textContent).toContain('En portefeuille : 500.00');
+      expect(rows[0].textContent).toContain('Échu');
+      expect(button(rows[0], 'Remettre')).toBeDefined();
+      expect(button(rows[0], 'Encaissé')).toBeUndefined(); // pas avant la remise à la banque
+      expect(button(rows[1], 'Encaissé')).toBeDefined();
+    });
+
+    it('deposits a cheque then reloads the portfolio', async () => {
+      const { fixture, el } = await setup('COMMERCIAL');
+      button(el.querySelectorAll('tbody tr')[0], 'Remettre')!.click();
+      http.expectOne({ method: 'POST', url: '/api/effects/11/deposit' }).flush({ ...CHEQUE, status: 'REMIS' });
+      http.expectOne('/api/effects').flush({ ...PORTFOLIO, effects: [{ ...CHEQUE, status: 'REMIS' }, LCN] });
+      await fixture.whenStable();
+      expect(el.querySelector('[role="status"]')?.textContent).toContain('remis à la banque');
+    });
+
+    it('declares a bounce only after a second click', async () => {
+      const { fixture, el } = await setup('COMMERCIAL');
+      const row = () => el.querySelectorAll('tbody tr')[1];
+      button(row(), 'Impayé')!.click();
+      await fixture.whenStable();
+      http.expectNone({ method: 'POST' });
+      button(row(), "Confirmer l'impayé")!.click();
+      http.expectOne({ method: 'POST', url: '/api/effects/12/bounce' }).flush({ ...LCN, status: 'IMPAYE', settledOn: '2026-10-26' });
+      http.expectOne('/api/effects').flush(PORTFOLIO);
+      await fixture.whenStable();
+      expect(el.querySelector('[role="status"]')?.textContent).toContain('la facture redevient à encaisser');
+    });
+
+    it('lets a magasinier read the portfolio without buttons', async () => {
+      const { el } = await setup('MAGASINIER');
+      expect(el.querySelector('tbody button')).toBeNull();
     });
   });
 });

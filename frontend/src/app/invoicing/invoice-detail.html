@@ -103,6 +103,7 @@
         <th scope="col">Mode</th>
         <th scope="col">Référence</th>
         <th scope="col" class="num">Montant</th>
+        <th scope="col">État</th>
       </tr>
     </thead>
     <tbody>
@@ -112,10 +113,20 @@
           <td>{{ methodLabel[p.method] }}</td>
           <td>{{ p.reference ?? '' }}</td>
           <td class="num">{{ p.amount }}</td>
+          <td>
+            @if (p.effectStatus) {
+              <span class="badge" [attr.data-effect]="p.effectStatus">{{ effectLabel[p.effectStatus] }}</span>
+              @if (p.effectStatus === 'EN_PORTEFEUILLE' || p.effectStatus === 'REMIS') {
+                échéance {{ p.dueOn | date: 'dd/MM/yyyy' }}
+              }
+            } @else {
+              Reçu
+            }
+          </td>
         </tr>
       } @empty {
         <tr>
-          <td colspan="4">Aucun paiement reçu.</td>
+          <td colspan="5">Aucun paiement reçu.</td>
         </tr>
       }
     </tbody>
@@ -161,6 +172,12 @@
         Référence (facultatif)
         <input formControlName="reference" maxlength="100" placeholder="N° de chèque, de virement…" />
       </label>
+      @if (isEffect()) {
+        <label>
+          Échéance{{ form.controls.method.value === 'LCN' ? '' : ' (facultatif)' }}
+          <input formControlName="dueOn" type="date" [min]="form.controls.paidOn.value" />
+        </label>
+      }
       <button type="submit" [disabled]="busy()">Enregistrer le paiement</button>
     </form>
   }

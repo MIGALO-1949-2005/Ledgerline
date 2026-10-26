@@ -1,0 +1,92 @@
+<h2>Chèques et LCN</h2>
+<p class="hint">
+  Un chèque ou une LCN n'est de l'argent qu'une fois encaissé : en portefeuille → remis à la banque → encaissé, ou impayé.
+  Les dates d'encaissement et d'impayé sont celles du jour.
+</p>
+
+@if (portfolio(); as p) {
+  <p class="row totals">
+    <span>En portefeuille : <strong>{{ p.inHand }}</strong></span>
+    <span>Remis à la banque : <strong>{{ p.deposited }}</strong></span>
+    <span [class.warn]="p.bounced !== '0.00'">Impayés : <strong>{{ p.bounced }}</strong></span>
+  </p>
+}
+
+<label class="inline">
+  État
+  <select (change)="setFilter($event)" aria-label="Filtrer par état">
+    <option value="">Tous</option>
+    @for (s of statuses; track s) {
+      <option [value]="s">{{ effectLabel[s] }}</option>
+    }
+  </select>
+</label>
+
+<table>
+  <thead>
+    <tr>
+      <th scope="col">Échéance</th>
+      <th scope="col">Facture</th>
+      <th scope="col">Client</th>
+      <th scope="col">Mode</th>
+      <th scope="col">Référence</th>
+      <th scope="col" class="num">Montant</th>
+      <th scope="col">État</th>
+      @if (canAct) {
+        <th scope="col"><span class="sr-only">Actions</span></th>
+      }
+    </tr>
+  </thead>
+  <tbody>
+    @for (e of portfolio()?.effects; track e.paymentId) {
+      <tr>
+        <td [class.warn]="e.due">
+          {{ e.dueOn | date: 'dd/MM/yyyy' }}
+          @if (e.due) {
+            <span class="badge late">Échu</span>
+          }
+        </td>
+        <td><a [routerLink]="['/invoices', e.invoiceId]">{{ e.invoiceNumber }}</a></td>
+        <td>{{ e.partnerName }}</td>
+        <td>{{ methodLabel[e.method] }}</td>
+        <td>{{ e.reference ?? '' }}</td>
+        <td class="num">{{ e.amount }}</td>
+        <td>
+          <span class="badge" [attr.data-effect]="e.status">{{ effectLabel[e.status] }}</span>
+          @if (e.settledOn) {
+            le {{ e.settledOn | date: 'dd/MM/yyyy' }}
+          }
+        </td>
+        @if (canAct) {
+          <td>
+            @switch (e.status) {
+              @case ('EN_PORTEFEUILLE') {
+                <button type="button" (click)="act(e, 'deposit')" [disabled]="busy() !== null">Remettre à la banque</button>
+              }
+              @case ('REMIS') {
+                <button type="button" (click)="act(e, 'clear')" [disabled]="busy() !== null">Encaissé</button>
+                @if (confirmingBounce() === e.paymentId) {
+                  <button type="button" class="danger" (click)="act(e, 'bounce')" [disabled]="busy() !== null">Confirmer l'impayé</button>
+                  <button type="button" (click)="confirmingBounce.set(null)">Annuler</button>
+                } @else {
+                  <button type="button" (click)="confirmingBounce.set(e.paymentId)" [disabled]="busy() !== null">Impayé…</button>
+                }
+              }
+            }
+          </td>
+        }
+      </tr>
+    } @empty {
+      <tr>
+        <td [attr.colspan]="canAct ? 8 : 7">{{ portfolio() ? 'Aucun chèque ni LCN.' : 'Chargement…' }}</td>
+      </tr>
+    }
+  </tbody>
+</table>
+
+@if (error()) {
+  <p role="alert" class="error">{{ error() }}</p>
+}
+@if (saved()) {
+  <p role="status" class="ok">{{ saved() }}</p>
+}

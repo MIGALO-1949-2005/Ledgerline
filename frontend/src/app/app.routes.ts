@@ -47,6 +47,7 @@ export const routes: Routes = [
       { path: 'quotes/:id', title: 'Devis', loadComponent: () => import('./sales/quote-detail').then((m) => m.QuoteDetail) },
       { path: 'invoices', title: 'Factures', loadComponent: () => import('./invoicing/invoices').then((m) => m.Invoices) },
       { path: 'reminders', title: 'À relancer', loadComponent: () => import('./invoicing/reminders').then((m) => m.Reminders) },
+      { path: 'effects', title: 'Chèques et LCN', loadComponent: () => import('./invoicing/effects').then((m) => m.Effects) },
       { path: 'invoices/:id', title: 'Facture', loadComponent: () => import('./invoicing/invoice-detail').then((m) => m.InvoiceDetail) },
       { path: 'purchases', title: 'Achats', loadComponent: () => import('./purchasing/purchases').then((m) => m.Purchases) },
       { path: 'purchases/:id', title: 'Achat', loadComponent: () => import('./purchasing/purchase-detail').then((m) => m.PurchaseDetail) },

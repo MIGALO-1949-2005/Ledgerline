@@ -1,11 +1,12 @@
 import { DatePipe, formatDate } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, input, numberAttribute, signal } from '@angular/core';
+import { Component, computed, inject, input, numberAttribute, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../auth/auth.service';
 import { saveFile } from '../download';
-import { Invoice, InvoicingService, METHOD_LABEL, PaymentMethod, STATUS_LABEL } from './invoicing.service';
+import { EFFECT_LABEL, Invoice, InvoicingService, METHOD_LABEL, PaymentMethod, STATUS_LABEL } from './invoicing.service';
 
 const AMOUNT = /^\d+(\.\d{1,2})?$/;
 
@@ -43,7 +44,13 @@ export class InvoiceDetail {
     paidOn: [today(), Validators.required],
     method: ['VIREMENT' as PaymentMethod],
     reference: ['', Validators.maxLength(100)],
+    dueOn: [''],
   });
+
+  // L'échéance n'a de sens que pour un chèque ou une LCN.
+  private readonly method = toSignal(this.form.controls.method.valueChanges, { initialValue: this.form.controls.method.value });
+  protected readonly isEffect = computed(() => this.method() === 'CHEQUE' || this.method() === 'LCN');
+  protected readonly effectLabel = EFFECT_LABEL;
 
   ngOnInit() {
     this.invoicing.invoice(this.id()).subscribe({
@@ -55,7 +62,7 @@ export class InvoiceDetail {
   // Propose par défaut le reste dû : le cas le plus courant est « le client paie tout ».
   private show(invoice: Invoice) {
     this.invoice.set(invoice);
-    this.form.reset({ amount: invoice.summary.remaining, paidOn: today(), method: 'VIREMENT', reference: '' });
+    this.form.reset({ amount: invoice.summary.remaining, paidOn: today(), method: 'VIREMENT', reference: '', dueOn: '' });
   }
 
   protected pay() {
@@ -64,10 +71,16 @@ export class InvoiceDetail {
       this.error.set('Montant positif (2 décimales max), date et mode de paiement obligatoires.');
       return;
     }
+    const values = this.form.getRawValue();
+    if (values.method === 'LCN' && !values.dueOn) {
+      this.error.set("Une LCN a toujours une date d'échéance.");
+      return;
+    }
     this.busy.set(true);
     this.error.set('');
     this.saved.set('');
-    this.invoicing.pay(this.id(), this.form.getRawValue()).subscribe({
+    // Pas d'échéance pour un paiement direct ; « vide » devient null pour le serveur.
+    this.invoicing.pay(this.id(), { ...values, dueOn: this.isEffect() && values.dueOn ? values.dueOn : null }).subscribe({
       next: (invoice) => {
         this.busy.set(false);
         this.saved.set('Paiement enregistré.');
@@ -76,7 +89,7 @@ export class InvoiceDetail {
       error: (e: HttpErrorResponse) => {
         this.busy.set(false);
         const err = e.error ?? {};
-        this.error.set(err.message ?? err.amount ?? err.paidOn ?? err.method ?? 'Paiement refusé par le serveur.');
+        this.error.set(err.message ?? err.amount ?? err.paidOn ?? err.method ?? err.dueOn ?? 'Paiement refusé par le serveur.');
       },
     });
   }

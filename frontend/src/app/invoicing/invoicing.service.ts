@@ -3,7 +3,9 @@ import { Injectable, inject } from '@angular/core';
 import { Page } from '../pager';
 
 export type InvoiceStatus = 'NON_PAYEE' | 'PARTIELLE' | 'PAYEE' | 'ANNULEE';
-export type PaymentMethod = 'VIREMENT' | 'CHEQUE' | 'ESPECES' | 'CARTE';
+export type PaymentMethod = 'VIREMENT' | 'CHEQUE' | 'ESPECES' | 'CARTE' | 'LCN';
+// Cycle de vie d'un chèque ou d'une LCN ; null pour un paiement direct (virement, espèces, carte).
+export type EffectStatus = 'EN_PORTEFEUILLE' | 'REMIS' | 'ENCAISSE' | 'IMPAYE';
 
 // Montants en texte, calculés et figés par le serveur : l'écran les affiche sans jamais les recalculer.
 export interface InvoiceSummary {
@@ -37,9 +39,43 @@ export interface Invoice {
   vatByRate: { rate: string; base: string; vat: string }[];
   totalExclVat: string;
   totalVat: string;
-  payments: { id: number; amount: string; paidOn: string; method: PaymentMethod; reference: string | null }[];
+  payments: Payment[];
   creditNote: CreditNote | null; // l'avoir qui annule la facture, s'il existe
   reminders: Reminder[]; // relances déjà envoyées, niveau 1 → 3
+}
+
+export interface Payment {
+  id: number;
+  amount: string;
+  paidOn: string;
+  method: PaymentMethod;
+  reference: string | null;
+  effectStatus: EffectStatus | null;
+  dueOn: string | null;
+  settledOn: string | null;
+}
+
+// Une ligne du portefeuille (EffectService.EffectResponse). due = échéance arrivée, effet pas encore réglé.
+export interface Effect {
+  paymentId: number;
+  invoiceId: number;
+  invoiceNumber: string;
+  partnerName: string;
+  method: PaymentMethod;
+  reference: string | null;
+  amount: string;
+  receivedOn: string;
+  dueOn: string;
+  status: EffectStatus;
+  settledOn: string | null;
+  due: boolean;
+}
+
+export interface Portfolio {
+  effects: Effect[];
+  inHand: string;
+  deposited: string;
+  bounced: string;
 }
 
 export interface CreditNote {
@@ -72,6 +108,7 @@ export interface NewPayment {
   paidOn: string;
   method: PaymentMethod;
   reference: string;
+  dueOn: string | null; // échéance d'un chèque ou d'une LCN (obligatoire pour une LCN)
 }
 
 export const STATUS_LABEL: Record<InvoiceStatus, string> = {
@@ -86,6 +123,14 @@ export const METHOD_LABEL: Record<PaymentMethod, string> = {
   CHEQUE: 'Chèque',
   ESPECES: 'Espèces',
   CARTE: 'Carte',
+  LCN: 'LCN (effet)',
+};
+
+export const EFFECT_LABEL: Record<EffectStatus, string> = {
+  EN_PORTEFEUILLE: 'En portefeuille',
+  REMIS: 'Remis à la banque',
+  ENCAISSE: 'Encaissé',
+  IMPAYE: 'Impayé',
 };
 
 // Ce que l'écran demande au serveur. « TO_COLLECT » = non payées + partielles (deux statuts à la fois).
@@ -161,5 +206,15 @@ export class InvoicingService {
 
   reminderPdf(invoiceId: number, level: number) {
     return this.http.get(`/api/invoices/${invoiceId}/reminders/${level}/pdf`, { responseType: 'blob' });
+  }
+
+  // Le portefeuille de chèques et de LCN, la plus proche échéance d'abord.
+  effects(status: EffectStatus | '') {
+    return this.http.get<Portfolio>('/api/effects', { params: status ? { status } : {} });
+  }
+
+  // deposit = remettre à la banque ; clear = encaissé ; bounce = impayé (date du jour côté serveur).
+  effectAction(paymentId: number, action: 'deposit' | 'clear' | 'bounce') {
+    return this.http.post<Effect>(`/api/effects/${paymentId}/${action}`, null);
   }
 }

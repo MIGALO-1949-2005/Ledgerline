@@ -27,6 +27,6 @@ Cocher chaque étape une fois faite ET comprise.
   - [x] **11a. ICE et mentions légales** : ICE (15 chiffres), IF et RC sur les contacts ; identité légale de la société ; mentions obligatoires sur devis, factures, avoirs et lettres PDF. Concepts : validation métier, configuration, documents légaux.
   - [x] **11b. TVA marocaine** : taux 20/14/10/7/0 % seulement ; état de TVA par période (TVA facturée − TVA récupérable). Concepts : règles fiscales, agrégation par période.
   - [x] **11c. Comptabilité CGNC** : plan comptable marocain (classes 1 à 7), journaux, écriture automatique (débit = crédit) pour chaque facture, paiement, avoir et achat ; grand livre et balance. Concepts : partie double, invariants.
-  - [ ] **11d. Chèques et LCN** : effets à échéance suivis de bout en bout (en portefeuille, remis, encaissé, impayé). Concepts : cycle de vie, échéancier.
+  - [x] **11d. Chèques et LCN** : effets à échéance suivis de bout en bout (en portefeuille, remis, encaissé, impayé). Concepts : cycle de vie, échéancier.
   - [ ] **11e. Bons de livraison** : livrer une commande en un ou plusieurs BL, facturer ce qui est livré. Concepts : livraisons partielles, documents liés.
   - Plus tard : facture électronique XML (DGI), dès que les règles officielles sont publiées.
