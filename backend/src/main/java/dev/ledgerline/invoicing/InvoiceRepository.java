@@ -1,5 +1,6 @@
 package dev.ledgerline.invoicing;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -15,6 +16,10 @@ import jakarta.persistence.LockModeType;
 public interface InvoiceRepository extends JpaRepository<Invoice, Long>, JpaSpecificationExecutor<Invoice> {
 
 	Optional<Invoice> findBySalesOrder(SalesOrder order);
+
+	// Les factures qui ont reçu au moins un paiement dans la période (état de TVA, régime de l'encaissement).
+	@Query("select distinct i from Invoice i join i.payments p where p.paidOn between :from and :to")
+	List<Invoice> withPaymentsBetween(LocalDate from, LocalDate to);
 
 	// Verrou pendant un paiement : deux paiements simultanés ne peuvent pas dépasser le reste dû.
 	@Lock(LockModeType.PESSIMISTIC_WRITE)

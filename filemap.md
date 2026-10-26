@@ -21,11 +21,12 @@
   - `src/main/java/dev/ledgerline/BusinessRuleException.java` — règle métier violée → 409
   - `src/main/java/dev/ledgerline/user/` — utilisateurs et rôles (ADMIN, COMMERCIAL, MAGASINIER), API `/api/users` (ADMIN), `FirstAdmin` crée le 1er admin
   - `src/main/java/dev/ledgerline/auth/` — `SecurityConfig` (qui a droit à quoi, JWT, CSRF ; toute écriture non listée est refusée), `AuthCookie` (cookie HttpOnly du jeton), `AuthController` (`/api/auth/login`, `/logout`, `/me`)
+  - `src/main/java/dev/ledgerline/vat/` — TVA marocaine : `MoroccanVat` (taux 0/7/10/14/20 seulement), `VatService` (état de TVA d'une période, régime de l'encaissement : TVA collectée au fil des paiements − TVA des achats reçus), API `GET /api/vat?from=&to=` (admin)
   - `src/main/java/dev/ledgerline/audit/` — journal d'audit : `AuditInterceptor` note chaque écriture (qui, quoi, quand, statut), `AuditLog` (SQL), API `GET /api/audit` (admin, paginée, filtre `actor`) ; la base interdit de modifier ou d'effacer une ligne
   - `src/main/java/dev/ledgerline/ApiErrors.java` — erreurs de l'API en clair : validation `{ "champ": "message" }`, règles métier et conflits `{ "message": ... }`
   - `src/main/resources/application.properties` — réglages (sans secret) ; `application-prod.properties` — réglages de production (profil `prod`, utilisé par Docker)
   - `src/main/resources/application-local.properties` — secrets locaux : base, clé JWT, premier admin, comptes de démo (ignoré par Git ; modèle : `.example`)
-  - `src/main/resources/db/migration/` — migrations Flyway (`V1` produits → `V13` identifiants légaux ; on ajoute, on ne modifie jamais)
+  - `src/main/resources/db/migration/` — migrations Flyway (`V1` produits → `V14` taux de TVA marocains ; on ajoute, on ne modifie jamais)
   - `src/test/java/dev/ledgerline/` — tests JUnit
 - `frontend/` — écran Angular (lancer avec `npm start`, tests avec `npx ng test`)
   - `src/app/app.ts` / `app.html` — cadre de l'appli : titre, message de `/api/hello`, menu, `<router-outlet>`
