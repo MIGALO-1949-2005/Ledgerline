@@ -42,14 +42,14 @@ public final class SalesDtos {
 		}
 	}
 
-	public record QuoteResponse(Long id, String number, Long partnerId, String partnerName, Quote.Status status,
+	public record QuoteResponse(Long id, String number, Long partnerId, String partnerName, String partnerIce, Quote.Status status,
 			OffsetDateTime createdAt, List<LineResponse> lines, String totalExclVat, String totalVat,
 			String totalInclVat, String orderNumber) {
 
 		static QuoteResponse from(Quote q, SalesOrder order) {
 			Totals t = Totals.of(q.getLines());
 			return new QuoteResponse(q.getId(), q.number(), q.getPartner().getId(), q.getPartner().getName(),
-					q.getStatus(), q.getCreatedAt(), q.getLines().stream().map(LineResponse::from).toList(),
+					q.getPartner().getIce(), q.getStatus(), q.getCreatedAt(), q.getLines().stream().map(LineResponse::from).toList(),
 					t.exclVat().toPlainString(), t.vat().toPlainString(), t.inclVat().toPlainString(),
 					order == null ? null : order.number());
 		}

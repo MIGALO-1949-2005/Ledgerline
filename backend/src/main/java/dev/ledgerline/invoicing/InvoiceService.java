@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import dev.ledgerline.Company;
 import dev.ledgerline.BusinessRuleException;
 import dev.ledgerline.Csv;
 import dev.ledgerline.PageResponse;
@@ -34,7 +35,10 @@ public class InvoiceService {
 	// L'horloge est injectée : en test on peut « se placer » à n'importe quelle date.
 	private final Clock clock;
 
-	public InvoiceService(InvoiceRepository invoices, SalesOrderRepository orders, Clock clock) {
+	private final Company company;
+
+	public InvoiceService(InvoiceRepository invoices, SalesOrderRepository orders, Clock clock, Company company) {
+		this.company = company;
 		this.invoices = invoices;
 		this.orders = orders;
 		this.clock = clock;
@@ -130,7 +134,7 @@ public class InvoiceService {
 		if (invoice.getCreditNote() == null) {
 			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Cette facture n'a pas d'avoir.");
 		}
-		return LettersPdf.creditNote(invoice);
+		return LettersPdf.creditNote(company, invoice);
 	}
 
 	@Transactional(readOnly = true)
@@ -140,7 +144,7 @@ public class InvoiceService {
 			.filter(r -> r.getLevel().ordinal() + 1 == level)
 			.findFirst()
 			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cette relance n'a pas été envoyée."));
-		return LettersPdf.reminder(invoice, reminder);
+		return LettersPdf.reminder(company, invoice, reminder);
 	}
 
 	private Invoice lock(Long id) {

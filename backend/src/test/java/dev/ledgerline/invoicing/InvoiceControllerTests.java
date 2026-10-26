@@ -68,6 +68,11 @@ class InvoiceControllerTests {
 
 	private Long orderId;
 
+	private Long clientId;
+
+	// ICE fictif (que des zéros devant) : jamais un vrai numéro d'entreprise dans ce projet.
+	private static final String CLIENT_ICE = "000000000000042";
+
 	@BeforeEach
 	void anOrder() {
 		Product p = new Product();
@@ -77,7 +82,10 @@ class InvoiceControllerTests {
 		p.setUnitPrice(new BigDecimal("85.00"));
 		p.setVatRate(new BigDecimal("20"));
 		p = products.save(p);
-		Partner client = partners.save(new Partner(Partner.Type.CLIENT, "Client Facture Test", null, null, null));
+		Partner client = new Partner(Partner.Type.CLIENT, "Client Facture Test", null, null, null);
+		client.setLegalIds(CLIENT_ICE, null, null);
+		client = partners.save(client);
+		clientId = client.getId();
 		stock.move(new MoveRequest(p.getId(), StockMove.Type.IN, new BigDecimal("100"), "Stock de test"));
 		Long quoteId = sales.createQuote(new QuoteRequest(client.getId(), List.of(new LineRequest(p.getId(), new BigDecimal("2.5"))))).id();
 		sales.send(quoteId);
@@ -164,6 +172,29 @@ class InvoiceControllerTests {
 		mockMvc.perform(post("/api/invoices/" + id + "/payments").with(magasinier)
 			.contentType(MediaType.APPLICATION_JSON).content("{\"amount\":\"1\",\"method\":\"CARTE\"}"))
 			.andExpect(status().isForbidden());
+	}
+
+	@Test
+	void theInvoiceKeepsTheClientIceOfTheDayAndPrintsTheLegalMentions() throws Exception {
+		Long id = invoiceId();
+		// Le client change d'ICE après coup : la facture déjà émise ne doit pas changer.
+		partners.findById(clientId).orElseThrow().setLegalIds("000000000000099", null, null);
+		partners.flush();
+		entityManager.clear();
+
+		mockMvc.perform(get("/api/invoices/" + id).with(ADMIN)).andExpect(jsonPath("$.partnerIce").value(CLIENT_ICE));
+		byte[] pdf = mockMvc.perform(get("/api/invoices/" + id + "/pdf").with(ADMIN))
+			.andReturn().getResponse().getContentAsByteArray();
+		String text = new com.lowagie.text.pdf.parser.PdfTextExtractor(new com.lowagie.text.pdf.PdfReader(pdf))
+			.getTextFromPage(1);
+		assertThat(text)
+			.contains("Ledgerline SARL (société d'exemple)") // vendeur
+			.contains("ICE : 000000000000000") // identifiants légaux de la société, en pied de page
+			.contains("IF : 00000000")
+			.contains("RC : Casablanca 000000")
+			.contains("TP : 00000000")
+			.contains("ICE : " + CLIENT_ICE) // ICE du client, celui du jour de la facture
+			.doesNotContain("000000000000099");
 	}
 
 	@Test

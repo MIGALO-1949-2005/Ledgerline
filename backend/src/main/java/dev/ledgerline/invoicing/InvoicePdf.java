@@ -13,6 +13,7 @@ import java.time.format.DateTimeFormatter;
 import com.lowagie.text.Paragraph;
 import com.lowagie.text.pdf.PdfPTable;
 
+import dev.ledgerline.Company;
 import dev.ledgerline.PdfLayout;
 import dev.ledgerline.invoicing.InvoiceDtos.InvoiceResponse;
 import dev.ledgerline.invoicing.InvoiceDtos.LineResponse;
@@ -27,12 +28,12 @@ final class InvoicePdf {
 	private InvoicePdf() {
 	}
 
-	static byte[] render(InvoiceResponse invoice) {
+	static byte[] render(Company company, InvoiceResponse invoice) {
 		InvoiceDtos.InvoiceSummary s = invoice.summary();
-		return PdfLayout.render(doc -> {
+		return PdfLayout.render(company, doc -> {
 			doc.add(new Paragraph("FACTURE " + s.number(), TITLE));
 			doc.add(new Paragraph("Date : " + date(s.issuedOn()) + " · échéance : " + date(s.dueOn()), NORMAL));
-			doc.add(new Paragraph("Client : " + s.partnerName(), NORMAL));
+			doc.add(PdfLayout.client(s.partnerName(), invoice.partnerIce()));
 			doc.add(new Paragraph("Commande : " + s.orderNumber(), NORMAL));
 			doc.add(new Paragraph(" "));
 

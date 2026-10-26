@@ -2,7 +2,10 @@ package dev.ledgerline.partner;
 
 import java.util.List;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class PartnerService {
@@ -21,8 +24,19 @@ public class PartnerService {
 	}
 
 	public PartnerResponse create(PartnerRequest r) {
-		Partner saved = partners.save(new Partner(r.type(), r.name().trim(), clean(r.city()), clean(r.phone()), clean(r.email())));
-		return PartnerResponse.from(saved);
+		Partner partner = new Partner(r.type(), r.name().trim(), clean(r.city()), clean(r.phone()), clean(r.email()));
+		partner.setLegalIds(clean(r.ice()), clean(r.taxId()), clean(r.tradeRegister()));
+		return PartnerResponse.from(partners.save(partner));
+	}
+
+	// Les factures déjà émises gardent l'ancien nom et l'ancien ICE : elles en ont une copie figée.
+	@Transactional
+	public PartnerResponse update(Long id, PartnerRequest r) {
+		Partner partner = partners.findById(id)
+			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Contact introuvable."));
+		partner.update(r.type(), r.name().trim(), clean(r.city()), clean(r.phone()), clean(r.email()));
+		partner.setLegalIds(clean(r.ice()), clean(r.taxId()), clean(r.tradeRegister()));
+		return PartnerResponse.from(partner);
 	}
 
 	// Un champ facultatif laissé vide est enregistré comme « pas de valeur » (NULL), pas comme "".

@@ -23,5 +23,14 @@ public record PartnerRequest(
 
 		@Email(message = "Email invalide.")
 		@Size(max = 200, message = "L'email fait au plus 200 caractères.")
-		String email) {
+		String email,
+
+		@Pattern(regexp = "^$|^[0-9]{15}$", message = "L'ICE fait exactement 15 chiffres.")
+		String ice,
+
+		@Pattern(regexp = "^$|^[0-9]{1,15}$", message = "L'IF ne contient que des chiffres (15 au plus).")
+		String taxId,
+
+		@Size(max = 50, message = "Le RC fait au plus 50 caractères.")
+		String tradeRegister) {
 }

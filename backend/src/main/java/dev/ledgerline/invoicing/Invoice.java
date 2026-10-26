@@ -35,6 +35,9 @@ public class Invoice {
 
 	private String partnerName;
 
+	// Copie figée, comme le nom : si le client change d'ICE plus tard, la facture garde celui du jour.
+	private String partnerIce;
+
 	private LocalDate issuedOn;
 
 	private LocalDate dueOn;
@@ -67,6 +70,7 @@ public class Invoice {
 	public Invoice(SalesOrder order, LocalDate issuedOn) {
 		this.salesOrder = order;
 		this.partnerName = order.getQuote().getPartner().getName();
+		this.partnerIce = order.getQuote().getPartner().getIce();
 		this.issuedOn = issuedOn;
 		this.dueOn = issuedOn.plusDays(PAYMENT_DAYS);
 		for (QuoteLine line : order.getQuote().getLines()) {
@@ -173,6 +177,10 @@ public class Invoice {
 
 	public String getPartnerName() {
 		return partnerName;
+	}
+
+	public String getPartnerIce() {
+		return partnerIce;
 	}
 
 	public LocalDate getIssuedOn() {

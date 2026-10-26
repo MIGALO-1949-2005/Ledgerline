@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import dev.ledgerline.Company;
 import dev.ledgerline.sales.SalesDtos.OrderResponse;
 import dev.ledgerline.sales.SalesDtos.QuoteRequest;
 import dev.ledgerline.sales.SalesDtos.QuoteResponse;
@@ -25,8 +26,11 @@ public class SalesController {
 
 	private final SalesService service;
 
-	public SalesController(SalesService service) {
+	private final Company company;
+
+	public SalesController(SalesService service, Company company) {
 		this.service = service;
+		this.company = company;
 	}
 
 	@GetMapping("/api/quotes")
@@ -72,7 +76,7 @@ public class SalesController {
 			.contentType(MediaType.APPLICATION_PDF)
 			.header(HttpHeaders.CONTENT_DISPOSITION,
 					ContentDisposition.inline().filename(quote.number() + ".pdf").build().toString())
-			.body(QuotePdf.render(quote));
+			.body(QuotePdf.render(company, quote));
 	}
 
 	@GetMapping("/api/orders")

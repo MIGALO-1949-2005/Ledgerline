@@ -25,6 +25,7 @@ Cette page explique ce qui est déjà prêt, et ce qu'il resterait à faire pour
 6. **Limiter les essais de connexion** (contre les attaques par force brute). C'est à ajouter dans le code ou dans le proxy.
 7. **Mises à jour** : reconstruire les images régulièrement (failles corrigées dans Java, nginx, PostgreSQL).
 8. **Surveiller** : regarder les journaux (`docker compose logs`) et être prévenu si l'appli ne répond plus.
+9. **Identité légale de la société** : remplacer les valeurs fictives de `ledgerline.company.*` par des variables d'environnement (`LEDGERLINE_COMPANY_NAME`, `_ADDRESS`, `_ICE`, `_TAX_ID`, `_TRADE_REGISTER`, `_PROFESSIONAL_TAX`, `_PHONE`, `_EMAIL`). Un ICE qui n'a pas 15 chiffres empêche le démarrage.
 
 ## Vérifier qu'une version est saine
 

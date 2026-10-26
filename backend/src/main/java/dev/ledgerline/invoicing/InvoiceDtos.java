@@ -96,7 +96,7 @@ public final class InvoiceDtos {
 		}
 	}
 
-	public record InvoiceResponse(InvoiceSummary summary, List<LineResponse> lines, List<VatResponse> vatByRate,
+	public record InvoiceResponse(InvoiceSummary summary, String partnerIce, List<LineResponse> lines, List<VatResponse> vatByRate,
 			String totalExclVat, String totalVat, List<PaymentResponse> payments, CreditNoteResponse creditNote,
 			List<ReminderResponse> reminders) {
 
@@ -105,7 +105,7 @@ public final class InvoiceDtos {
 				.map((Map.Entry<BigDecimal, Totals.VatLine> e) -> new VatResponse(e.getKey().toPlainString(),
 						e.getValue().base().toPlainString(), e.getValue().vat().toPlainString()))
 				.toList();
-			return new InvoiceResponse(InvoiceSummary.from(i, today), i.getLines().stream().map(LineResponse::from).toList(),
+			return new InvoiceResponse(InvoiceSummary.from(i, today), i.getPartnerIce(), i.getLines().stream().map(LineResponse::from).toList(),
 					vat, i.getTotalExclVat().toPlainString(), i.getTotalVat().toPlainString(),
 					i.getPayments().stream().map(PaymentResponse::from).toList(), CreditNoteResponse.from(i.getCreditNote()),
 					i.getReminders().stream().map(ReminderResponse::from).toList());
