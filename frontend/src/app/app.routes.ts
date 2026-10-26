@@ -50,6 +50,11 @@ export const routes: Routes = [
       { path: 'effects', title: 'Chèques et LCN', loadComponent: () => import('./invoicing/effects').then((m) => m.Effects) },
       { path: 'invoices/:id', title: 'Facture', loadComponent: () => import('./invoicing/invoice-detail').then((m) => m.InvoiceDetail) },
       { path: 'purchases', title: 'Achats', loadComponent: () => import('./purchasing/purchases').then((m) => m.Purchases) },
+      {
+        path: 'supplier-invoices',
+        title: 'Factures fournisseurs',
+        loadComponent: () => import('./purchasing/supplier-invoices').then((m) => m.SupplierInvoices),
+      },
       { path: 'purchases/:id', title: 'Achat', loadComponent: () => import('./purchasing/purchase-detail').then((m) => m.PurchaseDetail) },
       { path: 'manufacturing', title: 'Fabrication', loadComponent: () => import('./manufacturing/manufacturing').then((m) => m.Manufacturing) },
       { path: 'stock', title: 'Stock', loadComponent: () => import('./stock/stock').then((m) => m.Stock) },

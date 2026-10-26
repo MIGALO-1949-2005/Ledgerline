@@ -31,7 +31,7 @@
   - `src/test/java/dev/ledgerline/` — tests JUnit
 - `frontend/` — écran Angular (lancer avec `npm start`, tests avec `npx ng test`)
   - `src/app/app.ts` / `app.html` — cadre de l'appli : titre, message de `/api/hello`, menu, `<router-outlet>`
-  - `src/app/app.routes.ts` — adresses des pages (`/login`, `/dashboard`, `/users`, `/products`, `/contacts`, `/quotes`, `/quotes/:id`, `/orders`, `/orders/:id/deliveries`, `/invoices`, `/invoices/:id`, `/reminders`, `/effects`, `/audit`, `/vat`, `/accounting`, `/purchases`, `/purchases/:id`, `/manufacturing`, `/stock`), protégées par `authGuard` ; l'accueil dépend du rôle (tableau de bord ou stock)
+  - `src/app/app.routes.ts` — adresses des pages (`/login`, `/dashboard`, `/users`, `/products`, `/contacts`, `/quotes`, `/quotes/:id`, `/orders`, `/orders/:id/deliveries`, `/invoices`, `/invoices/:id`, `/reminders`, `/effects`, `/audit`, `/vat`, `/accounting`, `/purchases`, `/purchases/:id`, `/supplier-invoices`, `/manufacturing`, `/stock`), protégées par `authGuard` ; l'accueil dépend du rôle (tableau de bord ou stock)
   - `src/app/auth/` — connexion : `auth.service.ts` (utilisateur affiché ; le jeton reste dans le cookie HttpOnly), `auth.interceptor.ts` (gère 401), `auth.guard.ts` (`authGuard`, `roleGuard`, `homeFor`), page `login`
   - `src/app/testing.ts` — aide de test (connexion simulée)
   - `src/app/dashboard/` — tableau de bord : cartes de chiffres clés (dont marge brute du mois et valeur du stock), graphique SVG du CA sur 12 mois (sans bibliothèque), top produits
@@ -42,7 +42,7 @@
   - `src/app/accounting/` — page « Comptabilité » (admin) : journal (par journal VT/AC/BQ/CA), grand livre d'un compte avec solde cumulé, balance (clic sur un compte → son grand livre), bouton de rattrapage
   - `src/app/audit/` — page « Journal » (admin) : qui a fait quoi, quand, accepté ou refusé, par pages, filtre par personne ; `audit.service.ts`
   - `src/app/invoicing/` — factures : liste paginée côté serveur (recherche client/numéro, statut, dates, tri par colonne, export CSV), détail (TVA par taux, paiements, formulaire d'encaissement, PDF, annulation par avoir avec confirmation, relances et leurs lettres), page « À relancer » (`reminders.ts`), page « Chèques et LCN » (`effects.ts` : échéancier, remettre, encaissé, impayé avec confirmation), échéance d'un chèque ou d'une LCN dans le formulaire de paiement, `invoicing.service.ts` ; le bouton « Facturer » est sur la page Commandes
-  - `src/app/purchasing/` — achats : liste et création (fournisseurs seulement, préremplissage depuis les alertes de stock), détail avec étapes, envoi et réception, `purchasing.service.ts`
+  - `src/app/purchasing/` — achats : liste et création (fournisseurs seulement, préremplissage depuis les alertes de stock), détail avec étapes, envoi et réception, `purchasing.service.ts` ; facture du fournisseur sur le détail d'un achat reçu, page « Factures fournisseurs » (`supplier-invoices.ts`)
   - `src/app/manufacturing/` — page Fabrication : nomenclature d'un produit (voir, modifier), ordres de fabrication (planifier, terminer), `manufacturing.service.ts`
   - `src/app/users/` — page Utilisateurs (admin) : liste et création de comptes
   - `src/app/download.ts` — `saveFile()` : enregistrer un fichier reçu de l'API (PDF, CSV)

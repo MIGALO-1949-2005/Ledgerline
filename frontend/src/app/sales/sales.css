@@ -152,3 +152,14 @@ td.done {
 .status + a {
   margin-left: 0.5rem;
 }
+
+.row {
+  align-items: end;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+}
+
+.warn {
+  color: #8a1c14;
+}

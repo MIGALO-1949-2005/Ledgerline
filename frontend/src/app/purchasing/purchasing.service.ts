@@ -26,6 +26,31 @@ export interface Purchase {
   totalExclVat: string;
   totalVat: string;
   totalInclVat: string;
+  supplierInvoice?: SupplierInvoice | null; // seulement dans le détail d'un achat
+}
+
+// La facture reçue du fournisseur (son numéro à lui) ; montants figés, copiés de l'achat.
+export interface SupplierInvoice {
+  id: number;
+  number: string;
+  supplierRef: string;
+  supplierId: number;
+  supplierName: string;
+  purchaseId: number;
+  purchaseNumber: string;
+  issuedOn: string;
+  dueOn: string;
+  totalExclVat: string;
+  totalVat: string;
+  totalInclVat: string;
+  overdue: boolean;
+}
+
+// dueOn vide : le serveur met l'échéance légale par défaut (60 jours).
+export interface NewSupplierInvoice {
+  supplierRef: string;
+  issuedOn: string;
+  dueOn: string | null;
 }
 
 export interface NewPurchase {
@@ -63,5 +88,14 @@ export class PurchasingService {
 
   advance(id: number, action: 'send' | 'receive') {
     return this.http.post<Purchase>(`/api/purchases/${id}/${action}`, null);
+  }
+
+  registerInvoice(purchaseId: number, invoice: NewSupplierInvoice) {
+    return this.http.post<SupplierInvoice>(`/api/purchases/${purchaseId}/supplier-invoice`, invoice);
+  }
+
+  // Toutes les factures fournisseurs, la plus proche échéance d'abord.
+  supplierInvoices() {
+    return this.http.get<SupplierInvoice[]>('/api/supplier-invoices');
   }
 }
