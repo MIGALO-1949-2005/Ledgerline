@@ -5,6 +5,15 @@ import { AuthService } from '../auth/auth.service';
 
 const AMOUNT = /^\d+(\.\d{1,2})?$/;
 
+// Les cinq taux de TVA du Maroc (mêmes que MoroccanVat.java) : une liste plutôt qu'un champ libre.
+const VAT_RATES = [
+  { value: '20', label: '20 % (taux normal)' },
+  { value: '14', label: '14 %' },
+  { value: '10', label: '10 %' },
+  { value: '7', label: '7 %' },
+  { value: '0', label: '0 % (exonéré)' },
+];
+
 @Component({
   selector: 'app-products',
   imports: [ReactiveFormsModule],
@@ -16,6 +25,7 @@ export class Products {
   protected readonly canAdd = inject(AuthService).hasRole('ADMIN', 'MAGASINIER');
   private readonly service = inject(ProductService);
 
+  protected readonly vatRates = VAT_RATES;
   protected readonly products = signal<Product[]>([]);
   protected readonly error = signal('');
 
@@ -24,7 +34,7 @@ export class Products {
     name: ['', Validators.required],
     unit: ['PIECE' as Product['unit'], Validators.required],
     unitPrice: ['', [Validators.required, Validators.pattern(AMOUNT)]],
-    vatRate: ['20', [Validators.required, Validators.pattern(AMOUNT)]],
+    vatRate: ['20', Validators.required],
   });
 
   constructor() {

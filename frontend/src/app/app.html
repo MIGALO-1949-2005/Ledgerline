@@ -18,6 +18,7 @@
       @if (auth.hasRole('ADMIN')) {
         <a routerLink="/users" routerLinkActive="active" ariaCurrentWhenActive="page">Utilisateurs</a>
         <a routerLink="/audit" routerLinkActive="active" ariaCurrentWhenActive="page">Journal</a>
+        <a routerLink="/vat" routerLinkActive="active" ariaCurrentWhenActive="page">TVA</a>
       }
       <span class="who">{{ user.name }} ({{ roleLabels[user.role] }})</span>
       <button type="button" (click)="auth.logout()">Se déconnecter</button>

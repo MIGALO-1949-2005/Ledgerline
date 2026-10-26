@@ -40,7 +40,14 @@
       </select>
     </label>
     <label>Prix HT <input formControlName="unitPrice" inputmode="decimal" placeholder="85.00" /></label>
-    <label>TVA % <input formControlName="vatRate" inputmode="decimal" /></label>
+    <label>
+      TVA
+      <select formControlName="vatRate">
+        @for (r of vatRates; track r.value) {
+          <option [value]="r.value">{{ r.label }}</option>
+        }
+      </select>
+    </label>
     <button type="submit" [disabled]="form.invalid">Ajouter</button>
   </form>
 }
