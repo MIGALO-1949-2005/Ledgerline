@@ -23,6 +23,7 @@ services:
   backend:
     build: ./backend
     environment:
+      SPRING_PROFILES_ACTIVE: prod   # charge application-prod.properties
       # « db » = le nom du service ci-dessus : Docker le transforme en adresse sur le réseau privé.
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/ledgerline
       SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}

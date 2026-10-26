@@ -2,7 +2,6 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
-import { fakeToken } from '../testing';
 import { Login } from './login';
 
 describe('Login', () => {
@@ -45,14 +44,14 @@ describe('Login', () => {
   it('goes back to the page asked before login', async () => {
     const { el, http, navigate } = await setup('/contacts');
     fillAndSubmit(el);
-    http.expectOne('/api/auth/login').flush({ token: fakeToken(3600), user: { id: 1, name: 'A', email: 'a', role: 'ADMIN' } });
+    http.expectOne('/api/auth/login').flush({ user: { id: 1, name: 'A', email: 'a', role: 'ADMIN' } });
     expect(navigate).toHaveBeenCalledWith('/contacts');
   });
 
   it('never redirects to another website', async () => {
     const { el, http, navigate } = await setup('//pirate.example');
     fillAndSubmit(el);
-    http.expectOne('/api/auth/login').flush({ token: fakeToken(3600), user: { id: 1, name: 'A', email: 'a', role: 'ADMIN' } });
+    http.expectOne('/api/auth/login').flush({ user: { id: 1, name: 'A', email: 'a', role: 'ADMIN' } });
     expect(navigate).toHaveBeenCalledWith('/');
   });
 });

@@ -1,19 +1,25 @@
-import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpClient, provideHttpClient, withInterceptors, withXsrfConfiguration } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router, RouterStateSnapshot, UrlTree, provideRouter } from '@angular/router';
-import { fakeToken, signInAs } from '../testing';
+import { signInAs } from '../testing';
 import { authGuard } from './auth.guard';
 import { authInterceptor } from './auth.interceptor';
-import { AuthService, isExpired } from './auth.service';
+import { AuthService } from './auth.service';
 
 describe('Authentification (écran)', () => {
-  afterEach(() => sessionStorage.clear());
+  afterEach(() => {
+    sessionStorage.clear();
+    document.cookie = 'XSRF-TOKEN=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
+  });
 
   function setup() {
     TestBed.configureTestingModule({
       providers: [
-        provideHttpClient(withInterceptors([authInterceptor])),
+        provideHttpClient(
+          withInterceptors([authInterceptor]),
+          withXsrfConfiguration({ cookieName: 'XSRF-TOKEN', headerName: 'X-XSRF-TOKEN' }),
+        ),
         provideHttpClientTesting(),
         provideRouter([]),
       ],
@@ -26,45 +32,48 @@ describe('Authentification (écran)', () => {
     };
   }
 
-  it('reads the expiry date inside the token', () => {
-    expect(isExpired(fakeToken(3600))).toBe(false);
-    expect(isExpired(fakeToken(-10))).toBe(true);
-    expect(isExpired('pas-un-jeton')).toBe(true);
-  });
-
-  it('ignores a saved session whose token has expired', () => {
-    sessionStorage.setItem('ledgerline.session', JSON.stringify({ token: fakeToken(-10), user: { role: 'ADMIN' } }));
-    expect(setup().auth.user()).toBeNull();
-  });
-
-  it('keeps the session after login and forgets it after logout', () => {
-    const { auth, backend, router } = setup();
-    const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+  it('keeps only the user (never a token) after login', () => {
+    const { auth, backend } = setup();
     const user = { id: 1, name: 'A', email: 'a@ledgerline.example', role: 'COMMERCIAL' };
 
     auth.login('a@ledgerline.example', 'secret').subscribe();
-    backend.expectOne('/api/auth/login').flush({ token: fakeToken(3600), user });
+    backend.expectOne('/api/auth/login').flush({ user });
     expect(auth.user()?.role).toBe('COMMERCIAL');
     expect(auth.hasRole('ADMIN', 'COMMERCIAL')).toBe(true);
     expect(auth.hasRole('MAGASINIER')).toBe(false);
-    expect(sessionStorage.getItem('ledgerline.session')).not.toBeNull();
+    expect(JSON.parse(sessionStorage.getItem('ledgerline.session')!)).toEqual(user);
+  });
+
+  it('asks the server to clear the cookie at logout', () => {
+    signInAs('ADMIN');
+    const { auth, backend, router } = setup();
+    const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
 
     auth.logout();
+    backend.expectOne({ method: 'POST', url: '/api/auth/logout' }).flush(null, { status: 204, statusText: 'No Content' });
     expect(auth.user()).toBeNull();
     expect(sessionStorage.getItem('ledgerline.session')).toBeNull();
     expect(navigate).toHaveBeenCalledWith(['/login']);
   });
 
-  it('adds the token to API calls only', () => {
+  it('never adds an Authorization header: the browser sends the cookie', () => {
     signInAs('ADMIN');
     const { http, backend } = setup();
     http.get('/api/products').subscribe();
-    http.get('https://autre-site.example/data').subscribe();
-    expect(backend.expectOne('/api/products').request.headers.get('Authorization')).toMatch(/^Bearer /);
-    expect(backend.expectOne('https://autre-site.example/data').request.headers.has('Authorization')).toBe(false);
+    expect(backend.expectOne('/api/products').request.headers.has('Authorization')).toBe(false);
   });
 
-  it('logs out when the server says the session is no longer valid', () => {
+  it('copies the XSRF-TOKEN cookie into the X-XSRF-TOKEN header on writes', () => {
+    signInAs('ADMIN');
+    document.cookie = 'XSRF-TOKEN=jeton-csrf-de-test; path=/';
+    const { http, backend } = setup();
+    http.post('/api/partners', {}).subscribe();
+    http.get('/api/partners').subscribe();
+    expect(backend.expectOne({ method: 'POST', url: '/api/partners' }).request.headers.get('X-XSRF-TOKEN')).toBe('jeton-csrf-de-test');
+    expect(backend.expectOne({ method: 'GET', url: '/api/partners' }).request.headers.has('X-XSRF-TOKEN')).toBe(false);
+  });
+
+  it('goes back to login when the server says the session is over', () => {
     signInAs('ADMIN');
     const { auth, http, backend, router } = setup();
     vi.spyOn(router, 'navigate').mockResolvedValue(true);

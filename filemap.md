@@ -3,6 +3,7 @@
 - `CLAUDE.md` — règles du projet, lues par chaque session
 - `docs/SPEC.md` — objectifs, architecture, modèle de données
 - `docs/PLAN.md` — étapes d'apprentissage à cocher
+- `docs/MISE-EN-LIGNE.md` — liste de contrôle sécurité : ce qui est prêt, ce qu'il resterait pour une vraie mise en ligne
 - `backend/` — serveur Spring Boot 4 (Java 21, Maven : lancer avec `mvnw.cmd spring-boot:run`)
   - `src/main/java/dev/ledgerline/BackendApplication.java` — point de départ du serveur
   - `src/main/java/dev/ledgerline/HelloController.java` — API `GET /api/hello`
@@ -17,17 +18,17 @@
   - `src/main/java/dev/ledgerline/PdfLayout.java` — mise en page commune des PDF (devis `QuotePdf`, facture `InvoicePdf`)
   - `src/main/java/dev/ledgerline/BusinessRuleException.java` — règle métier violée → 409
   - `src/main/java/dev/ledgerline/user/` — utilisateurs et rôles (ADMIN, COMMERCIAL, MAGASINIER), API `/api/users` (ADMIN), `FirstAdmin` crée le 1er admin
-  - `src/main/java/dev/ledgerline/auth/` — `SecurityConfig` (qui a droit à quoi, JWT ; toute écriture non listée est refusée) et `AuthController` (`/api/auth/login`, `/api/auth/me`)
+  - `src/main/java/dev/ledgerline/auth/` — `SecurityConfig` (qui a droit à quoi, JWT, CSRF ; toute écriture non listée est refusée), `AuthCookie` (cookie HttpOnly du jeton), `AuthController` (`/api/auth/login`, `/logout`, `/me`)
   - `src/main/java/dev/ledgerline/ApiErrors.java` — erreurs de l'API en clair : validation `{ "champ": "message" }`, règles métier et conflits `{ "message": ... }`
-  - `src/main/resources/application.properties` — réglages (sans secret)
+  - `src/main/resources/application.properties` — réglages (sans secret) ; `application-prod.properties` — réglages de production (profil `prod`, utilisé par Docker)
   - `src/main/resources/application-local.properties` — secrets locaux : base, clé JWT, premier admin, comptes de démo (ignoré par Git ; modèle : `.example`)
   - `src/main/resources/db/migration/` — migrations Flyway (`V1` produits → `V8` fabrication ; on ajoute, on ne modifie jamais)
   - `src/test/java/dev/ledgerline/` — tests JUnit
 - `frontend/` — écran Angular (lancer avec `npm start`, tests avec `npx ng test`)
   - `src/app/app.ts` / `app.html` — cadre de l'appli : titre, message de `/api/hello`, menu, `<router-outlet>`
   - `src/app/app.routes.ts` — adresses des pages (`/login`, `/dashboard`, `/users`, `/products`, `/contacts`, `/quotes`, `/quotes/:id`, `/orders`, `/invoices`, `/invoices/:id`, `/purchases`, `/purchases/:id`, `/manufacturing`, `/stock`), protégées par `authGuard` ; l'accueil dépend du rôle (tableau de bord ou stock)
-  - `src/app/auth/` — connexion : `auth.service.ts` (session, rôle), `auth.interceptor.ts` (ajoute le jeton, gère 401), `auth.guard.ts` (`authGuard`, `roleGuard`, `homeFor`), page `login`
-  - `src/app/testing.ts` — aides de test (faux jeton, connexion simulée)
+  - `src/app/auth/` — connexion : `auth.service.ts` (utilisateur affiché ; le jeton reste dans le cookie HttpOnly), `auth.interceptor.ts` (gère 401), `auth.guard.ts` (`authGuard`, `roleGuard`, `homeFor`), page `login`
+  - `src/app/testing.ts` — aide de test (connexion simulée)
   - `src/app/dashboard/` — tableau de bord : cartes de chiffres clés, graphique SVG du CA sur 12 mois (sans bibliothèque), top produits
   - `src/app/products/` — page Produits (liste + ajout) et `product.service.ts` (appels à `/api/products`)
   - `src/app/contacts/` — page Contacts (recherche + ajout avec validation) et `partner.service.ts`
@@ -38,7 +39,7 @@
   - `src/app/users/` — page Utilisateurs (admin) : liste et création de comptes
   - `src/app/download.ts` — `saveFile()` : enregistrer un fichier reçu de l'API (PDF)
   - `src/app/stock/` — page Stock : niveaux et alertes, historique par produit, mouvements et seuil (magasinier/admin), `stock.service.ts`
-  - `src/app/app.config.ts` — services globaux (`HttpClient` + intercepteur, routeur avec paramètres liés aux `input()`)
+  - `src/app/app.config.ts` — services globaux (`HttpClient` + intercepteur + en-tête CSRF, routeur avec paramètres liés aux `input()`)
   - `src/app/app.spec.ts` — tests (Vitest)
   - `proxy.conf.json` — envoie `/api/...` vers le backend (port 8080) pendant le développement
 - `docker-compose.yml` — toute l'appli en une commande (`docker compose up --build`, puis http://localhost:8088) : base, backend, frontend
