@@ -73,7 +73,8 @@ public record InvoiceFilter(String q, List<Status> status, @DateTimeFormat(iso =
 	private static Predicate hasStatus(Root<Invoice> root, CriteriaQuery<?> query, CriteriaBuilder cb, Status s) {
 		Subquery<BigDecimal> paidSub = query.subquery(BigDecimal.class);
 		Root<Payment> p = paidSub.from(Payment.class);
-		paidSub.select(cb.sum(p.get("amount"))).where(cb.equal(p.get("invoice"), root));
+		paidSub.select(cb.sum(p.get("amount"))).where(cb.equal(p.get("invoice"), root),
+				cb.or(cb.isNull(p.get("effectStatus")), cb.notEqual(p.get("effectStatus"), Payment.EffectStatus.IMPAYE)));
 		Expression<BigDecimal> paid = cb.coalesce(paidSub, BigDecimal.ZERO);
 
 		Subquery<Long> creditSub = query.subquery(Long.class);

@@ -87,6 +87,11 @@ public class AccountingService {
 			bookkeeper.invoiceIssued(i);
 			for (Payment p : i.getPayments()) {
 				bookkeeper.paymentReceived(i, p);
+				if (p.getEffectStatus() == Payment.EffectStatus.ENCAISSE) {
+					bookkeeper.effectCleared(p);
+				} else if (p.getEffectStatus() == Payment.EffectStatus.IMPAYE) {
+					bookkeeper.effectBounced(p);
+				}
 			}
 			if (i.getCreditNote() != null) {
 				bookkeeper.creditNoteIssued(i);

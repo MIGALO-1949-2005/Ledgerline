@@ -5,6 +5,7 @@ import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.SortedMap;
@@ -82,10 +83,15 @@ public class VatService {
 			return result;
 		}
 		SortedMap<BigDecimal, VatLine> byRate = Totals.vatByRate(invoice.getLines());
+		// Seul l'argent vraiment reçu compte, dans l'ordre où il est arrivé (un chèque compte à son encaissement).
+		List<Payment> encashed = invoice.getPayments().stream()
+			.filter(p -> p.encashedOn() != null)
+			.sorted(Comparator.comparing(Payment::encashedOn).thenComparing(Payment::getId, Comparator.nullsLast(Comparator.naturalOrder())))
+			.toList();
 		BigDecimal paidBefore = ZERO;
-		for (Payment p : invoice.getPayments()) {
+		for (Payment p : encashed) {
 			BigDecimal paidAfter = paidBefore.add(p.getAmount());
-			if (!p.getPaidOn().isBefore(from) && !p.getPaidOn().isAfter(to)) {
+			if (!p.encashedOn().isBefore(from) && !p.encashedOn().isAfter(to)) {
 				for (Map.Entry<BigDecimal, VatLine> e : byRate.entrySet()) {
 					VatLine total = e.getValue();
 					BigDecimal base = share(paidAfter, total.base(), ttc).subtract(share(paidBefore, total.base(), ttc));

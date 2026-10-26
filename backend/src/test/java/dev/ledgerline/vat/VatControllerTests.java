@@ -106,7 +106,7 @@ class VatControllerTests {
 			.andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
 		long invoiceId = ((Number) JsonPath.read(body, "$.summary.id")).longValue();
 		mockMvc.perform(post("/api/invoices/" + invoiceId + "/payments").with(ADMIN).contentType(MediaType.APPLICATION_JSON)
-			.content("{\"amount\":\"60\",\"method\":\"CHEQUE\"}"))
+			.content("{\"amount\":\"60\",\"method\":\"VIREMENT\"}"))
 			.andExpect(status().isCreated());
 		// L'API refuse un paiement daté dans le futur : on le déplace directement en base.
 		entityManager.flush();

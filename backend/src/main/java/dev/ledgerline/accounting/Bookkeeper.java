@@ -20,9 +20,11 @@ public class Bookkeeper {
 
 	// Comptes du plan comptable marocain (CGNC) utilisés par l'appli (créés par V15__accounting.sql).
 	static final String CLIENTS = "3421";
+	static final String BILLS_RECEIVABLE = "3425";
 	static final String VAT_DEDUCTIBLE = "3455";
 	static final String SUPPLIERS = "4411";
 	static final String VAT_COLLECTED = "4455";
+	static final String CHEQUES_TO_CASH = "5111";
 	static final String BANK = "5141";
 	static final String CASH = "5161";
 	static final String PURCHASES = "6111";
@@ -46,14 +48,46 @@ public class Bookkeeper {
 			.credit(VAT_COLLECTED, i.getTotalVat()));
 	}
 
-	// Paiement : l'argent arrive en banque (ou en caisse pour les espèces) ; le client nous doit d'autant moins.
-	// shortcut: chèques et cartes vont directement en banque ; les effets à encaisser arrivent à l'étape 11d.
+	// Paiement : le client nous doit d'autant moins. L'argent arrive en banque (virement, carte) ou en caisse (espèces) ;
+	// un chèque attend en 5111 et une LCN en 3425 tant que la banque ne les a pas encaissés.
 	public void paymentReceived(Invoice i, Payment p) {
-		boolean cash = p.getMethod() == Payment.Method.ESPECES;
-		post(new JournalEntry(cash ? Journal.CA : Journal.BQ, p.getPaidOn(),
-				"Règlement %s – %s (%s)".formatted(i.number(), i.getPartnerName(), p.getMethod()), SourceType.PAIEMENT, p.getId())
-			.debit(cash ? CASH : BANK, p.getAmount())
+		String label = "Règlement %s – %s (%s%s)".formatted(i.number(), i.getPartnerName(), p.getMethod(),
+				p.getReference() == null ? "" : " " + p.getReference());
+		Journal journal;
+		String account;
+		if (p.isEffect()) {
+			journal = Journal.OD;
+			account = effectAccount(p);
+		} else if (p.getMethod() == Payment.Method.ESPECES) {
+			journal = Journal.CA;
+			account = CASH;
+		} else {
+			journal = Journal.BQ;
+			account = BANK;
+		}
+		post(new JournalEntry(journal, p.getPaidOn(), label, SourceType.PAIEMENT, p.getId())
+			.debit(account, p.getAmount())
 			.credit(CLIENTS, p.getAmount()));
+	}
+
+	// Effet encaissé : la banque a crédité le compte, l'effet quitte 5111 ou 3425.
+	public void effectCleared(Payment p) {
+		post(new JournalEntry(Journal.BQ, p.getSettledOn(), "Encaissement %s %s – %s".formatted(p.getMethod(),
+				p.getReference() == null ? "" : p.getReference(), p.getInvoice().number()), SourceType.ENCAISSEMENT, p.getId())
+			.debit(BANK, p.getAmount())
+			.credit(effectAccount(p), p.getAmount()));
+	}
+
+	// Effet impayé : le client nous doit de nouveau la somme. shortcut: les frais bancaires d'impayé ne sont pas comptés.
+	public void effectBounced(Payment p) {
+		post(new JournalEntry(Journal.OD, p.getSettledOn(), "Impayé %s %s – %s".formatted(p.getMethod(),
+				p.getReference() == null ? "" : p.getReference(), p.getInvoice().number()), SourceType.IMPAYE, p.getId())
+			.debit(CLIENTS, p.getAmount())
+			.credit(effectAccount(p), p.getAmount()));
+	}
+
+	private static String effectAccount(Payment p) {
+		return p.getMethod() == Payment.Method.LCN ? BILLS_RECEIVABLE : CHEQUES_TO_CASH;
 	}
 
 	// Avoir : l'écriture de la facture, à l'envers. La vente et la TVA sont annulées, le client ne doit plus rien.

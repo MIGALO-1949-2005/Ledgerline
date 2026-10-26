@@ -83,7 +83,8 @@ public class Invoice {
 	}
 
 	public BigDecimal paid() {
-		return payments.stream().map(Payment::getAmount).reduce(BigDecimal.ZERO.setScale(2), BigDecimal::add);
+		// Un chèque ou une LCN impayé ne compte plus comme payé.
+		return payments.stream().filter(Payment::counts).map(Payment::getAmount).reduce(BigDecimal.ZERO.setScale(2), BigDecimal::add);
 	}
 
 	// Une facture annulée par un avoir ne doit plus rien.
@@ -148,13 +149,18 @@ public class Invoice {
 
 	// On ne peut jamais encaisser plus que ce qui reste dû.
 	public Payment pay(BigDecimal amount, LocalDate paidOn, Payment.Method method, String reference) {
+		return pay(amount, paidOn, method, reference, null);
+	}
+
+	// dueOn : échéance d'une LCN (obligatoire) ou d'un chèque (sinon payable à vue) ; ignorée pour les autres.
+	public Payment pay(BigDecimal amount, LocalDate paidOn, Payment.Method method, String reference, LocalDate dueOn) {
 		if (creditNote != null) {
 			throw new BusinessRuleException("La facture %s est annulée par un avoir : plus de paiement possible.".formatted(number()));
 		}
 		if (amount.compareTo(remaining()) > 0) {
 			throw new BusinessRuleException("Paiement trop élevé : il reste %s à payer sur %s.".formatted(remaining(), number()));
 		}
-		Payment payment = new Payment(this, amount, paidOn, method, reference);
+		Payment payment = new Payment(this, amount, paidOn, method, reference, dueOn);
 		payments.add(payment);
 		return payment;
 	}

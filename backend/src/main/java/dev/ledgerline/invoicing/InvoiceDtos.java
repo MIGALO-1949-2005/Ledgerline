@@ -27,7 +27,8 @@ public final class InvoiceDtos {
 			BigDecimal amount,
 			@PastOrPresent(message = "La date de paiement ne peut pas être dans le futur.") LocalDate paidOn,
 			@NotNull(message = "Le mode de paiement est obligatoire.") Payment.Method method,
-			@Size(max = 100, message = "La référence fait au plus 100 caractères.") String reference) {
+			@Size(max = 100, message = "La référence fait au plus 100 caractères.") String reference,
+			LocalDate dueOn) {
 	}
 
 	public record InvoiceSummary(Long id, String number, Long orderId, String orderNumber, String partnerName,
@@ -54,11 +55,13 @@ public final class InvoiceDtos {
 	public record VatResponse(String rate, String base, String vat) {
 	}
 
-	public record PaymentResponse(Long id, String amount, LocalDate paidOn, Payment.Method method, String reference) {
+	// effectStatus, dueOn et settledOn sont null pour un paiement direct (virement, espèces, carte).
+	public record PaymentResponse(Long id, String amount, LocalDate paidOn, Payment.Method method, String reference,
+			Payment.EffectStatus effectStatus, LocalDate dueOn, LocalDate settledOn) {
 
 		static PaymentResponse from(Payment p) {
 			return new PaymentResponse(p.getId(), p.getAmount().toPlainString(), p.getPaidOn(), p.getMethod(),
-					p.getReference());
+					p.getReference(), p.getEffectStatus(), p.getDueOn(), p.getSettledOn());
 		}
 	}
 

@@ -103,7 +103,7 @@ public class InvoiceService {
 		}
 		String reference = r.reference() == null || r.reference().isBlank() ? null : r.reference().trim();
 		// "200" → 200.00 : toujours 2 décimales (sans arrondi, @Digits en garantit au plus 2).
-		Payment payment = invoice.pay(r.amount().setScale(2), paidOn, r.method(), reference);
+		Payment payment = invoice.pay(r.amount().setScale(2), paidOn, r.method(), reference, r.dueOn());
 		invoices.flush(); // le paiement reçoit son id, dont l'écriture a besoin
 		bookkeeper.paymentReceived(invoice, payment);
 		return InvoiceResponse.from(invoice, LocalDate.now(clock));

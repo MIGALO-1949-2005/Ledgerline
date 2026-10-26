@@ -20,7 +20,7 @@ import jakarta.persistence.OrderBy;
 public class JournalEntry {
 
 	public enum Journal {
-		VT("Ventes"), AC("Achats"), BQ("Banque"), CA("Caisse");
+		VT("Ventes"), AC("Achats"), BQ("Banque"), CA("Caisse"), OD("Opérations diverses");
 
 		private final String title;
 
@@ -33,7 +33,7 @@ public class JournalEntry {
 		}
 	}
 
-	public enum SourceType { FACTURE, PAIEMENT, AVOIR, ACHAT }
+	public enum SourceType { FACTURE, PAIEMENT, AVOIR, ACHAT, ENCAISSEMENT, IMPAYE }
 
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)

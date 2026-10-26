@@ -66,7 +66,7 @@ class VatServiceTests {
 	@Test
 	void roundingNeverLosesACentAcrossPayments() {
 		Invoice invoice = invoice();
-		invoice.pay(new BigDecimal("100.00"), LocalDate.of(2026, 10, 10), Method.CHEQUE, "CHQ-1");
+		invoice.pay(new BigDecimal("100.00"), LocalDate.of(2026, 10, 10), Method.VIREMENT, null);
 		invoice.pay(new BigDecimal("127.00"), LocalDate.of(2026, 11, 5), Method.VIREMENT, null);
 
 		var october = VatService.collectedOn(invoice, OCT_1, OCT_31);
@@ -78,6 +78,27 @@ class VatServiceTests {
 		assertThat(at(november, "20").vat()).isEqualByComparingTo("11.19");
 		assertThat(at(november, "7").vat()).isEqualByComparingTo("3.92");
 		assertThat(at(october, "20").base().add(at(november, "20").base())).isEqualByComparingTo("100.00");
+	}
+
+	@Test
+	void aChequeCountsOnlyOnTheDayItIsCashed() {
+		Invoice invoice = invoice();
+		var cheque = invoice.pay(new BigDecimal("227.00"), LocalDate.of(2026, 10, 28), Method.CHEQUE, "CHQ-1");
+		assertThat(VatService.collectedOn(invoice, OCT_1, OCT_31)).isEmpty(); // reçu, pas encore encaissé
+		cheque.deposit();
+		cheque.clear(LocalDate.of(2026, 11, 3));
+		assertThat(VatService.collectedOn(invoice, OCT_1, OCT_31)).isEmpty();
+		var november = VatService.collectedOn(invoice, LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30));
+		assertThat(at(november, "20").vat()).isEqualByComparingTo("20.00");
+	}
+
+	@Test
+	void aBouncedChequeNeverCounts() {
+		Invoice invoice = invoice();
+		var cheque = invoice.pay(new BigDecimal("227.00"), LocalDate.of(2026, 10, 2), Method.CHEQUE, "CHQ-2");
+		cheque.deposit();
+		cheque.bounce(LocalDate.of(2026, 10, 5));
+		assertThat(VatService.collectedOn(invoice, OCT_1, OCT_31)).isEmpty();
 	}
 
 	@Test
