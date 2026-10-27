@@ -101,7 +101,7 @@ class SupplierInvoiceTests {
 		mockMvc.perform(get("/api/purchases/" + id).with(ADMIN))
 			.andExpect(jsonPath("$.supplierInvoice.supplierRef").value("FV-2026-001"));
 		mockMvc.perform(get("/api/supplier-invoices").with(ADMIN))
-			.andExpect(jsonPath("$[?(@.supplierRef == 'FV-2026-001')].supplierName").value("Fournisseur FF Test"));
+			.andExpect(jsonPath("$.invoices[?(@.supplierRef == 'FV-2026-001')].supplierName").value("Fournisseur FF Test"));
 	}
 
 	@Test

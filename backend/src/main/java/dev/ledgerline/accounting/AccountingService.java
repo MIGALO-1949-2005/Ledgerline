@@ -22,6 +22,8 @@ import dev.ledgerline.invoicing.InvoiceRepository;
 import dev.ledgerline.invoicing.Payment;
 import dev.ledgerline.purchasing.PurchaseOrder;
 import dev.ledgerline.purchasing.PurchaseOrderRepository;
+import dev.ledgerline.purchasing.SupplierInvoice;
+import dev.ledgerline.purchasing.SupplierInvoiceRepository;
 
 // Les états comptables (journal, grand livre, balance) et le rattrapage des documents d'avant la comptabilité.
 @Service
@@ -65,12 +67,15 @@ public class AccountingService {
 
 	private final PurchaseOrderRepository purchases;
 
+	private final SupplierInvoiceRepository supplierInvoices;
+
 	private final Bookkeeper bookkeeper;
 
 	private final JdbcTemplate jdbc;
 
 	public AccountingService(JournalEntryRepository entries, InvoiceRepository invoices, PurchaseOrderRepository purchases,
-			Bookkeeper bookkeeper, JdbcTemplate jdbc) {
+			Bookkeeper bookkeeper, JdbcTemplate jdbc, SupplierInvoiceRepository supplierInvoices) {
+		this.supplierInvoices = supplierInvoices;
 		this.entries = entries;
 		this.invoices = invoices;
 		this.purchases = purchases;
@@ -101,6 +106,9 @@ public class AccountingService {
 			if (p.getStatus() == PurchaseOrder.Status.RECUE) {
 				bookkeeper.purchaseReceived(p);
 			}
+		}
+		for (SupplierInvoice f : supplierInvoices.allByDueDate()) {
+			f.getPayments().forEach(bookkeeper::supplierPaid);
 		}
 		entries.flush();
 		return new CatchUp((int) (entries.count() - before));

@@ -64,6 +64,7 @@ public class SecurityConfig {
 				.requestMatchers("/api/audit").hasRole("ADMIN")
 				.requestMatchers("/api/vat").hasRole("ADMIN")
 				.requestMatchers("/api/accounting/**").hasRole("ADMIN")
+				.requestMatchers(HttpMethod.POST, "/api/supplier-invoices/*/payments").hasRole("ADMIN")
 				.requestMatchers("/api/dashboard").hasAnyRole("ADMIN", "COMMERCIAL")
 				.requestMatchers(HttpMethod.POST, "/api/products").hasAnyRole("ADMIN", "MAGASINIER")
 				.requestMatchers(HttpMethod.POST, "/api/partners").hasAnyRole("ADMIN", "COMMERCIAL")

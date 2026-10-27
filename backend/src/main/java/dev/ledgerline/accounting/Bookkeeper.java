@@ -11,6 +11,8 @@ import dev.ledgerline.invoicing.CreditNote;
 import dev.ledgerline.invoicing.Invoice;
 import dev.ledgerline.invoicing.Payment;
 import dev.ledgerline.purchasing.PurchaseOrder;
+import dev.ledgerline.purchasing.SupplierInvoice;
+import dev.ledgerline.purchasing.SupplierPayment;
 import dev.ledgerline.sales.Totals;
 
 // Le « comptable » de l'appli : pour chaque document, il sait quels comptes du CGNC débiter et créditer.
@@ -110,6 +112,17 @@ public class Bookkeeper {
 			.debit(PURCHASES, t.exclVat())
 			.debit(VAT_DEDUCTIBLE, t.vat())
 			.credit(SUPPLIERS, t.inclVat()));
+	}
+
+	// Règlement d'un fournisseur : notre dette (4411) diminue, l'argent sort de la banque ou de la caisse.
+	public void supplierPaid(SupplierPayment p) {
+		boolean cash = p.getMethod() == SupplierPayment.Method.ESPECES;
+		SupplierInvoice f = p.getSupplierInvoice();
+		post(new JournalEntry(cash ? Journal.CA : Journal.BQ, p.getPaidOn(), "Règlement fournisseur %s – %s (%s%s)".formatted(
+				f.getSupplierRef(), f.getPartner().getName(), p.getMethod(), p.getReference() == null ? "" : " " + p.getReference()),
+				SourceType.REGLEMENT_FRS, p.getId())
+			.debit(SUPPLIERS, p.getAmount())
+			.credit(cash ? CASH : BANK, p.getAmount()));
 	}
 
 	// Un document = une écriture, jamais deux (la contrainte UNIQUE de la base le garantit aussi).

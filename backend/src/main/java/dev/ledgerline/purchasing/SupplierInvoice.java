@@ -2,17 +2,22 @@ package dev.ledgerline.purchasing;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 
 import dev.ledgerline.BusinessRuleException;
 import dev.ledgerline.partner.Partner;
 import dev.ledgerline.sales.Totals;
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
 import jakarta.persistence.OneToOne;
+import jakarta.persistence.OrderBy;
 
 // La facture reçue du fournisseur pour un achat réceptionné. Ses montants sont ceux de l'achat, figés.
 @Entity
@@ -45,6 +50,12 @@ public class SupplierInvoice {
 
 	private BigDecimal totalInclVat;
 
+	@OneToMany(mappedBy = "supplierInvoice", cascade = CascadeType.ALL)
+	@OrderBy("paidOn, id")
+	private List<SupplierPayment> payments = new ArrayList<>();
+
+	public enum Status { NON_PAYEE, PARTIELLE, PAYEE }
+
 	protected SupplierInvoice() {
 	}
 
@@ -68,9 +79,41 @@ public class SupplierInvoice {
 		this.totalInclVat = t.inclVat();
 	}
 
-	// En retard = échéance dépassée. shortcut: le « reste à payer » arrive avec les paiements fournisseurs (12b).
+	public BigDecimal paid() {
+		return payments.stream().map(SupplierPayment::getAmount).reduce(BigDecimal.ZERO.setScale(2), BigDecimal::add);
+	}
+
+	public BigDecimal remaining() {
+		return totalInclVat.subtract(paid());
+	}
+
+	public Status status() {
+		if (remaining().signum() == 0) {
+			return Status.PAYEE;
+		}
+		return paid().signum() > 0 ? Status.PARTIELLE : Status.NON_PAYEE;
+	}
+
+	// En retard = échéance dépassée et pas encore tout payé.
 	public boolean isOverdue(LocalDate today) {
-		return today.isAfter(dueOn);
+		return today.isAfter(dueOn) && status() != Status.PAYEE;
+	}
+
+	// On ne paie jamais plus que ce qui reste dû, ni avant la date de la facture.
+	public SupplierPayment pay(BigDecimal amount, LocalDate paidOn, SupplierPayment.Method method, String reference) {
+		if (amount.compareTo(remaining()) > 0) {
+			throw new BusinessRuleException("Paiement trop élevé : il reste %s à payer sur la facture %s.".formatted(remaining(), supplierRef));
+		}
+		if (paidOn.isBefore(issuedOn)) {
+			throw new BusinessRuleException("Un paiement ne peut pas être daté d'avant la facture du fournisseur.");
+		}
+		SupplierPayment payment = new SupplierPayment(this, amount, paidOn, method, reference);
+		payments.add(payment);
+		return payment;
+	}
+
+	public List<SupplierPayment> getPayments() {
+		return payments;
 	}
 
 	public String number() {

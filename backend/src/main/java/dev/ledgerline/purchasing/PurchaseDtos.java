@@ -76,14 +76,40 @@ public final class PurchaseDtos {
 
 	public record SupplierInvoiceResponse(Long id, String number, String supplierRef, Long supplierId, String supplierName,
 			Long purchaseId, String purchaseNumber, LocalDate issuedOn, LocalDate dueOn, String totalExclVat, String totalVat,
-			String totalInclVat, boolean overdue) {
+			String totalInclVat, String paid, String remaining, SupplierInvoice.Status status, boolean overdue,
+			List<SupplierPaymentResponse> payments) {
 
 		static SupplierInvoiceResponse from(SupplierInvoice f, LocalDate today) {
 			return new SupplierInvoiceResponse(f.getId(), f.number(), f.getSupplierRef(), f.getPartner().getId(),
 					f.getPartner().getName(), f.getPurchaseOrder().getId(), f.getPurchaseOrder().number(), f.getIssuedOn(),
 					f.getDueOn(), f.getTotalExclVat().toPlainString(), f.getTotalVat().toPlainString(),
-					f.getTotalInclVat().toPlainString(), f.isOverdue(today));
+					f.getTotalInclVat().toPlainString(), f.paid().toPlainString(), f.remaining().toPlainString(), f.status(),
+					f.isOverdue(today), f.getPayments().stream().map(SupplierPaymentResponse::from).toList());
 		}
+	}
+
+	public record SupplierPaymentResponse(Long id, String amount, LocalDate paidOn, SupplierPayment.Method method,
+			String reference) {
+
+		static SupplierPaymentResponse from(SupplierPayment p) {
+			return new SupplierPaymentResponse(p.getId(), p.getAmount().toPlainString(), p.getPaidOn(), p.getMethod(),
+					p.getReference());
+		}
+	}
+
+	// paidOn facultatif : aujourd'hui par défaut.
+	public record SupplierPaymentRequest(
+			@NotNull(message = "Le montant est obligatoire.")
+			@DecimalMin(value = "0", inclusive = false, message = "Le montant doit être positif.")
+			@Digits(integer = 10, fraction = 2, message = "Montant : 2 décimales au plus.") BigDecimal amount,
+			@PastOrPresent(message = "La date de paiement ne peut pas être dans le futur.") LocalDate paidOn,
+			@NotNull(message = "Le mode de paiement est obligatoire.") SupplierPayment.Method method,
+			@Size(max = 100, message = "La référence fait au plus 100 caractères.") String reference) {
+	}
+
+	// L'échéancier fournisseurs : les factures (la plus proche échéance d'abord) et ce qu'on doit encore,
+	// calculé ici en BigDecimal (l'écran n'additionne jamais de montants).
+	public record SupplierLedger(List<SupplierInvoiceResponse> invoices, String totalToPay, String overdueToPay) {
 	}
 
 }

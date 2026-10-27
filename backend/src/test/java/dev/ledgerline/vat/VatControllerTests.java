@@ -29,6 +29,9 @@ import dev.ledgerline.partner.PartnerRepository;
 import dev.ledgerline.product.Product;
 import dev.ledgerline.product.ProductRepository;
 import dev.ledgerline.purchasing.PurchaseDtos.PurchaseRequest;
+import dev.ledgerline.purchasing.PurchaseDtos.SupplierInvoiceRequest;
+import dev.ledgerline.purchasing.PurchaseDtos.SupplierPaymentRequest;
+import dev.ledgerline.purchasing.SupplierPayment;
 import dev.ledgerline.purchasing.PurchaseService;
 import dev.ledgerline.sales.SalesDtos.LineRequest;
 import dev.ledgerline.sales.SalesDtos.QuoteRequest;
@@ -114,24 +117,27 @@ class VatControllerTests {
 		entityManager.clear();
 	}
 
-	// Un achat de 2 × 100 HT à 14 % (TVA 28), réceptionné dans le mois testé.
-	private void receivedPurchase() {
+	// Un achat de 2 × 100 HT à 14 % (TVA 28) : reçu, facturé par le fournisseur, et PAYÉ dans le mois testé.
+	private void paidPurchase() {
 		Product p = product("14");
 		Partner supplier = partners.save(new Partner(Partner.Type.SUPPLIER, "Fournisseur TVA Test", null, null, null));
 		Long id = purchasing.create(new PurchaseRequest(supplier.getId(),
 				List.of(new dev.ledgerline.purchasing.PurchaseDtos.LineRequest(p.getId(), new BigDecimal("2"), new BigDecimal("100.00"))))).id();
 		purchasing.send(id);
 		purchasing.receive(id);
+		Long invoiceId = purchasing.registerInvoice(id, new SupplierInvoiceRequest("FV-TVA-1", LocalDate.now(), null)).id();
+		purchasing.paySupplier(invoiceId, new SupplierPaymentRequest(new BigDecimal("228.00"), null, SupplierPayment.Method.VIREMENT, null));
+		// L'API refuse un paiement daté dans le futur : on le déplace directement en base.
 		entityManager.flush();
-		jdbc.update("update purchase_order set received_at = ? where id = ?",
-				java.sql.Timestamp.valueOf(MONTH.plusDays(3).atTime(10, 0)), id);
+		jdbc.update("update supplier_payment set paid_on = ? where supplier_invoice_id = ?",
+				java.sql.Date.valueOf(MONTH.plusDays(3)), invoiceId);
 		entityManager.clear();
 	}
 
 	@Test
 	void vatIsCollectedOnPaymentAndDeductedOnPurchases() throws Exception {
 		halfPaidInvoice();
-		receivedPurchase();
+		paidPurchase();
 		report()
 			.andExpect(status().isOk())
 			// La moitié de la facture est payée : la moitié de sa TVA (20 → 10) est due.
@@ -143,6 +149,18 @@ class VatControllerTests {
 			// 10 collectés − 28 récupérables = crédit de 18, rien à payer ce mois-ci.
 			.andExpect(jsonPath("$.toPay").value("0.00"))
 			.andExpect(jsonPath("$.credit").value("18.00"));
+	}
+
+	@Test
+	void aPurchaseNotYetPaidGivesNoVatBack() throws Exception {
+		Product p = product("14");
+		Partner supplier = partners.save(new Partner(Partner.Type.SUPPLIER, "Fournisseur TVA Test 2", null, null, null));
+		Long id = purchasing.create(new PurchaseRequest(supplier.getId(),
+				List.of(new dev.ledgerline.purchasing.PurchaseDtos.LineRequest(p.getId(), BigDecimal.ONE, new BigDecimal("100.00"))))).id();
+		purchasing.send(id);
+		purchasing.receive(id); // reçu, mais ni facturé ni payé
+		mockMvc.perform(get("/api/vat").with(ADMIN).param("from", LocalDate.now().toString()).param("to", LocalDate.now().toString()))
+			.andExpect(jsonPath("$.deductible[?(@.rate == '14')]").isEmpty());
 	}
 
 	@Test

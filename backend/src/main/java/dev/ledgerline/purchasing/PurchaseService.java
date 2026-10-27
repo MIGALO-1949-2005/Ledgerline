@@ -1,5 +1,6 @@
 package dev.ledgerline.purchasing;
 
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
@@ -19,6 +20,8 @@ import dev.ledgerline.purchasing.PurchaseDtos.LineRequest;
 import dev.ledgerline.purchasing.PurchaseDtos.PurchaseRequest;
 import dev.ledgerline.purchasing.PurchaseDtos.PurchaseResponse;
 import dev.ledgerline.purchasing.PurchaseDtos.SupplierInvoiceRequest;
+import dev.ledgerline.purchasing.PurchaseDtos.SupplierLedger;
+import dev.ledgerline.purchasing.PurchaseDtos.SupplierPaymentRequest;
 import dev.ledgerline.purchasing.PurchaseDtos.SupplierInvoiceResponse;
 import dev.ledgerline.stock.StockService;
 
@@ -113,9 +116,26 @@ public class PurchaseService {
 
 	// shortcut: toutes les factures fournisseurs d'un coup ; la pagination viendra si la liste grossit.
 	@Transactional(readOnly = true)
-	public List<SupplierInvoiceResponse> supplierInvoices() {
+	public SupplierLedger supplierInvoices() {
 		LocalDate today = LocalDate.now(clock);
-		return supplierInvoices.allByDueDate().stream().map(f -> SupplierInvoiceResponse.from(f, today)).toList();
+		List<SupplierInvoice> all = supplierInvoices.allByDueDate();
+		BigDecimal toPay = all.stream().map(SupplierInvoice::remaining).reduce(BigDecimal.ZERO.setScale(2), BigDecimal::add);
+		BigDecimal overdue = all.stream().filter(f -> f.isOverdue(today)).map(SupplierInvoice::remaining)
+			.reduce(BigDecimal.ZERO.setScale(2), BigDecimal::add);
+		return new SupplierLedger(all.stream().map(f -> SupplierInvoiceResponse.from(f, today)).toList(),
+				toPay.toPlainString(), overdue.toPlainString());
+	}
+
+	// Payer une facture fournisseur. Verrou : deux paiements simultanés ne dépassent pas le reste dû.
+	public SupplierInvoiceResponse paySupplier(Long supplierInvoiceId, SupplierPaymentRequest r) {
+		SupplierInvoice f = supplierInvoices.findByIdForUpdate(supplierInvoiceId)
+			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Facture fournisseur introuvable."));
+		LocalDate paidOn = r.paidOn() != null ? r.paidOn() : LocalDate.now(clock);
+		String reference = r.reference() == null || r.reference().isBlank() ? null : r.reference().trim();
+		SupplierPayment payment = f.pay(r.amount().setScale(2), paidOn, r.method(), reference);
+		supplierInvoices.flush(); // le paiement reçoit son id, dont l'écriture a besoin
+		bookkeeper.supplierPaid(payment);
+		return SupplierInvoiceResponse.from(f, LocalDate.now(clock));
 	}
 
 	private PurchaseOrder lock(Long id) {
