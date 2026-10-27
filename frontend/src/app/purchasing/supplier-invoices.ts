@@ -1,10 +1,10 @@
 import { DatePipe } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { PurchasingService, SupplierInvoice } from './purchasing.service';
+import { PurchasingService, SUPPLIER_STATUS_LABEL, SupplierLedger } from './purchasing.service';
 
-// Les factures reçues des fournisseurs, la plus proche échéance d'abord : ce qu'il faudra payer en premier.
-// shortcut: pas encore de « reste à payer » ni de total : ils arrivent avec les paiements fournisseurs (12b).
+// L'échéancier fournisseurs : ce qu'il faut payer, la plus proche échéance en haut.
+// Les totaux viennent du serveur : l'écran n'additionne jamais d'argent.
 @Component({
   selector: 'app-supplier-invoices',
   imports: [DatePipe, RouterLink],
@@ -12,15 +12,26 @@ import { PurchasingService, SupplierInvoice } from './purchasing.service';
   styleUrl: '../sales/sales.css',
 })
 export class SupplierInvoices {
-  protected readonly invoices = signal<SupplierInvoice[] | null>(null);
+  protected readonly statusLabel = SUPPLIER_STATUS_LABEL;
+  protected readonly ledger = signal<SupplierLedger | null>(null);
+  // Par défaut, seulement ce qui reste à payer : c'est la liste de travail.
+  protected readonly onlyToPay = signal(true);
+  protected readonly shown = computed(() => {
+    const invoices = this.ledger()?.invoices ?? [];
+    return this.onlyToPay() ? invoices.filter((f) => f.status !== 'PAYEE') : invoices;
+  });
   protected readonly error = signal('');
 
   constructor() {
     inject(PurchasingService)
       .supplierInvoices()
       .subscribe({
-        next: (list) => this.invoices.set(list),
+        next: (ledger) => this.ledger.set(ledger),
         error: () => this.error.set('Impossible de charger les factures fournisseurs.'),
       });
+  }
+
+  protected toggle(event: Event) {
+    this.onlyToPay.set((event.target as HTMLInputElement).checked);
   }
 }

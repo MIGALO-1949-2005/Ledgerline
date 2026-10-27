@@ -4,9 +4,19 @@ import { Component, computed, inject, input, numberAttribute, signal } from '@an
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../auth/auth.service';
-import { NEXT_STEP, Purchase, PurchasingService, STATUS_LABEL } from './purchasing.service';
+import {
+  NEXT_STEP,
+  Purchase,
+  PurchasingService,
+  STATUS_LABEL,
+  SUPPLIER_METHOD_LABEL,
+  SUPPLIER_STATUS_LABEL,
+  SupplierInvoice,
+  SupplierPaymentMethod,
+} from './purchasing.service';
 
 const STEPS = ['BROUILLON', 'ENVOYEE', 'RECUE'] as const;
+const AMOUNT = /^\d+(\.\d{1,2})?$/;
 
 @Component({
   selector: 'app-purchase-detail',
@@ -20,6 +30,11 @@ export class PurchaseDetail {
   readonly id = input.required({ transform: numberAttribute });
 
   protected readonly canEdit = inject(AuthService).hasRole('ADMIN', 'MAGASINIER');
+  // Payer, c'est de l'argent qui sort : l'admin seulement.
+  protected readonly canPay = inject(AuthService).hasRole('ADMIN');
+  protected readonly supplierStatusLabel = SUPPLIER_STATUS_LABEL;
+  protected readonly methodLabel = SUPPLIER_METHOD_LABEL;
+  protected readonly methods = Object.keys(SUPPLIER_METHOD_LABEL) as SupplierPaymentMethod[];
   protected readonly statusLabel = STATUS_LABEL;
   protected readonly steps = STEPS;
   protected readonly purchase = signal<Purchase | null>(null);
@@ -40,9 +55,20 @@ export class PurchaseDetail {
     dueOn: [''],
   });
 
+  // Par défaut on propose de payer tout le reste : le cas le plus courant.
+  protected readonly payForm = inject(NonNullableFormBuilder).group({
+    amount: ['', [Validators.required, Validators.pattern(AMOUNT)]],
+    paidOn: [this.maxDate, Validators.required],
+    method: ['VIREMENT' as SupplierPaymentMethod],
+    reference: ['', Validators.maxLength(100)],
+  });
+
   ngOnInit() {
     this.purchasing.purchase(this.id()).subscribe({
-      next: (p) => this.purchase.set(p),
+      next: (p) => {
+        this.purchase.set(p);
+        if (p.supplierInvoice) this.resetPayForm(p.supplierInvoice);
+      },
       error: (e: HttpErrorResponse) => this.error.set(e.status === 404 ? 'Achat introuvable.' : "Impossible de charger l'achat."),
     });
   }
@@ -80,12 +106,42 @@ export class PurchaseDetail {
       next: (invoice) => {
         this.busy.set(false);
         this.purchase.update((p) => (p ? { ...p, supplierInvoice: invoice } : p));
+        this.resetPayForm(invoice);
         this.saved.set(`Facture ${invoice.supplierRef} enregistrée (${invoice.number}), à payer avant le ${formatDate(invoice.dueOn, 'dd/MM/yyyy', 'en')}.`);
       },
       error: (e: HttpErrorResponse) => {
         this.busy.set(false);
         const err = e.error ?? {};
         this.error.set(err.message ?? err.supplierRef ?? err.issuedOn ?? 'Facture refusée par le serveur.');
+      },
+    });
+  }
+
+  private resetPayForm(invoice: SupplierInvoice) {
+    this.payForm.reset({ amount: invoice.remaining, paidOn: this.maxDate, method: 'VIREMENT', reference: '' });
+  }
+
+  protected paySupplier() {
+    const invoice = this.purchase()?.supplierInvoice;
+    if (!invoice || this.busy()) return;
+    if (this.payForm.invalid) {
+      this.error.set('Montant positif (2 décimales au plus) et date obligatoires.');
+      return;
+    }
+    this.busy.set(true);
+    this.error.set('');
+    this.saved.set('');
+    this.purchasing.paySupplier(invoice.id, this.payForm.getRawValue()).subscribe({
+      next: (updated) => {
+        this.busy.set(false);
+        this.purchase.update((p) => (p ? { ...p, supplierInvoice: updated } : p));
+        this.resetPayForm(updated);
+        this.saved.set(updated.status === 'PAYEE' ? `Facture ${updated.supplierRef} entièrement payée.` : `Paiement enregistré : il reste ${updated.remaining} à payer.`);
+      },
+      error: (e: HttpErrorResponse) => {
+        this.busy.set(false);
+        const err = e.error ?? {};
+        this.error.set(err.message ?? err.amount ?? err.paidOn ?? err.method ?? 'Paiement refusé par le serveur.');
       },
     });
   }

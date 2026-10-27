@@ -43,7 +43,48 @@ export interface SupplierInvoice {
   totalExclVat: string;
   totalVat: string;
   totalInclVat: string;
-  overdue: boolean;
+  paid: string;
+  remaining: string;
+  status: SupplierInvoiceStatus;
+  overdue: boolean; // échéance dépassée et pas tout payé
+  payments: SupplierPayment[];
+}
+
+export type SupplierInvoiceStatus = 'NON_PAYEE' | 'PARTIELLE' | 'PAYEE';
+export type SupplierPaymentMethod = 'VIREMENT' | 'CHEQUE' | 'ESPECES';
+
+export const SUPPLIER_STATUS_LABEL: Record<SupplierInvoiceStatus, string> = {
+  NON_PAYEE: 'Non payée',
+  PARTIELLE: 'Payée en partie',
+  PAYEE: 'Payée',
+};
+
+export const SUPPLIER_METHOD_LABEL: Record<SupplierPaymentMethod, string> = {
+  VIREMENT: 'Virement',
+  CHEQUE: 'Chèque',
+  ESPECES: 'Espèces',
+};
+
+export interface SupplierPayment {
+  id: number;
+  amount: string;
+  paidOn: string;
+  method: SupplierPaymentMethod;
+  reference: string | null;
+}
+
+export interface NewSupplierPayment {
+  amount: string;
+  paidOn: string;
+  method: SupplierPaymentMethod;
+  reference: string;
+}
+
+// L'échéancier : les factures (la plus proche échéance d'abord) et les totaux calculés par le serveur.
+export interface SupplierLedger {
+  invoices: SupplierInvoice[];
+  totalToPay: string;
+  overdueToPay: string;
 }
 
 // dueOn vide : le serveur met l'échéance légale par défaut (60 jours).
@@ -96,6 +137,11 @@ export class PurchasingService {
 
   // Toutes les factures fournisseurs, la plus proche échéance d'abord.
   supplierInvoices() {
-    return this.http.get<SupplierInvoice[]>('/api/supplier-invoices');
+    return this.http.get<SupplierLedger>('/api/supplier-invoices');
+  }
+
+  // Payer un fournisseur (admin seulement, le serveur le vérifie aussi).
+  paySupplier(supplierInvoiceId: number, payment: NewSupplierPayment) {
+    return this.http.post<SupplierInvoice>(`/api/supplier-invoices/${supplierInvoiceId}/payments`, payment);
   }
 }
