@@ -73,6 +73,11 @@ public final class SalesDtos {
 
 		static OrderResponse from(SalesOrder o, BigDecimal costOfGoods, List<Long> invoiceIds, Map<Long, BigDecimal> delivered) {
 			Quote q = o.getQuote();
+			DeliveryState state = Deliveries.state(q.getLines(), delivered);
+			// Le coût des ventes ne se connaît qu'une fois tout sorti du stock : avant, la marge serait fausse.
+			if (o.isStockAtDelivery() && state != DeliveryState.COMPLETE) {
+				costOfGoods = null;
+			}
 			Totals t = Totals.of(q.getLines());
 			BigDecimal margin = costOfGoods == null ? null : t.exclVat().subtract(costOfGoods);
 			// Taux de marge en % des ventes HT, à 1 décimale (ex. 23.4).
@@ -81,7 +86,7 @@ public final class SalesDtos {
 			return new OrderResponse(o.getId(), o.number(), q.getId(), q.number(), q.getPartner().getName(),
 					o.getCreatedAt(), t.inclVat().toPlainString(), t.exclVat().toPlainString(), text(costOfGoods), text(margin),
 					text(rate), invoiceIds.stream().map(id -> new InvoiceRef(id, Invoice.number(id))).toList(),
-					Deliveries.state(q.getLines(), delivered));
+					state);
 		}
 
 		private static String text(BigDecimal value) {

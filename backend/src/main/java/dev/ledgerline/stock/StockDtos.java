@@ -37,16 +37,21 @@ public final class StockDtos {
 	}
 
 	// avgCost : coût moyen pondéré d'une unité ; value : ce que vaut le stock disponible à ce coût.
+	// available : stock physique ; toDeliver : commandé pas encore livré ; forecast = available − toDeliver.
 	public record StockLevel(Long productId, String reference, String name, String unit, String available,
-			String minStock, Alert alert, String avgCost, String value) {
+			String toDeliver, String forecast, String minStock, Alert alert, String avgCost, String value) {
 
-		// RUPTURE : plus rien. BAS : il reste un peu, mais pas plus que le seuil → à recommander.
-		static StockLevel of(Product p, BigDecimal available) {
-			Alert alert = available.signum() <= 0 ? Alert.RUPTURE
-					: available.compareTo(p.getMinStock()) <= 0 ? Alert.BAS : null;
+		// L'alerte regarde le PRÉVU : 10 en stock mais 10 déjà promis à un client, c'est une rupture à venir.
+		// RUPTURE : rien de libre. BAS : il reste un peu de libre, mais pas plus que le seuil → à recommander.
+		static StockLevel of(Product p, BigDecimal available, BigDecimal toDeliver) {
+			BigDecimal forecast = available.subtract(toDeliver);
+			Alert alert = forecast.signum() <= 0 ? Alert.RUPTURE
+					: forecast.compareTo(p.getMinStock()) <= 0 ? Alert.BAS : null;
+			// La valeur du stock reste celle du stock physique : ce qu'on possède vraiment.
 			BigDecimal value = available.signum() > 0 ? Valuation.value(available, p.getAvgCost()) : BigDecimal.ZERO.setScale(2);
 			return new StockLevel(p.getId(), p.getReference(), p.getName(), p.getUnit().name(), qty(available),
-					qty(p.getMinStock()), alert, p.getAvgCost().setScale(4).toPlainString(), value.toPlainString());
+					qty(toDeliver), qty(forecast), qty(p.getMinStock()), alert, p.getAvgCost().setScale(4).toPlainString(),
+					value.toPlainString());
 		}
 	}
 

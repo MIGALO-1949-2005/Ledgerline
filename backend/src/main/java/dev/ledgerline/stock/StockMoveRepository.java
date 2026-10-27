@@ -26,6 +26,15 @@ public interface StockMoveRepository extends JpaRepository<StockMove, Long> {
 
 	List<StockMove> findTop50ByProductOrderByIdDesc(Product product);
 
+	// Par produit : ce qui reste à livrer sur les commandes dont le stock sort au BL ([id produit, quantité]).
+	// Lignes déjà entièrement livrées : 0, elles ne comptent pas.
+	@Query("""
+			select ql.product.id, sum(ql.quantity - coalesce((select sum(dl.quantity) from DeliveryLine dl where dl.quoteLine = ql), 0))
+			from SalesOrder o join o.quote q join q.lines ql
+			where o.stockAtDelivery = true
+			group by ql.product.id""")
+	List<Object[]> toDeliver();
+
 	// Pour une commande : [nombre de sorties, nombre de sorties avec un coût, coût total arrondi ligne par ligne].
 	// Si une sortie n'a pas de coût (mouvement d'avant les coûts), le coût de la commande est inconnu.
 	@Query("""

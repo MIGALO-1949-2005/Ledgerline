@@ -18,8 +18,8 @@ import dev.ledgerline.product.Product;
 import dev.ledgerline.product.ProductRepository;
 import dev.ledgerline.purchasing.PurchaseLine;
 import dev.ledgerline.purchasing.PurchaseOrder;
-import dev.ledgerline.sales.QuoteLine;
-import dev.ledgerline.sales.SalesOrder;
+import dev.ledgerline.sales.DeliveryLine;
+import dev.ledgerline.sales.DeliveryNote;
 import dev.ledgerline.stock.StockDtos.MoveRequest;
 import dev.ledgerline.stock.StockDtos.MoveResponse;
 import dev.ledgerline.stock.StockDtos.StockLevel;
@@ -39,7 +39,22 @@ public class StockService {
 
 	@Transactional(readOnly = true)
 	public List<StockLevel> levels() {
-		return moves.levels().stream().map(row -> StockLevel.of((Product) row[0], (BigDecimal) row[1])).toList();
+		Map<Long, BigDecimal> toDeliver = toDeliver();
+		return moves.levels().stream()
+			.map(row -> {
+				Product p = (Product) row[0];
+				return StockLevel.of(p, (BigDecimal) row[1], toDeliver.getOrDefault(p.getId(), BigDecimal.ZERO));
+			})
+			.toList();
+	}
+
+	// Commandé mais pas encore livré, par produit (seulement les commandes dont le stock sort à la livraison).
+	private Map<Long, BigDecimal> toDeliver() {
+		Map<Long, BigDecimal> result = new TreeMap<>();
+		for (Object[] row : moves.toDeliver()) {
+			result.put((Long) row[0], (BigDecimal) row[1]);
+		}
+		return result;
 	}
 
 	@Transactional(readOnly = true)
@@ -73,19 +88,19 @@ public class StockService {
 	public StockLevel setMinStock(Long productId, BigDecimal minStock) {
 		Product product = lock(productId);
 		product.setMinStock(minStock);
-		return StockLevel.of(product, moves.available(productId));
+		return StockLevel.of(product, moves.available(productId), toDeliver().getOrDefault(productId, BigDecimal.ZERO));
 	}
 
-	// Appelé par SalesService DANS sa transaction : si un produit manque, la commande entière est annulée.
-	public void takeOutForOrder(SalesOrder order) {
+	// Appelé par DeliveryService DANS sa transaction : si un produit manque, le bon de livraison entier est annulé.
+	public void takeOutForDelivery(DeliveryNote note) {
 		Map<Long, BigDecimal> needed = new TreeMap<>();
 		Map<Long, Product> byId = new TreeMap<>();
-		for (QuoteLine line : order.getQuote().getLines()) {
-			needed.merge(line.getProduct().getId(), line.getQuantity(), BigDecimal::add);
-			byId.putIfAbsent(line.getProduct().getId(), line.getProduct());
+		for (DeliveryLine line : note.getLines()) {
+			Product product = line.getQuoteLine().getProduct();
+			needed.merge(product.getId(), line.getQuantity(), BigDecimal::add);
+			byId.putIfAbsent(product.getId(), product);
 		}
-		takeOut(needed, byId, (product, quantity) -> new StockMove(product, StockMove.Type.OUT, quantity,
-				"Commande " + order.number(), order));
+		takeOut(needed, byId, (product, quantity) -> StockMove.delivered(product, quantity, note));
 	}
 
 	// Appelé par ManufacturingService DANS sa transaction : consomme les composants, PUIS fait entrer le produit fini.

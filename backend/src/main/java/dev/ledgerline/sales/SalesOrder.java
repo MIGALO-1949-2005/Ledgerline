@@ -22,6 +22,10 @@ public class SalesOrder {
 
 	private OffsetDateTime createdAt = OffsetDateTime.now();
 
+	// true : le stock sort à chaque bon de livraison (toutes les commandes depuis l'étape 13).
+	// false : commande d'avant, dont le stock est déjà sorti à la commande.
+	private boolean stockAtDelivery = true;
+
 	protected SalesOrder() {
 	}
 
@@ -43,6 +47,10 @@ public class SalesOrder {
 
 	public OffsetDateTime getCreatedAt() {
 		return createdAt;
+	}
+
+	public boolean isStockAtDelivery() {
+		return stockAtDelivery;
 	}
 
 }

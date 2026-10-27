@@ -108,12 +108,11 @@ public class SalesService {
 	}
 
 	// Trois changements enregistrés ensemble, ou pas du tout : état du devis, nouvelle commande, sorties de stock.
-	// S'il manque du stock, takeOutForOrder lève une erreur et la transaction annule tout.
+	// Le stock ne bouge pas ici : il sortira à chaque bon de livraison (étape 13).
 	public QuoteResponse convertToOrder(Long id) {
 		Quote quote = find(id);
 		quote.moveTo(Quote.Status.COMMANDE);
 		SalesOrder order = orders.save(new SalesOrder(quote));
-		stock.takeOutForOrder(order);
 		return toResponse(quote);
 	}
 

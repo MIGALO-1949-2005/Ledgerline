@@ -22,6 +22,9 @@ import dev.ledgerline.product.Product;
 import dev.ledgerline.product.ProductRepository;
 import dev.ledgerline.purchasing.PurchaseDtos;
 import dev.ledgerline.purchasing.PurchaseService;
+import dev.ledgerline.sales.DeliveryService;
+import dev.ledgerline.sales.SalesDtos.DeliveryLineRequest;
+import dev.ledgerline.sales.SalesDtos.DeliveryRequest;
 import dev.ledgerline.sales.SalesDtos.LineRequest;
 import dev.ledgerline.sales.SalesDtos.OrderResponse;
 import dev.ledgerline.sales.SalesDtos.QuoteRequest;
@@ -37,6 +40,9 @@ class CostingTests {
 
 	@Autowired
 	private PurchaseService purchases;
+
+	@Autowired
+	private DeliveryService deliveries;
 
 	@Autowired
 	private SalesService sales;
@@ -86,13 +92,23 @@ class CostingTests {
 		purchases.receive(id);
 	}
 
+	// Vendre ET livrer : depuis l'étape 13, le stock (et donc le coût des ventes) sort à la livraison.
 	private OrderResponse sell(Product product, String quantity) {
+		Long quoteId = ordered(product, quantity);
+		Long orderId = jdbc.queryForObject("select id from sales_order where quote_id = ?", Long.class, quoteId);
+		Long line = jdbc.queryForObject("select id from quote_line where quote_id = ?", Long.class, quoteId);
+		deliveries.deliver(orderId, new DeliveryRequest(List.of(new DeliveryLineRequest(line, new BigDecimal(quantity)))));
+		return sales.listOrders().stream().filter(o -> o.quoteId().equals(quoteId)).findFirst().orElseThrow();
+	}
+
+	// Commander sans livrer ; renvoie l'id du devis.
+	private Long ordered(Product product, String quantity) {
 		Long quoteId = sales.createQuote(new QuoteRequest(client.getId(),
 				List.of(new LineRequest(product.getId(), new BigDecimal(quantity))))).id();
 		sales.send(quoteId);
 		sales.accept(quoteId);
 		sales.convertToOrder(quoteId);
-		return sales.listOrders().stream().filter(o -> o.quoteId().equals(quoteId)).findFirst().orElseThrow();
+		return quoteId;
 	}
 
 	private StockLevel level(Product product) {
@@ -122,6 +138,17 @@ class CostingTests {
 		// Une sortie ne change pas le coût moyen.
 		assertThat(level(sheet).avgCost()).isEqualTo("17.0000");
 		assertThat(level(sheet).value()).isEqualTo("595.00");
+	}
+
+	@Test
+	void theMarginIsKnownOnlyOnceEverythingIsDelivered() {
+		buy(sheet, "10", "20.00");
+		Long quoteId = ordered(sheet, "4");
+		OrderResponse order = sales.listOrders().stream().filter(o -> o.quoteId().equals(quoteId)).findFirst().orElseThrow();
+		// Rien n'est encore sorti du stock : le coût des ventes, donc la marge, n'est pas encore connu.
+		assertThat(order.costOfGoods()).isNull();
+		assertThat(order.margin()).isNull();
+		assertThat(level(sheet).value()).isEqualTo("200.00"); // le stock physique est intact
 	}
 
 	@Test
