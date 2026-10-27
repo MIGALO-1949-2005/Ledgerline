@@ -50,6 +50,11 @@ public class AppUser {
 		return email;
 	}
 
+	// On ne garde que l'empreinte (hash) du mot de passe, jamais le mot de passe lui-même.
+	public void changePasswordHash(String passwordHash) {
+		this.passwordHash = passwordHash;
+	}
+
 	public String getPasswordHash() {
 		return passwordHash;
 	}

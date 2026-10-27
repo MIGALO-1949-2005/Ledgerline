@@ -23,7 +23,7 @@
         <a routerLink="/vat" routerLinkActive="active" ariaCurrentWhenActive="page">TVA</a>
         <a routerLink="/accounting" routerLinkActive="active" ariaCurrentWhenActive="page">Comptabilité</a>
       }
-      <span class="who">{{ user.name }} ({{ roleLabels[user.role] }})</span>
+      <a class="who" routerLink="/account" routerLinkActive="active" ariaCurrentWhenActive="page">{{ user.name }} ({{ roleLabels[user.role] }})</a>
       <button type="button" (click)="auth.logout()">Se déconnecter</button>
     </nav>
   }
