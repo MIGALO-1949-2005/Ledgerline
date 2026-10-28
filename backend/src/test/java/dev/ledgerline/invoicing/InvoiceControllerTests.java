@@ -182,7 +182,9 @@ class InvoiceControllerTests {
 		partners.flush();
 		entityManager.clear();
 
-		mockMvc.perform(get("/api/invoices/" + id).with(ADMIN)).andExpect(jsonPath("$.partnerIce").value(CLIENT_ICE));
+		mockMvc.perform(get("/api/invoices/" + id).with(ADMIN))
+			.andExpect(jsonPath("$.partnerIce").value(CLIENT_ICE))
+			.andExpect(jsonPath("$.totalInWords").value("Deux cent cinquante-cinq dirhams"));
 		byte[] pdf = mockMvc.perform(get("/api/invoices/" + id + "/pdf").with(ADMIN))
 			.andReturn().getResponse().getContentAsByteArray();
 		String text = new com.lowagie.text.pdf.parser.PdfTextExtractor(new com.lowagie.text.pdf.PdfReader(pdf))
@@ -194,6 +196,7 @@ class InvoiceControllerTests {
 			.contains("RC : Casablanca 000000")
 			.contains("TP : 00000000")
 			.contains("ICE : " + CLIENT_ICE) // ICE du client, celui du jour de la facture
+			.contains("Arrêtée la présente facture à la somme de : Deux cent cinquante-cinq dirhams TTC.")
 			.doesNotContain("000000000000099");
 	}
 

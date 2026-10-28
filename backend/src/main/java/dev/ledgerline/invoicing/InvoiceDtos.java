@@ -6,6 +6,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 
+import dev.ledgerline.AmountInWords;
 import dev.ledgerline.sales.Totals;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
@@ -100,7 +101,8 @@ public final class InvoiceDtos {
 	}
 
 	// deliveryRefs : numéros des BL facturés (null pour une facture de toute la commande).
-	public record InvoiceResponse(InvoiceSummary summary, String partnerIce, String deliveryRefs, List<LineResponse> lines,
+	// totalInWords : « Mille quarante et un dirhams et vingt centimes » (le TTC en toutes lettres).
+	public record InvoiceResponse(InvoiceSummary summary, String partnerIce, String deliveryRefs, String totalInWords, List<LineResponse> lines,
 			List<VatResponse> vatByRate,
 			String totalExclVat, String totalVat, List<PaymentResponse> payments, CreditNoteResponse creditNote,
 			List<ReminderResponse> reminders) {
@@ -110,7 +112,8 @@ public final class InvoiceDtos {
 				.map((Map.Entry<BigDecimal, Totals.VatLine> e) -> new VatResponse(e.getKey().toPlainString(),
 						e.getValue().base().toPlainString(), e.getValue().vat().toPlainString()))
 				.toList();
-			return new InvoiceResponse(InvoiceSummary.from(i, today), i.getPartnerIce(), i.getDeliveryRefs(), i.getLines().stream().map(LineResponse::from).toList(),
+			return new InvoiceResponse(InvoiceSummary.from(i, today), i.getPartnerIce(), i.getDeliveryRefs(),
+					AmountInWords.sentence(i.getTotalInclVat()), i.getLines().stream().map(LineResponse::from).toList(),
 					vat, i.getTotalExclVat().toPlainString(), i.getTotalVat().toPlainString(),
 					i.getPayments().stream().map(PaymentResponse::from).toList(), CreditNoteResponse.from(i.getCreditNote()),
 					i.getReminders().stream().map(ReminderResponse::from).toList());
