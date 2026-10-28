@@ -290,8 +290,8 @@ describe('Facturation', () => {
 
   describe('Orders → invoice', () => {
     const ORDERS = [
-      { id: 38, number: 'CMD-00038', quoteId: 44, quoteNumber: 'DEV-00044', partnerName: 'Gamma', createdAt: '2026-10-25', totalInclVat: '3612.00', totalExclVat: '3010.00', costOfGoods: null, margin: null, marginRate: null, invoices: [{ id: 6, number: 'FAC-00006' }], delivery: 'AUCUNE' },
-      { id: 39, number: 'CMD-00039', quoteId: 45, quoteNumber: 'DEV-00045', partnerName: 'Alpha', createdAt: '2026-10-25', totalInclVat: '10.00', totalExclVat: '8.33', costOfGoods: null, margin: null, marginRate: null, invoices: [], delivery: 'AUCUNE' },
+      { id: 38, number: 'CMD-00038', quoteId: 44, quoteNumber: 'DEV-00044', partnerName: 'Gamma', createdAt: '2026-10-25', totalInclVat: '3612.00', totalExclVat: '3010.00', costOfGoods: null, margin: null, marginRate: null, invoices: [{ id: 6, number: 'FAC-00006' }], delivery: 'AUCUNE', stockAtDelivery: false },
+      { id: 39, number: 'CMD-00039', quoteId: 45, quoteNumber: 'DEV-00045', partnerName: 'Alpha', createdAt: '2026-10-25', totalInclVat: '10.00', totalExclVat: '8.33', costOfGoods: null, margin: null, marginRate: null, invoices: [], delivery: 'AUCUNE', stockAtDelivery: false },
     ];
 
     async function setup(role: Role) {

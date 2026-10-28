@@ -223,6 +223,7 @@ describe('Ventes', () => {
         marginRate: '52.5',
         invoices: [],
         delivery: 'PARTIELLE',
+        stockAtDelivery: false,
       },
       {
         id: 2,
@@ -238,13 +239,31 @@ describe('Ventes', () => {
         marginRate: null,
         invoices: [{ id: 7, number: 'FAC-00007' }],
         delivery: 'AUCUNE',
+        stockAtDelivery: false,
+      },
+      {
+        id: 3,
+        number: 'CMD-00003',
+        quoteId: 6,
+        quoteNumber: 'DEV-00006',
+        partnerName: 'Client Exemple Delta',
+        createdAt: '2026-10-27T10:00:00+01:00',
+        totalInclVat: '120.00',
+        totalExclVat: '100.00',
+        costOfGoods: null,
+        margin: null,
+        marginRate: null,
+        invoices: [],
+        delivery: 'PARTIELLE',
+        stockAtDelivery: true,
       },
     ]);
     await fixture.whenStable();
     const rows = (fixture.nativeElement as HTMLElement).querySelectorAll('tbody tr');
     expect(rows[0].textContent).toContain('558.11');
     expect(rows[0].textContent).toContain('(52.5 %)');
-    expect(rows[1].textContent).toContain('coût inconnu');
+    expect(rows[1].textContent).toContain('coût inconnu'); // commande d'avant les coûts
+    expect(rows[2].textContent).toContain('connue à la livraison'); // pas encore tout livré
     expect(rows[0].textContent).toContain('Livrée en partie');
     expect(rows[1].textContent).toContain('FAC-00007');
     const link = (fixture.nativeElement as HTMLElement).querySelector('tbody a')!;

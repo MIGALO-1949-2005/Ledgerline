@@ -34,6 +34,6 @@ Cocher chaque étape une fois faite ET comprise.
   - [x] **12a. Factures fournisseurs** : saisir la facture reçue du fournisseur pour un achat réceptionné (son numéro, sa date, son échéance), suivre ce qui reste à payer. Concepts : document externe, échéance (délais de paiement, loi 69-21).
   - [x] **12b. Paiements fournisseurs** : payer une facture fournisseur (en une ou plusieurs fois), écriture 4411 → banque ou caisse, échéancier « à payer », TVA récupérable au paiement (et non plus à la réception). Concepts : dette, trésorerie, exigibilité côté achats.
   - [x] **12c. Changer mon mot de passe** : page « Mon compte », ancien mot de passe obligatoire, mêmes règles qu'à la création. Concepts : ré-authentification, empreinte (hash) du mot de passe.
-- [ ] **13. Stock à la livraison** : le stock sort au bon de livraison (comme Odoo), plus à la commande ; marge et valorisation suivent. Concepts : réservation vs sortie physique, migration d'un comportement.
+- [x] **13. Stock à la livraison** : le stock sort au bon de livraison (comme Odoo), plus à la commande ; marge et valorisation suivent. Concepts : réservation vs sortie physique, migration d'un comportement.
 - [ ] **14. Montant en toutes lettres** : « Arrêtée la présente facture à la somme de … dirhams et … centimes » sur la facture. Concepts : algorithme, récursivité, tests de cas limites.
 - [ ] **15. Mise en ligne** : suivre `docs/MISE-EN-LIGNE.md` (serveur, HTTPS, sauvegardes). L'hébergeur et ses comptes sont choisis et créés par Othmane. Concepts : production, exploitation.

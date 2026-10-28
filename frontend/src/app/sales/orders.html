@@ -25,6 +25,8 @@
         @if (o.margin !== null) {
           <td class="num">{{ o.costOfGoods }}</td>
           <td class="num" [class.loss]="o.margin.startsWith('-')">{{ o.margin }} <span class="rate">({{ o.marginRate }} %)</span></td>
+        } @else if (o.stockAtDelivery && o.delivery !== 'COMPLETE') {
+          <td class="num unknown" colspan="2" title="Le coût des ventes sort du stock avec les livraisons">connue à la livraison</td>
         } @else {
           <td class="num unknown" colspan="2" title="Commande passée avant le calcul des coûts">coût inconnu</td>
         }

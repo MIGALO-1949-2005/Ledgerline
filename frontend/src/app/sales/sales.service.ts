@@ -46,6 +46,7 @@ export interface Order {
   // Une commande livrée en plusieurs fois peut avoir plusieurs factures (vide = pas encore facturée).
   invoices: { id: number; number: string }[];
   delivery: DeliveryState;
+  stockAtDelivery: boolean; // true : le stock (et donc le coût) sort à la livraison
 }
 
 export type DeliveryState = 'AUCUNE' | 'PARTIELLE' | 'COMPLETE';

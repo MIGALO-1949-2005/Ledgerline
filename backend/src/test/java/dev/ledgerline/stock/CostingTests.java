@@ -148,6 +148,7 @@ class CostingTests {
 		// Rien n'est encore sorti du stock : le coût des ventes, donc la marge, n'est pas encore connu.
 		assertThat(order.costOfGoods()).isNull();
 		assertThat(order.margin()).isNull();
+		assertThat(order.stockAtDelivery()).isTrue(); // l'écran affiche « à la livraison »
 		assertThat(level(sheet).value()).isEqualTo("200.00"); // le stock physique est intact
 	}
 

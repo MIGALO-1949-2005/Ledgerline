@@ -4,7 +4,7 @@
 
 <p>
   @if (alertCount()) {
-    <strong class="warn">{{ alertCount() }} produit(s) à surveiller</strong> (rupture ou sous le seuil).
+    <strong class="warn">{{ alertCount() }} produit(s) à surveiller</strong> (rupture ou sous le seuil, d'après le stock prévu).
   } @else {
     Aucun produit en alerte.
   }
@@ -19,7 +19,9 @@
     <tr>
       <th scope="col">Réf.</th>
       <th scope="col">Produit</th>
-      <th scope="col" class="num">Disponible</th>
+      <th scope="col" class="num">En stock</th>
+      <th scope="col" class="num" title="Commandé par les clients, pas encore livré">À livrer</th>
+      <th scope="col" class="num" title="En stock moins à livrer : ce qui est vraiment libre">Prévu</th>
       <th scope="col">Unité</th>
       <th scope="col" class="num">Seuil</th>
       <th scope="col" class="num">Coût moyen</th>
@@ -34,6 +36,8 @@
         <td>{{ l.reference }}</td>
         <td>{{ l.name }}</td>
         <td class="num">{{ l.available }}</td>
+        <td class="num">{{ l.toDeliver === '0' ? '' : l.toDeliver }}</td>
+        <td class="num" [class.warn]="l.forecast.startsWith('-')">{{ l.forecast }}</td>
         <td>{{ l.unit }}</td>
         <td class="num">{{ l.minStock }}</td>
         <td class="num">{{ l.avgCost }}</td>
@@ -53,7 +57,7 @@
       </tr>
     } @empty {
       <tr>
-        <td colspan="9">{{ onlyAlerts() ? 'Aucune alerte.' : 'Aucun produit.' }}</td>
+        <td colspan="11">{{ onlyAlerts() ? 'Aucune alerte.' : 'Aucun produit.' }}</td>
       </tr>
     }
   </tbody>
