@@ -94,6 +94,24 @@ public class AuthController {
 		response.addHeader(HttpHeaders.SET_COOKIE, cookie.clear());
 	}
 
+	// Changer son propre mot de passe. L'ancien est redemandé : quelqu'un qui trouverait une session ouverte
+	// ne peut pas le changer et bloquer le vrai propriétaire.
+	// shortcut: les autres sessions déjà ouvertes restent valides jusqu'à la fin de leur jeton (8 h au plus).
+	@PostMapping("/password")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	public void changePassword(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody PasswordChangeRequest request) {
+		AppUser user = users.findByEmail(jwt.getSubject())
+			.orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
+		if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mot de passe actuel incorrect.");
+		}
+		if (request.newPassword().equals(request.currentPassword())) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Le nouveau mot de passe doit être différent de l'actuel.");
+		}
+		user.changePasswordHash(passwordEncoder.encode(request.newPassword()));
+		users.save(user);
+	}
+
 	// Qui suis-je ? Relit l'utilisateur en base : un compte supprimé ne passe plus.
 	@GetMapping("/me")
 	public UserResponse me(@AuthenticationPrincipal Jwt jwt) {

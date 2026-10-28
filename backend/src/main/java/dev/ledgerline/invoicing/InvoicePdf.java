@@ -65,6 +65,8 @@ final class InvoicePdf {
 			doc.add(total("Total HT : " + invoice.totalExclVat(), NORMAL));
 			doc.add(total("TVA : " + invoice.totalVat(), NORMAL));
 			doc.add(total("Total TTC : " + s.totalInclVat(), BOLD));
+			doc.add(new Paragraph(" "));
+			doc.add(new Paragraph("Arrêtée la présente facture à la somme de : " + invoice.totalInWords() + " TTC.", NORMAL));
 			if (!invoice.payments().isEmpty()) {
 				doc.add(new Paragraph(" "));
 				doc.add(new Paragraph("Paiements reçus", BOLD));

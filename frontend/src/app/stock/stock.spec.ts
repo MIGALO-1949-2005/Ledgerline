@@ -7,9 +7,9 @@ import { Stock } from './stock';
 import { StockLevel } from './stock.service';
 
 const LEVELS: StockLevel[] = [
-  { productId: 1, reference: 'EX-TOLE-01', name: 'Tôle', unit: 'M2', available: '15', minStock: '20', alert: 'BAS', avgCost: '50.4390', value: '756.59' },
-  { productId: 2, reference: 'EX-VIS-01', name: 'Vis', unit: 'PIECE', available: '400', minStock: '0', alert: null, avgCost: '0.1800', value: '72.00' },
-  { productId: 3, reference: 'EX-NEUF', name: 'Neuf', unit: 'PIECE', available: '0', minStock: '0', alert: 'RUPTURE', avgCost: '0.0000', value: '0.00' },
+  { productId: 1, reference: 'EX-TOLE-01', name: 'Tôle', unit: 'M2', available: '15', toDeliver: '0', forecast: '15', minStock: '20', alert: 'BAS', avgCost: '50.4390', value: '756.59' },
+  { productId: 2, reference: 'EX-VIS-01', name: 'Vis', unit: 'PIECE', available: '400', toDeliver: '0', forecast: '400', minStock: '0', alert: null, avgCost: '0.1800', value: '72.00' },
+  { productId: 3, reference: 'EX-NEUF', name: 'Neuf', unit: 'PIECE', available: '0', toDeliver: '0', forecast: '0', minStock: '0', alert: 'RUPTURE', avgCost: '0.0000', value: '0.00' },
 ];
 
 describe('Stock', () => {
@@ -121,5 +121,20 @@ describe('Stock', () => {
     const { el } = await setup('COMMERCIAL');
     expect(el.querySelector('form')).toBeNull();
     expect(el.querySelector('tbody')?.textContent).toContain('EX-TOLE-01');
+  });
+
+  it('shows what is promised to clients and what is really free', async () => {
+    signInAs('MAGASINIER');
+    TestBed.configureTestingModule({ imports: [Stock], providers: [provideHttpClient(), provideHttpClientTesting()] });
+    const http = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(Stock);
+    http.expectOne('/api/stock').flush([
+      { productId: 7, reference: 'EX-PROMIS', name: 'Promis', unit: 'PIECE', available: '10', toDeliver: '11', forecast: '-1', minStock: '0', alert: 'RUPTURE', avgCost: '1.0000', value: '10.00' },
+    ]);
+    await fixture.whenStable();
+    const row = (fixture.nativeElement as HTMLElement).querySelector('tbody tr')!;
+    const cells = [...row.querySelectorAll('td')].map((c) => c.textContent?.trim());
+    expect(cells.slice(2, 5)).toEqual(['10', '11', '-1']); // en stock, à livrer, prévu
+    expect(row.querySelectorAll('td')[4].classList).toContain('warn');
   });
 });

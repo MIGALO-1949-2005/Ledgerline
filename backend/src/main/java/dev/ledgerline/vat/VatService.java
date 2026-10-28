@@ -2,9 +2,7 @@ package dev.ledgerline.vat;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.time.Clock;
 import java.time.LocalDate;
-import java.time.OffsetDateTime;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -17,14 +15,17 @@ import org.springframework.transaction.annotation.Transactional;
 import dev.ledgerline.invoicing.Invoice;
 import dev.ledgerline.invoicing.InvoiceRepository;
 import dev.ledgerline.invoicing.Payment;
-import dev.ledgerline.purchasing.PurchaseOrder;
-import dev.ledgerline.purchasing.PurchaseOrderRepository;
+import dev.ledgerline.purchasing.SupplierInvoice;
+import dev.ledgerline.purchasing.SupplierInvoiceRepository;
+import dev.ledgerline.purchasing.SupplierPayment;
+import dev.ledgerline.sales.PricedLine;
 import dev.ledgerline.sales.Totals;
 import dev.ledgerline.sales.Totals.VatLine;
 
 // État de TVA d'une période : TVA collectée sur les ventes − TVA récupérable sur les achats.
 // Régime de l'encaissement (le régime par défaut au Maroc, CGI art. 95) : la TVA d'une vente est due quand le
-// client paie, pas quand la facture est émise. Une facture impayée ne compte donc pas encore.
+// client paie, et la TVA d'un achat n'est récupérable que quand on a payé le fournisseur. Les deux côtés
+// suivent donc l'argent, paiement par paiement.
 @Service
 public class VatService {
 
@@ -36,18 +37,19 @@ public class VatService {
 			List<VatRow> deductible, String totalDeductible, String toPay, String credit) {
 	}
 
+	// De l'argent qui passe de main en main un jour donné (paiement client encaissé, ou paiement à un fournisseur).
+	record Settlement(LocalDate on, BigDecimal amount) {
+	}
+
 	private static final BigDecimal ZERO = BigDecimal.ZERO.setScale(2);
 
 	private final InvoiceRepository invoices;
 
-	private final PurchaseOrderRepository purchases;
+	private final SupplierInvoiceRepository supplierInvoices;
 
-	private final Clock clock;
-
-	public VatService(InvoiceRepository invoices, PurchaseOrderRepository purchases, Clock clock) {
+	public VatService(InvoiceRepository invoices, SupplierInvoiceRepository supplierInvoices) {
 		this.invoices = invoices;
-		this.purchases = purchases;
-		this.clock = clock;
+		this.supplierInvoices = supplierInvoices;
 	}
 
 	@Transactional(readOnly = true)
@@ -56,14 +58,9 @@ public class VatService {
 		for (Invoice invoice : invoices.withPaymentsBetween(from, to)) {
 			collectedOn(invoice, from, to).forEach((rate, line) -> add(collected, rate, line));
 		}
-
-		// shortcut: TVA récupérable à la réception de l'achat ; la loi la lie au paiement du fournisseur,
-		// que l'appli ne suit pas encore (il viendra avec la comptabilité, étape 11c).
 		SortedMap<BigDecimal, VatLine> deductible = new TreeMap<>();
-		OffsetDateTime start = from.atStartOfDay(clock.getZone()).toOffsetDateTime();
-		OffsetDateTime end = to.plusDays(1).atStartOfDay(clock.getZone()).toOffsetDateTime();
-		for (PurchaseOrder purchase : purchases.receivedBetween(start, end)) {
-			Totals.vatByRate(purchase.getLines()).forEach((rate, line) -> add(deductible, rate, line));
+		for (SupplierInvoice f : supplierInvoices.withPaymentsBetween(from, to)) {
+			deductibleOn(f, from, to).forEach((rate, line) -> add(deductible, rate, line));
 		}
 
 		BigDecimal totalCollected = sumVat(collected);
@@ -73,25 +70,39 @@ public class VatService {
 				totalDeductible.toPlainString(), balance.max(ZERO).toPlainString(), balance.negate().max(ZERO).toPlainString());
 	}
 
-	// Chaque paiement « porte » la part de TVA de ce qu'il paie. Calcul cumulé pour ne perdre aucun centime :
-	// après les paiements 1..k, TVA encaissée = arrondi(total payé × TVA du taux / TTC) ; la part du paiement k
-	// est ce cumul moins celui d'avant. Une facture payée en entier donne ainsi exactement sa TVA.
+	// TVA collectée : seul l'argent vraiment reçu compte, dans l'ordre où il est arrivé (un chèque à son encaissement).
 	static SortedMap<BigDecimal, VatLine> collectedOn(Invoice invoice, LocalDate from, LocalDate to) {
+		List<Settlement> encashed = invoice.getPayments().stream()
+			.filter(p -> p.encashedOn() != null)
+			.sorted(Comparator.comparing(Payment::encashedOn).thenComparing(Payment::getId, Comparator.nullsLast(Comparator.naturalOrder())))
+			.map(p -> new Settlement(p.encashedOn(), p.getAmount()))
+			.toList();
+		return shareOf(invoice.getLines(), invoice.getTotalInclVat(), encashed, from, to);
+	}
+
+	// TVA récupérable : la part de TVA de chaque paiement fait au fournisseur.
+	static SortedMap<BigDecimal, VatLine> deductibleOn(SupplierInvoice f, LocalDate from, LocalDate to) {
+		List<Settlement> paid = f.getPayments().stream()
+			.sorted(Comparator.comparing(SupplierPayment::getPaidOn).thenComparing(SupplierPayment::getId, Comparator.nullsLast(Comparator.naturalOrder())))
+			.map(p -> new Settlement(p.getPaidOn(), p.getAmount()))
+			.toList();
+		return shareOf(f.getPurchaseOrder().getLines(), f.getTotalInclVat(), paid, from, to);
+	}
+
+	// Chaque paiement « porte » la part de TVA de ce qu'il paie. Calcul cumulé pour ne perdre aucun centime :
+	// après les paiements 1..k, TVA payée = arrondi(total payé × TVA du taux / TTC) ; la part du paiement k
+	// est ce cumul moins celui d'avant. Un document payé en entier donne ainsi exactement sa TVA.
+	static SortedMap<BigDecimal, VatLine> shareOf(List<? extends PricedLine> lines, BigDecimal ttc,
+			List<Settlement> settlements, LocalDate from, LocalDate to) {
 		SortedMap<BigDecimal, VatLine> result = new TreeMap<>();
-		BigDecimal ttc = invoice.getTotalInclVat();
 		if (ttc.signum() == 0) {
 			return result;
 		}
-		SortedMap<BigDecimal, VatLine> byRate = Totals.vatByRate(invoice.getLines());
-		// Seul l'argent vraiment reçu compte, dans l'ordre où il est arrivé (un chèque compte à son encaissement).
-		List<Payment> encashed = invoice.getPayments().stream()
-			.filter(p -> p.encashedOn() != null)
-			.sorted(Comparator.comparing(Payment::encashedOn).thenComparing(Payment::getId, Comparator.nullsLast(Comparator.naturalOrder())))
-			.toList();
+		SortedMap<BigDecimal, VatLine> byRate = Totals.vatByRate(lines);
 		BigDecimal paidBefore = ZERO;
-		for (Payment p : encashed) {
-			BigDecimal paidAfter = paidBefore.add(p.getAmount());
-			if (!p.encashedOn().isBefore(from) && !p.encashedOn().isAfter(to)) {
+		for (Settlement s : settlements) {
+			BigDecimal paidAfter = paidBefore.add(s.amount());
+			if (!s.on().isBefore(from) && !s.on().isAfter(to)) {
 				for (Map.Entry<BigDecimal, VatLine> e : byRate.entrySet()) {
 					VatLine total = e.getValue();
 					BigDecimal base = share(paidAfter, total.base(), ttc).subtract(share(paidBefore, total.base(), ttc));

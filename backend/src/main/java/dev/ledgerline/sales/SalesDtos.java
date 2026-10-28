@@ -69,10 +69,15 @@ public final class SalesDtos {
 	// Une commande livrée en plusieurs fois peut avoir plusieurs factures (une par lot de livraisons).
 	public record OrderResponse(Long id, String number, Long quoteId, String quoteNumber, String partnerName,
 			OffsetDateTime createdAt, String totalInclVat, String totalExclVat, String costOfGoods, String margin,
-			String marginRate, List<InvoiceRef> invoices, DeliveryState delivery) {
+			String marginRate, List<InvoiceRef> invoices, DeliveryState delivery, boolean stockAtDelivery) {
 
 		static OrderResponse from(SalesOrder o, BigDecimal costOfGoods, List<Long> invoiceIds, Map<Long, BigDecimal> delivered) {
 			Quote q = o.getQuote();
+			DeliveryState state = Deliveries.state(q.getLines(), delivered);
+			// Le coût des ventes ne se connaît qu'une fois tout sorti du stock : avant, la marge serait fausse.
+			if (o.isStockAtDelivery() && state != DeliveryState.COMPLETE) {
+				costOfGoods = null;
+			}
 			Totals t = Totals.of(q.getLines());
 			BigDecimal margin = costOfGoods == null ? null : t.exclVat().subtract(costOfGoods);
 			// Taux de marge en % des ventes HT, à 1 décimale (ex. 23.4).
@@ -81,7 +86,7 @@ public final class SalesDtos {
 			return new OrderResponse(o.getId(), o.number(), q.getId(), q.number(), q.getPartner().getName(),
 					o.getCreatedAt(), t.inclVat().toPlainString(), t.exclVat().toPlainString(), text(costOfGoods), text(margin),
 					text(rate), invoiceIds.stream().map(id -> new InvoiceRef(id, Invoice.number(id))).toList(),
-					Deliveries.state(q.getLines(), delivered));
+					state, o.isStockAtDelivery());
 		}
 
 		private static String text(BigDecimal value) {

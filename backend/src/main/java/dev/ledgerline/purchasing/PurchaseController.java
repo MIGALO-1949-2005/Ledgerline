@@ -13,6 +13,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import dev.ledgerline.purchasing.PurchaseDtos.PurchaseRequest;
 import dev.ledgerline.purchasing.PurchaseDtos.PurchaseResponse;
+import dev.ledgerline.purchasing.PurchaseDtos.SupplierInvoiceRequest;
+import dev.ledgerline.purchasing.PurchaseDtos.SupplierInvoiceResponse;
 import jakarta.validation.Valid;
 
 // Écritures réservées à ADMIN et MAGASINIER : la règle est dans SecurityConfig.
@@ -50,6 +52,13 @@ public class PurchaseController {
 	@PostMapping("/{id}/receive")
 	public PurchaseResponse receive(@PathVariable Long id) {
 		return service.receive(id);
+	}
+
+	// Saisir la facture que le fournisseur a envoyée pour cet achat (une fois réceptionné).
+	@PostMapping("/{id}/supplier-invoice")
+	@ResponseStatus(HttpStatus.CREATED)
+	public SupplierInvoiceResponse registerInvoice(@PathVariable Long id, @Valid @RequestBody SupplierInvoiceRequest request) {
+		return service.registerInvoice(id, request);
 	}
 
 }

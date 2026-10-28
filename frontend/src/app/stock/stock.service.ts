@@ -9,9 +9,11 @@ export interface StockLevel {
   reference: string;
   name: string;
   unit: string;
-  available: string;
+  available: string; // stock physique, dans l'entrepôt
+  toDeliver: string; // commandé, pas encore livré
+  forecast: string; // prévu = physique − à livrer (peut être négatif)
   minStock: string;
-  alert: 'RUPTURE' | 'BAS' | null;
+  alert: 'RUPTURE' | 'BAS' | null; // calculée sur le prévu
   // Coût moyen pondéré d'une unité (4 décimales) et valeur du stock disponible, calculés par le serveur.
   avgCost: string;
   value: string;

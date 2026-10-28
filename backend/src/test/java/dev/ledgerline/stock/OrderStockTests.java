@@ -24,10 +24,14 @@ import dev.ledgerline.partner.Partner;
 import dev.ledgerline.partner.PartnerRepository;
 import dev.ledgerline.product.Product;
 import dev.ledgerline.product.ProductRepository;
+import dev.ledgerline.sales.DeliveryService;
+import dev.ledgerline.sales.SalesDtos.DeliveryLineRequest;
+import dev.ledgerline.sales.SalesDtos.DeliveryRequest;
 import dev.ledgerline.sales.SalesDtos.LineRequest;
 import dev.ledgerline.sales.SalesDtos.QuoteRequest;
 import dev.ledgerline.sales.SalesService;
 
+// Depuis l'étape 13 : la commande réserve le stock, le bon de livraison le fait sortir.
 // SANS @Transactional : chaque appel au service a sa vraie transaction, comme en production.
 // C'est le seul moyen de voir l'annulation (rollback) et les accès simultanés. On nettoie à la main après.
 @SpringBootTest
@@ -38,6 +42,9 @@ class OrderStockTests {
 
 	@Autowired
 	private StockService stock;
+
+	@Autowired
+	private DeliveryService deliveries;
 
 	@Autowired
 	private ProductRepository products;
@@ -68,6 +75,8 @@ class OrderStockTests {
 	@AfterEach
 	void cleanUp() {
 		jdbc.update("delete from stock_move where product_id = ?", product.getId());
+		jdbc.update("delete from delivery_line where quote_line_id in (select l.id from quote_line l join quote q on q.id = l.quote_id where q.partner_id = ?)", client.getId());
+		jdbc.update("delete from delivery_note where sales_order_id in (select o.id from sales_order o join quote q on q.id = o.quote_id where q.partner_id = ?)", client.getId());
 		jdbc.update("delete from sales_order where quote_id in (select id from quote where partner_id = ?)", client.getId());
 		jdbc.update("delete from quote where partner_id = ?", client.getId());
 		jdbc.update("delete from product where id = ?", product.getId());
@@ -82,52 +91,78 @@ class OrderStockTests {
 		return id;
 	}
 
+	// Commande passée à partir d'un devis accepté ; renvoie l'id de la commande.
+	private Long order(String quantity) {
+		Long quoteId = acceptedQuote(quantity);
+		sales.convertToOrder(quoteId);
+		return jdbc.queryForObject("select id from sales_order where quote_id = ?", Long.class, quoteId);
+	}
+
+	// Livrer toute la commande en un BL.
+	private void deliverAll(Long orderId, String quantity) {
+		Long line = jdbc.queryForObject(
+				"select l.id from quote_line l join sales_order o on o.quote_id = l.quote_id where o.id = ?", Long.class, orderId);
+		deliveries.deliver(orderId, new DeliveryRequest(List.of(new DeliveryLineRequest(line, new BigDecimal(quantity)))));
+	}
+
+	private StockDtos.StockLevel level() {
+		return stock.levels().stream().filter(l -> l.productId().equals(product.getId())).findFirst().orElseThrow();
+	}
+
 	private String status(Long quoteId) {
 		return jdbc.queryForObject("select status from quote where id = ?", String.class, quoteId);
 	}
 
 	@Test
-	void orderTakesStockOut() {
-		Long id = acceptedQuote("4");
-		sales.convertToOrder(id);
-		assertThat(status(id)).isEqualTo("COMMANDE");
+	void anOrderReservesTheStockAndTheDeliveryTakesItOut() {
+		Long orderId = order("4");
+		// Commandé : rien ne sort encore, mais 4 sont promis → le prévu descend à 6.
+		assertThat(stockLeft()).isEqualByComparingTo("10");
+		assertThat(level().toDeliver()).isEqualTo("4");
+		assertThat(level().forecast()).isEqualTo("6");
+
+		deliverAll(orderId, "4");
+		// Livré : le stock physique sort, plus rien n'est « à livrer ».
 		assertThat(stockLeft()).isEqualByComparingTo("6");
+		assertThat(level().toDeliver()).isEqualTo("0");
+		assertThat(level().forecast()).isEqualTo("6");
 	}
 
 	@Test
-	void missingStockCancelsTheWholeOrder() {
-		Long id = acceptedQuote("11");
+	void missingStockCancelsTheWholeDelivery() {
+		Long orderId = order("11"); // on peut commander plus que le stock : le prévu devient négatif
+		assertThat(level().forecast()).isEqualTo("-1");
+		assertThat(level().alert()).isEqualTo(StockDtos.Alert.RUPTURE);
 
-		assertThatThrownBy(() -> sales.convertToOrder(id))
+		assertThatThrownBy(() -> deliverAll(orderId, "11"))
 			.isInstanceOf(BusinessRuleException.class)
 			.hasMessageContaining("Stock insuffisant");
 
-		// Tout est annulé : le devis reste ACCEPTE, aucune commande, le stock n'a pas bougé.
-		assertThat(status(id)).isEqualTo("ACCEPTE");
-		assertThat(jdbc.queryForObject("select count(*) from sales_order where quote_id = ?", Integer.class, id)).isZero();
+		// Tout est annulé : aucun bon de livraison, le stock n'a pas bougé.
+		assertThat(jdbc.queryForObject("select count(*) from delivery_note where sales_order_id = ?", Integer.class, orderId)).isZero();
 		assertThat(stockLeft()).isEqualByComparingTo("10");
 	}
 
 	@Test
-	void twoOrdersAtTheSameTimeCannotBothTakeTheLastItems() throws Exception {
-		// 10 en stock, deux commandes de 6 lancées EN MÊME TEMPS : une seule doit passer.
-		Long first = acceptedQuote("6");
-		Long second = acceptedQuote("6");
+	void twoDeliveriesAtTheSameTimeCannotBothTakeTheLastItems() throws Exception {
+		// 10 en stock, deux commandes de 6 livrées EN MÊME TEMPS : une seule livraison doit passer.
+		Long first = order("6");
+		Long second = order("6");
 		CountDownLatch start = new CountDownLatch(1);
 		ExecutorService pool = Executors.newFixedThreadPool(2);
 		List<Future<Boolean>> results = new ArrayList<>();
 		for (Long id : List.of(first, second)) {
-			Callable<Boolean> order = () -> {
+			Callable<Boolean> delivery = () -> {
 				start.await();
 				try {
-					sales.convertToOrder(id);
+					deliverAll(id, "6");
 					return true;
 				}
 				catch (BusinessRuleException e) {
 					return false;
 				}
 			};
-			results.add(pool.submit(order));
+			results.add(pool.submit(delivery));
 		}
 		start.countDown();
 		int succeeded = 0;

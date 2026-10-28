@@ -152,3 +152,32 @@ td.done {
 .status + a {
   margin-left: 0.5rem;
 }
+
+.row {
+  align-items: end;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+}
+
+.warn {
+  color: #8a1c14;
+}
+
+.status[data-supplier='PARTIELLE'] {
+  background: #fff2cc;
+}
+
+.status[data-supplier='PAYEE'] {
+  background: #dff3e4;
+}
+
+label.inline {
+  display: inline-flex;
+  flex-direction: row;
+  gap: 0.3rem;
+}
+
+.totals {
+  gap: 1.5rem;
+}

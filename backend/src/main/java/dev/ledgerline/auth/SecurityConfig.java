@@ -59,11 +59,13 @@ public class SecurityConfig {
 				// doit passer, sinon il est lui-même refusé et le vrai code (ex. 403) est remplacé par un 401.
 				.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
 				.requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/logout").permitAll()
+				.requestMatchers(HttpMethod.POST, "/api/auth/password").authenticated()
 				.requestMatchers(HttpMethod.GET, "/api/hello").permitAll()
 				.requestMatchers("/api/users/**").hasRole("ADMIN")
 				.requestMatchers("/api/audit").hasRole("ADMIN")
 				.requestMatchers("/api/vat").hasRole("ADMIN")
 				.requestMatchers("/api/accounting/**").hasRole("ADMIN")
+				.requestMatchers(HttpMethod.POST, "/api/supplier-invoices/*/payments").hasRole("ADMIN")
 				.requestMatchers("/api/dashboard").hasAnyRole("ADMIN", "COMMERCIAL")
 				.requestMatchers(HttpMethod.POST, "/api/products").hasAnyRole("ADMIN", "MAGASINIER")
 				.requestMatchers(HttpMethod.POST, "/api/partners").hasAnyRole("ADMIN", "COMMERCIAL")

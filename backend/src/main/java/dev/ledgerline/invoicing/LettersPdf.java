@@ -15,6 +15,7 @@ import com.lowagie.text.Document;
 import com.lowagie.text.Paragraph;
 import com.lowagie.text.pdf.PdfPTable;
 
+import dev.ledgerline.AmountInWords;
 import dev.ledgerline.Company;
 import dev.ledgerline.PdfLayout;
 
@@ -49,6 +50,8 @@ final class LettersPdf {
 			doc.add(total("Total HT : -" + c.getTotalExclVat(), NORMAL));
 			doc.add(total("TVA : -" + c.getTotalVat(), NORMAL));
 			doc.add(total("Total TTC : -" + c.getTotalInclVat(), BOLD));
+			doc.add(new Paragraph(" "));
+			doc.add(new Paragraph("Arrêté le présent avoir à la somme de : " + AmountInWords.sentence(c.getTotalInclVat()) + " TTC.", NORMAL));
 		});
 	}
 

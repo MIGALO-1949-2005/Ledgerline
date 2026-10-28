@@ -1,0 +1,32 @@
+<h2>Mon compte</h2>
+
+@if (auth.user(); as user) {
+  <p>
+    <strong>{{ user.name }}</strong> · {{ user.email }} · {{ roleLabels[user.role] }}
+  </p>
+}
+
+<h3>Changer mon mot de passe</h3>
+<form [formGroup]="form" (ngSubmit)="change()" novalidate>
+  <label>
+    Mot de passe actuel
+    <input formControlName="currentPassword" type="password" autocomplete="current-password" />
+  </label>
+  <label>
+    Nouveau mot de passe (12 caractères au moins)
+    <input formControlName="newPassword" type="password" autocomplete="new-password" maxlength="72" />
+  </label>
+  <label>
+    Nouveau mot de passe, encore une fois
+    <input formControlName="confirm" type="password" autocomplete="new-password" maxlength="72" />
+  </label>
+  <button type="submit" [disabled]="busy()">{{ busy() ? 'Enregistrement…' : 'Changer le mot de passe' }}</button>
+</form>
+<p class="hint">Un mot de passe long et unique, que tu n'utilises nulle part ailleurs.</p>
+
+@if (error()) {
+  <p role="alert" class="error">{{ error() }}</p>
+}
+@if (saved()) {
+  <p role="status" class="ok">{{ saved() }}</p>
+}

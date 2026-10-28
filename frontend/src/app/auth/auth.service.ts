@@ -46,6 +46,11 @@ export class AuthService {
     );
   }
 
+  // L'ancien mot de passe est redemandé par le serveur (une mauvaise saisie répond 400, pas 401 : on reste connecté).
+  changePassword(currentPassword: string, newPassword: string) {
+    return this.http.post<void>('/api/auth/password', { currentPassword, newPassword });
+  }
+
   // Seul le serveur peut effacer un cookie HttpOnly : on le lui demande, puis on oublie l'utilisateur ici,
   // même si le serveur ne répond pas (on ne reste jamais « à moitié connecté » à l'écran).
   logout() {

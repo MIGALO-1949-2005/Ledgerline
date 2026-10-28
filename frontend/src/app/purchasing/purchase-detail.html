@@ -56,6 +56,93 @@
     </tfoot>
   </table>
 
+  @if (p.status === 'RECUE') {
+    <h3>Facture du fournisseur</h3>
+    @if (p.supplierInvoice; as f) {
+      <p class="supplier-invoice">
+        N° <strong>{{ f.supplierRef }}</strong> du {{ f.issuedOn | date: 'dd/MM/yyyy' }} ({{ f.number }}) ·
+        {{ f.totalInclVat }} TTC · à payer avant le
+        <span [class.warn]="f.overdue">{{ f.dueOn | date: 'dd/MM/yyyy' }}</span> ·
+        <span class="status" [attr.data-supplier]="f.status">{{ supplierStatusLabel[f.status] }}</span>
+      </p>
+      <table class="supplier-payments">
+        <thead>
+          <tr>
+            <th scope="col">Date</th>
+            <th scope="col">Mode</th>
+            <th scope="col">Référence</th>
+            <th scope="col" class="num">Montant</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (pay of f.payments; track pay.id) {
+            <tr>
+              <td>{{ pay.paidOn | date: 'dd/MM/yyyy' }}</td>
+              <td>{{ methodLabel[pay.method] }}</td>
+              <td>{{ pay.reference ?? '' }}</td>
+              <td class="num">{{ pay.amount }}</td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="4">Aucun paiement pour l'instant.</td>
+            </tr>
+          }
+        </tbody>
+        <tfoot>
+          <tr>
+            <th scope="row" colspan="3" class="num">Reste à payer</th>
+            <th class="num">{{ f.remaining }}</th>
+          </tr>
+        </tfoot>
+      </table>
+      @if (canPay && f.status !== 'PAYEE') {
+        <h4>Payer le fournisseur</h4>
+        <form class="row pay" [formGroup]="payForm" (ngSubmit)="paySupplier()" novalidate>
+          <label>
+            Montant
+            <input formControlName="amount" inputmode="decimal" />
+          </label>
+          <label>
+            Date
+            <input formControlName="paidOn" type="date" [min]="f.issuedOn" [max]="maxDate" />
+          </label>
+          <label>
+            Mode
+            <select formControlName="method">
+              @for (m of methods; track m) {
+                <option [value]="m">{{ methodLabel[m] }}</option>
+              }
+            </select>
+          </label>
+          <label>
+            Référence (facultatif)
+            <input formControlName="reference" maxlength="100" placeholder="N° de virement, de chèque…" />
+          </label>
+          <button type="submit" [disabled]="busy()">Enregistrer le paiement</button>
+        </form>
+      }
+    } @else if (canEdit) {
+      <form class="row" [formGroup]="invoiceForm" (ngSubmit)="registerInvoice()" novalidate>
+        <label>
+          N° de la facture du fournisseur
+          <input formControlName="supplierRef" maxlength="50" placeholder="FV-2026-001" />
+        </label>
+        <label>
+          Date de la facture
+          <input formControlName="issuedOn" type="date" [max]="maxDate" />
+        </label>
+        <label>
+          Échéance (facultatif)
+          <input formControlName="dueOn" type="date" [min]="invoiceForm.controls.issuedOn.value" />
+        </label>
+        <button type="submit" [disabled]="busy()">Enregistrer la facture</button>
+      </form>
+      <p class="hint">Sans échéance : 60 jours après la facture. Au plus 120 jours (loi 69-21 sur les délais de paiement).</p>
+    } @else {
+      <p>Pas encore reçue.</p>
+    }
+  }
+
   @if (canEdit && next(); as step) {
     <div class="actions">
       <button type="button" (click)="advance()" [disabled]="busy()">{{ step.label }}</button>

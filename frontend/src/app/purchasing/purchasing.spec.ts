@@ -6,7 +6,8 @@ import { Role } from '../auth/auth.service';
 import { signInAs } from '../testing';
 import { PurchaseDetail } from './purchase-detail';
 import { Purchases } from './purchases';
-import { Purchase } from './purchasing.service';
+import { Purchase, SupplierInvoice } from './purchasing.service';
+import { SupplierInvoices } from './supplier-invoices';
 
 const PURCHASE: Purchase = {
   id: 3,
@@ -22,6 +23,26 @@ const PURCHASE: Purchase = {
   totalExclVat: '1560.00',
   totalVat: '312.00',
   totalInclVat: '1872.00',
+};
+
+const INVOICE: SupplierInvoice = {
+  id: 1,
+  number: 'FF-00001',
+  supplierRef: 'FV-2026-001',
+  supplierId: 2,
+  supplierName: 'Fournisseur Exemple Beta',
+  purchaseId: 3,
+  purchaseNumber: 'ACH-00003',
+  issuedOn: '2026-10-26',
+  dueOn: '2026-12-25',
+  totalExclVat: '1560.00',
+  totalVat: '312.00',
+  totalInclVat: '1872.00',
+  paid: '0.00',
+  remaining: '1872.00',
+  status: 'NON_PAYEE',
+  overdue: false,
+  payments: [],
 };
 
 describe('Achats', () => {
@@ -142,10 +163,113 @@ describe('Achats', () => {
       expect(el.querySelector('[role="alert"]')?.textContent).toContain("Impossible de passer l'achat");
     });
 
+    it('registers the supplier invoice of a received purchase', async () => {
+      const { fixture, el } = await setup('ADMIN', 'RECUE');
+      const ref = el.querySelector<HTMLInputElement>('input[formControlName="supplierRef"]')!;
+      ref.value = ' FV-2026-001 ';
+      ref.dispatchEvent(new Event('input'));
+      el.querySelector('form')!.dispatchEvent(new Event('submit'));
+
+      const post = http.expectOne({ method: 'POST', url: '/api/purchases/3/supplier-invoice' });
+      expect(post.request.body.supplierRef).toBe('FV-2026-001');
+      expect(post.request.body.dueOn).toBeNull(); // vide : 60 jours par défaut côté serveur
+      post.flush(INVOICE);
+      await fixture.whenStable();
+      expect(el.querySelector('.supplier-invoice')?.textContent).toContain('FV-2026-001');
+      expect(el.querySelector('[role="status"]')?.textContent).toContain('à payer avant le 25/12/2026');
+      expect(el.querySelector('input[formControlName="supplierRef"]')).toBeNull(); // le formulaire de facture disparaît…
+      expect(el.querySelector('form.pay')).not.toBeNull(); // … et celui du paiement apparaît
+    });
+
+    it('asks for the supplier number before sending anything', async () => {
+      const { fixture, el } = await setup('ADMIN', 'RECUE');
+      el.querySelector('form')!.dispatchEvent(new Event('submit'));
+      await fixture.whenStable();
+      http.expectNone({ method: 'POST' });
+      expect(el.querySelector('[role="alert"]')?.textContent).toContain('numéro de facture du fournisseur');
+    });
+
+    it('pays the supplier, proposing what is left by default', async () => {
+      configure('ADMIN', PurchaseDetail);
+      const fixture = TestBed.createComponent(PurchaseDetail);
+      fixture.componentRef.setInput('id', 3);
+      fixture.detectChanges();
+      http.expectOne('/api/purchases/3').flush({ ...PURCHASE, status: 'RECUE', supplierInvoice: INVOICE });
+      await fixture.whenStable();
+      const el = fixture.nativeElement as HTMLElement;
+      const amount = el.querySelector<HTMLInputElement>('form.pay input[formControlName="amount"]')!;
+      expect(amount.value).toBe('1872.00'); // tout le reste par défaut
+      amount.value = '1000.00';
+      amount.dispatchEvent(new Event('input'));
+      el.querySelector('form.pay')!.dispatchEvent(new Event('submit'));
+
+      const post = http.expectOne({ method: 'POST', url: '/api/supplier-invoices/1/payments' });
+      expect(post.request.body).toMatchObject({ amount: '1000.00', method: 'VIREMENT' });
+      post.flush({
+        ...INVOICE,
+        paid: '1000.00',
+        remaining: '872.00',
+        status: 'PARTIELLE',
+        payments: [{ id: 9, amount: '1000.00', paidOn: '2026-10-27', method: 'VIREMENT', reference: null }],
+      });
+      await fixture.whenStable();
+      expect(el.querySelector('[role="status"]')?.textContent).toContain('il reste 872.00 à payer');
+      expect(el.querySelector('table.supplier-payments tfoot')?.textContent).toContain('872.00');
+      expect(el.querySelector<HTMLInputElement>('form.pay input[formControlName="amount"]')!.value).toBe('872.00');
+    });
+
+    it('lets only the admin pay a supplier', async () => {
+      configure('MAGASINIER', PurchaseDetail);
+      const fixture = TestBed.createComponent(PurchaseDetail);
+      fixture.componentRef.setInput('id', 3);
+      fixture.detectChanges();
+      http.expectOne('/api/purchases/3').flush({ ...PURCHASE, status: 'RECUE', supplierInvoice: INVOICE });
+      await fixture.whenStable();
+      const el = fixture.nativeElement as HTMLElement;
+      expect(el.querySelector('table.supplier-payments')).not.toBeNull();
+      expect(el.querySelector('form.pay')).toBeNull();
+    });
+
+    it('offers no invoice form before the purchase is received', async () => {
+      const { el } = await setup('ADMIN', 'ENVOYEE');
+      expect(el.querySelector('input[formControlName="supplierRef"]')).toBeNull();
+    });
+
     it('lets a commercial read the purchase but not move it', async () => {
       const { el, button } = await setup('COMMERCIAL', 'ENVOYEE');
       expect(el.textContent).toContain('ACH-00003');
       expect(button).toBeNull();
+    });
+  });
+
+  describe('SupplierInvoices', () => {
+    it('lists supplier invoices by due date and flags the late ones', async () => {
+      configure('COMMERCIAL', SupplierInvoices);
+      const fixture = TestBed.createComponent(SupplierInvoices);
+      http.expectOne('/api/supplier-invoices').flush({
+        invoices: [
+          { ...INVOICE, id: 2, supplierRef: 'FV-OLD', dueOn: '2026-09-01', overdue: true },
+          INVOICE,
+          { ...INVOICE, id: 3, supplierRef: 'FV-PAYEE', paid: '1872.00', remaining: '0.00', status: 'PAYEE' },
+        ],
+        totalToPay: '3744.00',
+        overdueToPay: '1872.00',
+      });
+      await fixture.whenStable();
+      const el = fixture.nativeElement as HTMLElement;
+      expect(el.querySelector('.totals')?.textContent).toContain('Reste à payer : 3744.00');
+      expect(el.querySelector('.totals')?.textContent).toContain('dont en retard : 1872.00');
+      const rows = el.querySelectorAll('tbody tr');
+      expect(rows.length).toBe(2); // la facture déjà payée est cachée par défaut
+      expect(rows[0].textContent).toContain('(en retard)');
+      expect(rows[1].textContent).toContain('FV-2026-001');
+      expect(rows[1].querySelector('a')?.getAttribute('href')).toBe('/purchases/3');
+
+      const box = el.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
+      box.checked = false;
+      box.dispatchEvent(new Event('change'));
+      await fixture.whenStable();
+      expect(el.querySelectorAll('tbody tr').length).toBe(3);
     });
   });
 });

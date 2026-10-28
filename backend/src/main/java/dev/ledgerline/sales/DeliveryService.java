@@ -20,10 +20,10 @@ import dev.ledgerline.Company;
 import dev.ledgerline.sales.SalesDtos.DeliveryRequest;
 import dev.ledgerline.sales.SalesDtos.Deliveries;
 import dev.ledgerline.sales.SalesDtos.DeliveryLineRequest;
+import dev.ledgerline.stock.StockService;
 
 // Les livraisons d'une commande : on livre en une ou plusieurs fois, jamais plus que ce qui a été commandé.
-// shortcut: le stock sort déjà à la commande (comme une réservation) ; le BL trace ce qui part chez le client
-// et sert à facturer ce qui est livré. Faire sortir le stock au BL demanderait de revoir la marge et la valorisation.
+// Depuis l'étape 13, le stock sort au BL (comme Odoo) ; avant, il sortait à la commande.
 @Service
 @Transactional
 public class DeliveryService {
@@ -36,7 +36,11 @@ public class DeliveryService {
 
 	private final Clock clock;
 
-	public DeliveryService(SalesOrderRepository orders, DeliveryNoteRepository notes, Company company, Clock clock) {
+	private final StockService stock;
+
+	public DeliveryService(SalesOrderRepository orders, DeliveryNoteRepository notes, Company company, Clock clock,
+			StockService stock) {
+		this.stock = stock;
 		this.orders = orders;
 		this.notes = notes;
 		this.company = company;
@@ -72,6 +76,11 @@ public class DeliveryService {
 			note.add(line, r.quantity());
 		}
 		DeliveryNote saved = notes.save(note);
+		// Le stock sort maintenant, à la livraison (s'il en manque, rien n'est enregistré, BL compris).
+		// Les commandes d'avant l'étape 13 ont déjà fait sortir leur stock à la commande.
+		if (order.isStockAtDelivery()) {
+			stock.takeOutForDelivery(saved);
+		}
 		// Commande déjà facturée en entier, sans BL : ce BL est couvert par cette facture.
 		notes.directInvoiceIds(order).stream().findFirst().ifPresent(saved::markInvoiced);
 		existing.add(saved);

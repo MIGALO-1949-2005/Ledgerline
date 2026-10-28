@@ -6,6 +6,7 @@ import java.time.OffsetDateTime;
 import dev.ledgerline.manufacturing.ManufacturingOrder;
 import dev.ledgerline.product.Product;
 import dev.ledgerline.purchasing.PurchaseOrder;
+import dev.ledgerline.sales.DeliveryNote;
 import dev.ledgerline.sales.SalesOrder;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -40,6 +41,9 @@ public class StockMove {
 	private SalesOrder salesOrder;
 
 	@ManyToOne(fetch = FetchType.LAZY)
+	private DeliveryNote deliveryNote;
+
+	@ManyToOne(fetch = FetchType.LAZY)
 	private PurchaseOrder purchaseOrder;
 
 	@ManyToOne(fetch = FetchType.LAZY)
@@ -59,6 +63,14 @@ public class StockMove {
 		this.quantity = quantity;
 		this.reason = reason;
 		this.salesOrder = salesOrder;
+	}
+
+	// Sortie de stock d'un bon de livraison : rattachée aussi à sa commande (pour le coût des ventes).
+	static StockMove delivered(Product product, BigDecimal quantity, DeliveryNote note) {
+		StockMove move = new StockMove(product, Type.OUT, quantity,
+				"Livraison %s (%s)".formatted(note.number(), note.getSalesOrder().number()), note.getSalesOrder());
+		move.deliveryNote = note;
+		return move;
 	}
 
 	// Entrée de stock venant d'une réception d'achat.

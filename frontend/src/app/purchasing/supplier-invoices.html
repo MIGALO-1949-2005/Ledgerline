@@ -1,0 +1,58 @@
+<h2>Factures fournisseurs</h2>
+<p class="hint">
+  Ce qu'on doit à nos fournisseurs, la plus proche échéance en haut. On saisit une facture, et on la paie, sur le détail
+  de l'achat réceptionné.
+</p>
+
+@if (ledger(); as l) {
+  <p class="row totals">
+    <span>Reste à payer : <strong>{{ l.totalToPay }}</strong></span>
+    <span [class.warn]="l.overdueToPay !== '0.00'">dont en retard : <strong>{{ l.overdueToPay }}</strong></span>
+    <label class="inline">
+      <input type="checkbox" [checked]="onlyToPay()" (change)="toggle($event)" />
+      Seulement ce qui reste à payer
+    </label>
+  </p>
+}
+
+<table>
+  <thead>
+    <tr>
+      <th scope="col">Échéance</th>
+      <th scope="col">N° fournisseur</th>
+      <th scope="col">Fournisseur</th>
+      <th scope="col">Achat</th>
+      <th scope="col" class="num">Total TTC</th>
+      <th scope="col" class="num">Payé</th>
+      <th scope="col" class="num">Reste</th>
+      <th scope="col">Statut</th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (f of shown(); track f.id) {
+      <tr>
+        <td [class.warn]="f.overdue">
+          {{ f.dueOn | date: 'dd/MM/yyyy' }}
+          @if (f.overdue) {
+            <strong>(en retard)</strong>
+          }
+        </td>
+        <td>{{ f.supplierRef }}</td>
+        <td>{{ f.supplierName }}</td>
+        <td><a [routerLink]="['/purchases', f.purchaseId]">{{ f.purchaseNumber }}</a></td>
+        <td class="num">{{ f.totalInclVat }}</td>
+        <td class="num">{{ f.paid }}</td>
+        <td class="num">{{ f.remaining }}</td>
+        <td><span class="status" [attr.data-supplier]="f.status">{{ statusLabel[f.status] }}</span></td>
+      </tr>
+    } @empty {
+      <tr>
+        <td colspan="8">{{ ledger() ? 'Rien à payer.' : 'Chargement…' }}</td>
+      </tr>
+    }
+  </tbody>
+</table>
+
+@if (error()) {
+  <p role="alert" class="error">{{ error() }}</p>
+}
