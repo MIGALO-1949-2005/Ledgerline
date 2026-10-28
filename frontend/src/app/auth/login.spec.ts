@@ -41,6 +41,17 @@ describe('Login', () => {
     expect(el.querySelector('[role="alert"]')?.textContent).toContain('Email ou mot de passe incorrect.');
   });
 
+  it('shows the server message when there were too many attempts', async () => {
+    const { fixture, el, http } = await setup(null);
+    fillAndSubmit(el);
+    http.expectOne('/api/auth/login').flush(
+      { message: "Trop d'essais de connexion. Réessaie dans 12 minute(s)." },
+      { status: 429, statusText: 'Too Many Requests' },
+    );
+    await fixture.whenStable();
+    expect(el.querySelector('[role="alert"]')?.textContent).toContain('Réessaie dans 12 minute(s).');
+  });
+
   it('goes back to the page asked before login', async () => {
     const { el, http, navigate } = await setup('/contacts');
     fillAndSubmit(el);

@@ -37,7 +37,13 @@ export class Login {
       error: (e: HttpErrorResponse) => {
         this.busy.set(false);
         this.form.controls.password.reset();
-        this.error.set(e.status === 401 ? 'Email ou mot de passe incorrect.' : 'Le serveur ne répond pas.');
+        this.error.set(
+          e.status === 401
+            ? 'Email ou mot de passe incorrect.'
+            : e.status === 429
+              ? (e.error?.message ?? 'Trop d’essais de connexion. Réessaie plus tard.')
+              : 'Le serveur ne répond pas.',
+        );
       },
     });
   }
