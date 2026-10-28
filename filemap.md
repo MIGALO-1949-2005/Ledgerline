@@ -54,8 +54,10 @@
   - `src/app/app.spec.ts` — tests (Vitest)
   - `proxy.conf.json` — envoie `/api/...` vers le backend (port 8080) pendant le développement
 - `docker-compose.yml` — toute l'appli en une commande (`docker compose up --build`, puis http://localhost:8088) : base, backend, frontend
-- `docker-compose.prod.yml` + `Caddyfile` — en ligne : ajoute Caddy (HTTPS Let's Encrypt, http → https, HSTS) devant nginx, qui n'est plus ouvert ; `DOMAIN` dans `.env`
+- `docker-compose.prod.yml` + `Caddyfile` — en ligne : ajoute Caddy (HTTPS Let's Encrypt, http → https, HSTS) devant nginx, qui n'est plus ouvert ; `DOMAIN` et identité `LEDGERLINE_COMPANY_*` obligatoires dans `.env` ; conteneur `backup` (sauvegarde quotidienne dans `backups/`, ignoré par Git)
+- `scripts/` — `sauvegarder.sh` (une sauvegarde `pg_dump` + effacement après 14 jours, lancé par le conteneur `backup`), `restaurer.sh` (remet la base d'une sauvegarde, sur le serveur)
+- `.gitattributes` — les scripts `.sh` gardent des fins de ligne Linux
 - `.env.example` — modèle des secrets pour Docker ; le vrai `.env` est ignoré par Git
 - `backend/Dockerfile`, `frontend/Dockerfile` (+ `nginx.conf`) — construction des images (en 2 étapes : compiler, puis une image légère)
-- `.github/workflows/ci.yml` — CI GitHub Actions : tests Java (avec une base PostgreSQL jetable), tests + build Angular, appli complète dans Docker, et version en ligne avec Caddy (HTTPS, HSTS, fausse adresse IP ignorée), à chaque push et pull request
+- `.github/workflows/ci.yml` — CI GitHub Actions : tests Java (avec une base PostgreSQL jetable), tests + build Angular, appli complète dans Docker, et version en ligne avec Caddy (HTTPS, HSTS, fausse adresse IP ignorée, sauvegarde et restauration), à chaque push et pull request
 - `.claude/launch.json` — lancement du frontend dans l'aperçu de Claude

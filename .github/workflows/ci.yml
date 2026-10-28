@@ -116,6 +116,8 @@ jobs:
             echo "JWT_SECRET=$(openssl rand -hex 32)"
             echo "FIRST_ADMIN_EMAIL=admin@ledgerline.example"
             echo "FIRST_ADMIN_PASSWORD=$(openssl rand -hex 12)"
+            # Identité fictive et rétention : reprises de .env.example (vérifie aussi que ce modèle est valable).
+            grep -E '^(LEDGERLINE_COMPANY_|BACKUP_)' .env.example
           } > .env
       - name: Construire et démarrer
         run: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
@@ -147,6 +149,32 @@ jobs:
             -d '{"email":"autre@exemple.test","password":"faux"}')
           test "$code" = 429
           echo "OK : HTTPS, redirection, HSTS, nginx fermé, cookie Secure, fausse adresse IP ignorée"
+      - name: Sauvegarde, rétention et restauration
+        run: |
+          set -a; . ./.env; set +a
+          dc="docker compose -f docker-compose.yml -f docker-compose.prod.yml"
+          sql() { $dc exec -T db psql -U ledgerline -d ledgerline -tAc "$1"; }
+          # Le conteneur « backup » a fait une sauvegarde à son démarrage.
+          ls backups/ledgerline-*.dump
+          # Rétention : un faux vieux fichier (20 jours) doit être effacé par la prochaine sauvegarde.
+          sudo touch -d '20 days ago' backups/ledgerline-vieux.dump
+          sql "INSERT INTO partner (type, name) VALUES ('CLIENT', 'Client sauvegardé')"
+          $dc exec -T backup sh /scripts/sauvegarder.sh
+          test ! -e backups/ledgerline-vieux.dump
+          f=$(ls -t backups/ledgerline-*.dump | head -1)
+          # Saisi APRÈS la sauvegarde : doit disparaître à la restauration.
+          sql "INSERT INTO partner (type, name) VALUES ('CLIENT', 'Client perdu')"
+          sh scripts/restaurer.sh "$f"
+          test "$(sql "SELECT count(*) FROM partner WHERE name = 'Client sauvegardé'")" = 1
+          test "$(sql "SELECT count(*) FROM partner WHERE name = 'Client perdu'")" = 0
+          # Java redémarre sur la base restaurée (Flyway la vérifie) et la connexion marche toujours.
+          for i in $(seq 1 60); do
+            curl -sfk https://localhost/api/hello && break
+            sleep 2
+          done
+          # (Java a redémarré : les compteurs d'échecs de connexion sont repartis de zéro.)
+          curl -sfk -o /dev/null -X POST https://localhost/api/auth/login -H 'Content-Type: application/json'             -d "{\"email\":\"$FIRST_ADMIN_EMAIL\",\"password\":\"$FIRST_ADMIN_PASSWORD\"}"
+          echo "OK : sauvegarde, rétention et restauration"
       - name: Journaux en cas d'échec
         if: failure()
         run: docker compose -f docker-compose.yml -f docker-compose.prod.yml logs --tail 80

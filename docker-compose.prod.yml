@@ -11,6 +11,38 @@ services:
     restart: unless-stopped
 
   backend:
+    # L'identité légale imprimée sur les factures. Obligatoire en ligne : jamais les valeurs d'exemple par erreur.
+    environment:
+      LEDGERLINE_COMPANY_NAME: ${LEDGERLINE_COMPANY_NAME:?Mets LEDGERLINE_COMPANY_NAME dans le fichier .env}
+      LEDGERLINE_COMPANY_ADDRESS: ${LEDGERLINE_COMPANY_ADDRESS:?Mets LEDGERLINE_COMPANY_ADDRESS dans le fichier .env}
+      LEDGERLINE_COMPANY_ICE: ${LEDGERLINE_COMPANY_ICE:?Mets LEDGERLINE_COMPANY_ICE dans le fichier .env}
+      LEDGERLINE_COMPANY_TAX_ID: ${LEDGERLINE_COMPANY_TAX_ID:?Mets LEDGERLINE_COMPANY_TAX_ID dans le fichier .env}
+      LEDGERLINE_COMPANY_TRADE_REGISTER: ${LEDGERLINE_COMPANY_TRADE_REGISTER:?Mets LEDGERLINE_COMPANY_TRADE_REGISTER dans le fichier .env}
+      LEDGERLINE_COMPANY_PROFESSIONAL_TAX: ${LEDGERLINE_COMPANY_PROFESSIONAL_TAX:?Mets LEDGERLINE_COMPANY_PROFESSIONAL_TAX dans le fichier .env}
+      LEDGERLINE_COMPANY_PHONE: ${LEDGERLINE_COMPANY_PHONE:-}
+      LEDGERLINE_COMPANY_EMAIL: ${LEDGERLINE_COMPANY_EMAIL:-}
+    restart: unless-stopped
+
+  # Sauvegarde de la base au démarrage puis toutes les 24 h, dans le dossier backups/ du serveur (14 jours gardés).
+  # shortcut: les sauvegardes restent sur le MÊME serveur ; s'il est perdu, elles aussi. Les copier ailleurs
+  # régulièrement (voir docs/MISE-EN-LIGNE.md).
+  backup:
+    image: postgres:17   # même version que la base : pg_dump doit la comprendre
+    environment:
+      PGHOST: db
+      PGUSER: ledgerline
+      PGDATABASE: ledgerline
+      PGPASSWORD: ${DB_PASSWORD}
+      KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+    volumes:
+      - ./backups:/backups
+      - ./scripts/sauvegarder.sh:/scripts/sauvegarder.sh:ro
+    entrypoint: ["/bin/sh", "-c"]
+    # « || true » : une sauvegarde ratée est notée dans les journaux, mais la boucle continue le lendemain.
+    command: ["while true; do sh /scripts/sauvegarder.sh || echo 'ÉCHEC de la sauvegarde' >&2; sleep 86400; done"]
+    depends_on:
+      db:
+        condition: service_healthy
     restart: unless-stopped
 
   db:
