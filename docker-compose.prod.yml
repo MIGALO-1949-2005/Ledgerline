@@ -1,0 +1,37 @@
+# En ligne, sur le serveur : docker-compose.yml + ce fichier, qui ajoute Caddy (HTTPS) devant nginx.
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+# Seul Caddy est visible depuis Internet (ports 80 et 443) ; nginx, Java et PostgreSQL restent sur le réseau privé.
+# Mettre DOMAIN dans le fichier .env (ex. DOMAIN=erp.mon-domaine.ma).
+
+services:
+  frontend:
+    # nginx n'est plus ouvert vers l'extérieur : sinon on pourrait passer à côté de Caddy (sans HTTPS,
+    # et avec une fausse adresse IP dans X-Forwarded-For).
+    ports: !reset []
+    restart: unless-stopped
+
+  backend:
+    restart: unless-stopped
+
+  db:
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2.10
+    ports:
+      - "80:80"     # pour obtenir le certificat, puis renvoyer vers https://
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:?Mets DOMAIN dans le fichier .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Les certificats survivent aux redémarrages (sinon Let's Encrypt finit par refuser : trop de demandes).
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - frontend
+    restart: unless-stopped
+
+volumes:
+  caddy-data:
+  caddy-config:

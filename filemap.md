@@ -54,7 +54,8 @@
   - `src/app/app.spec.ts` — tests (Vitest)
   - `proxy.conf.json` — envoie `/api/...` vers le backend (port 8080) pendant le développement
 - `docker-compose.yml` — toute l'appli en une commande (`docker compose up --build`, puis http://localhost:8088) : base, backend, frontend
+- `docker-compose.prod.yml` + `Caddyfile` — en ligne : ajoute Caddy (HTTPS Let's Encrypt, http → https, HSTS) devant nginx, qui n'est plus ouvert ; `DOMAIN` dans `.env`
 - `.env.example` — modèle des secrets pour Docker ; le vrai `.env` est ignoré par Git
 - `backend/Dockerfile`, `frontend/Dockerfile` (+ `nginx.conf`) — construction des images (en 2 étapes : compiler, puis une image légère)
-- `.github/workflows/ci.yml` — CI GitHub Actions : tests Java (avec une base PostgreSQL jetable), tests + build Angular, et appli complète dans Docker, à chaque push et pull request
+- `.github/workflows/ci.yml` — CI GitHub Actions : tests Java (avec une base PostgreSQL jetable), tests + build Angular, appli complète dans Docker, et version en ligne avec Caddy (HTTPS, HSTS, fausse adresse IP ignorée), à chaque push et pull request
 - `.claude/launch.json` — lancement du frontend dans l'aperçu de Claude
