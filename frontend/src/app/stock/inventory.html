@@ -1,0 +1,118 @@
+<h2>Inventaire</h2>
+
+<p class="hint">
+  Compte ce qu'il y a vraiment dans l'entrepôt et saisis-le. Une case vide = produit pas compté.
+  À la validation, chaque écart devient une entrée ou une sortie au coût moyen, et la valeur du stock passe en comptabilité.
+</p>
+
+<form (submit)="$event.preventDefault(); validate()" aria-label="Feuille d'inventaire">
+  <table>
+    <thead>
+      <tr>
+        <th scope="col">Réf.</th>
+        <th scope="col">Produit</th>
+        <th scope="col">Unité</th>
+        <th scope="col" class="num">Stock théorique</th>
+        <th scope="col" class="num">Compté</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (l of levels(); track l.productId) {
+        <tr>
+          <td>{{ l.reference }}</td>
+          <td>{{ l.name }}</td>
+          <td>{{ l.unit }}</td>
+          <td class="num">{{ l.available }}</td>
+          <td class="num">
+            <input
+              class="count"
+              inputmode="decimal"
+              [value]="counts()[l.productId] ?? ''"
+              (input)="setCount(l.productId, $event)"
+              [attr.aria-label]="'Quantité comptée ' + l.reference"
+              [attr.aria-invalid]="invalid(l.productId)"
+            />
+          </td>
+        </tr>
+      } @empty {
+        <tr>
+          <td colspan="5">Aucun produit.</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+  <button type="submit" [disabled]="busy()">
+    {{ busy() ? 'Validation…' : 'Valider l’inventaire (' + countedProducts() + ' produit(s))' }}
+  </button>
+</form>
+
+@if (saved()) {
+  <p role="status" class="ok">{{ saved() }}</p>
+}
+@if (error()) {
+  <p role="alert" class="error">{{ error() }}</p>
+}
+
+@if (sheet(); as s) {
+  <h3>Feuille {{ s.number }} du {{ s.countedOn | date: 'dd/MM/yyyy' }}</h3>
+  <table class="sheet">
+    <thead>
+      <tr>
+        <th scope="col">Réf.</th>
+        <th scope="col">Produit</th>
+        <th scope="col" class="num">Théorique</th>
+        <th scope="col" class="num">Compté</th>
+        <th scope="col" class="num">Écart</th>
+        <th scope="col" class="num">Coût moyen</th>
+        <th scope="col" class="num">Valeur de l'écart</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (l of s.lines; track l.productId) {
+        <tr>
+          <td>{{ l.reference }}</td>
+          <td>{{ l.name }}</td>
+          <td class="num">{{ l.expected }}</td>
+          <td class="num">{{ l.counted }}</td>
+          <td class="num" [class.warn]="l.difference.startsWith('-')">{{ signed(l.difference) }}</td>
+          <td class="num">{{ l.unitCost }}</td>
+          <td class="num" [class.warn]="l.differenceValue.startsWith('-')">{{ signed(l.differenceValue) }}</td>
+        </tr>
+      }
+    </tbody>
+    <tfoot>
+      <tr>
+        <th scope="row" colspan="6">Écart total</th>
+        <td class="num"><strong>{{ signed(s.totalDifferenceValue) }}</strong></td>
+      </tr>
+    </tfoot>
+  </table>
+}
+
+<h3>Inventaires passés</h3>
+<table class="history">
+  <thead>
+    <tr>
+      <th scope="col">N°</th>
+      <th scope="col">Date</th>
+      <th scope="col" class="num">Produits comptés</th>
+      <th scope="col" class="num">Écart total</th>
+      <th scope="col"><span class="sr-only">Détail</span></th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (i of history(); track i.id) {
+      <tr>
+        <td>{{ i.number }}</td>
+        <td>{{ i.countedOn | date: 'dd/MM/yyyy' }}</td>
+        <td class="num">{{ i.lines.length }}</td>
+        <td class="num">{{ signed(i.totalDifferenceValue) }}</td>
+        <td><button type="button" (click)="sheet.set(i)">Voir la feuille</button></td>
+      </tr>
+    } @empty {
+      <tr>
+        <td colspan="5">Aucun inventaire pour l'instant.</td>
+      </tr>
+    }
+  </tbody>
+</table>

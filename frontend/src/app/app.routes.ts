@@ -59,6 +59,12 @@ export const routes: Routes = [
       { path: 'purchases/:id', title: 'Achat', loadComponent: () => import('./purchasing/purchase-detail').then((m) => m.PurchaseDetail) },
       { path: 'manufacturing', title: 'Fabrication', loadComponent: () => import('./manufacturing/manufacturing').then((m) => m.Manufacturing) },
       { path: 'stock', title: 'Stock', loadComponent: () => import('./stock/stock').then((m) => m.Stock) },
+      {
+        path: 'inventory',
+        title: 'Inventaire',
+        canActivate: [roleGuard('ADMIN', 'MAGASINIER')],
+        loadComponent: () => import('./stock/inventory').then((m) => m.InventoryPage),
+      },
       { path: 'orders', title: 'Commandes', loadComponent: () => import('./sales/orders').then((m) => m.Orders) },
       {
         path: 'orders/:id/deliveries',

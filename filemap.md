@@ -32,7 +32,7 @@
   - `src/test/java/dev/ledgerline/` — tests JUnit
 - `frontend/` — écran Angular (lancer avec `npm start`, tests avec `npx ng test`)
   - `src/app/app.ts` / `app.html` — cadre de l'appli : titre, message de `/api/hello`, menu, `<router-outlet>`
-  - `src/app/app.routes.ts` — adresses des pages (`/login`, `/dashboard`, `/account`, `/users`, `/products`, `/contacts`, `/quotes`, `/quotes/:id`, `/orders`, `/orders/:id/deliveries`, `/invoices`, `/invoices/:id`, `/reminders`, `/effects`, `/audit`, `/vat`, `/accounting`, `/purchases`, `/purchases/:id`, `/supplier-invoices`, `/manufacturing`, `/stock`), protégées par `authGuard` ; l'accueil dépend du rôle (tableau de bord ou stock)
+  - `src/app/app.routes.ts` — adresses des pages (`/login`, `/dashboard`, `/account`, `/users`, `/products`, `/contacts`, `/quotes`, `/quotes/:id`, `/orders`, `/orders/:id/deliveries`, `/invoices`, `/invoices/:id`, `/reminders`, `/effects`, `/audit`, `/vat`, `/accounting`, `/purchases`, `/purchases/:id`, `/supplier-invoices`, `/manufacturing`, `/stock`, `/inventory`), protégées par `authGuard` ; l'accueil dépend du rôle (tableau de bord ou stock)
   - `src/app/auth/` — connexion : `auth.service.ts` (utilisateur affiché ; le jeton reste dans le cookie HttpOnly), `auth.interceptor.ts` (gère 401), `auth.guard.ts` (`authGuard`, `roleGuard`, `homeFor`), page `login`
   - `src/app/testing.ts` — aide de test (connexion simulée)
   - `src/app/dashboard/` — tableau de bord : cartes de chiffres clés (dont marge brute du mois et valeur du stock), graphique SVG du CA sur 12 mois (sans bibliothèque), top produits
@@ -49,7 +49,7 @@
   - `src/app/users/` — page Utilisateurs (admin) : liste et création de comptes
   - `src/app/download.ts` — `saveFile()` : enregistrer un fichier reçu de l'API (PDF, CSV)
   - `src/app/pager.ts` — `Page<T>` (une page renvoyée par le serveur) et le composant `<app-pager>` (précédente / suivante)
-  - `src/app/stock/` — page Stock : niveaux, coût moyen et valeur, alertes, historique par produit, mouvements et seuil (magasinier/admin), `stock.service.ts` ; colonnes « À livrer » et « Prévu » (alerte sur le prévu)
+  - `src/app/stock/` — page Stock : niveaux, coût moyen et valeur, alertes, historique par produit, mouvements et seuil (magasinier/admin), `stock.service.ts` ; colonnes « À livrer » et « Prévu » (alerte sur le prévu) ; page `inventory` (admin, magasinier) : feuille d'inventaire à remplir, écarts et leur valeur, inventaires passés
   - `src/app/app.config.ts` — services globaux (`HttpClient` + intercepteur + en-tête CSRF, routeur avec paramètres liés aux `input()`)
   - `src/app/app.spec.ts` — tests (Vitest)
   - `proxy.conf.json` — envoie `/api/...` vers le backend (port 8080) pendant le développement
