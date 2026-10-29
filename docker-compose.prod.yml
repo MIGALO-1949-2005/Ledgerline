@@ -21,6 +21,11 @@ services:
       LEDGERLINE_COMPANY_PROFESSIONAL_TAX: ${LEDGERLINE_COMPANY_PROFESSIONAL_TAX:?Mets LEDGERLINE_COMPANY_PROFESSIONAL_TAX dans le fichier .env}
       LEDGERLINE_COMPANY_PHONE: ${LEDGERLINE_COMPANY_PHONE:-}
       LEDGERLINE_COMPANY_EMAIL: ${LEDGERLINE_COMPANY_EMAIL:-}
+      # Serveur d'e-mail (étape 21) : sans SPRING_MAIL_HOST, les envois sont seulement simulés (et notés).
+      SPRING_MAIL_HOST: ${SPRING_MAIL_HOST:-}
+      SPRING_MAIL_PORT: ${SPRING_MAIL_PORT:-587}
+      SPRING_MAIL_USERNAME: ${SPRING_MAIL_USERNAME:-}
+      SPRING_MAIL_PASSWORD: ${SPRING_MAIL_PASSWORD:-}
     restart: unless-stopped
 
   # Sauvegarde de la base au démarrage puis toutes les 24 h, dans le dossier backups/ du serveur (14 jours gardés).
