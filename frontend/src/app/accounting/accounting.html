@@ -8,15 +8,19 @@
   <button type="button" [attr.aria-pressed]="tab() === 'journal'" (click)="tab.set('journal')">Journal</button>
   <button type="button" [attr.aria-pressed]="tab() === 'ledger'" (click)="tab.set('ledger')">Grand livre</button>
   <button type="button" [attr.aria-pressed]="tab() === 'balance'" (click)="tab.set('balance')">Balance</button>
+  <button type="button" [attr.aria-pressed]="tab() === 'sheet'" (click)="tab.set('sheet')">Bilan</button>
+  <button type="button" [attr.aria-pressed]="tab() === 'cpc'" (click)="tab.set('cpc')">CPC</button>
 </nav>
 
 <form class="row" [formGroup]="filters" (submit)="$event.preventDefault()" aria-label="Période et filtres">
+  @if (tab() !== 'sheet') {
+    <label>
+      Du
+      <input formControlName="from" type="date" />
+    </label>
+  }
   <label>
-    Du
-    <input formControlName="from" type="date" />
-  </label>
-  <label>
-    Au
+    {{ tab() === 'sheet' ? 'Bilan au' : 'Au' }}
     <input formControlName="to" type="date" />
   </label>
   @if (tab() === 'journal') {
@@ -39,6 +43,9 @@
         }
       </select>
     </label>
+  }
+  @if (tab() === 'sheet' || tab() === 'cpc') {
+    <button type="button" (click)="downloadPdf()">Télécharger le PDF</button>
   }
   <button type="button" (click)="catchUp()" [disabled]="busy()">
     {{ busy() ? 'Rattrapage…' : 'Rattraper les écritures manquantes' }}
@@ -163,6 +170,72 @@
         <p role="alert" class="error">Balance déséquilibrée : à signaler, c'est un bug.</p>
       }
     }
+    @case ('sheet') {
+      <div class="statement-sides">
+        <table class="statement">
+          <caption>Actif</caption>
+          <tbody>
+            @for (s of v.sheet.assets; track s.title) {
+              <ng-container *ngTemplateOutlet="section; context: { $implicit: s }" />
+            }
+          </tbody>
+          <tfoot>
+            <tr>
+              <th scope="row" colspan="2">Total actif</th>
+              <td class="num"><strong>{{ v.sheet.totalAssets }}</strong></td>
+            </tr>
+          </tfoot>
+        </table>
+        <table class="statement">
+          <caption>Passif</caption>
+          <tbody>
+            @for (s of v.sheet.liabilities; track s.title) {
+              <ng-container *ngTemplateOutlet="section; context: { $implicit: s }" />
+            }
+          </tbody>
+          <tfoot>
+            <tr>
+              <th scope="row" colspan="2">Total passif</th>
+              <td class="num"><strong>{{ v.sheet.totalLiabilities }}</strong></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      @if (v.sheet.totalAssets === v.sheet.totalLiabilities) {
+        <p class="ok">Bilan équilibré : total actif = total passif.</p>
+      } @else {
+        <p role="alert" class="error">Bilan déséquilibré : à signaler, c'est un bug.</p>
+      }
+      <p class="hint">Résultat cumulé depuis le début, sans écritures de clôture ni d'inventaire de fin d'année.</p>
+    }
+    @case ('cpc') {
+      <table class="statement">
+        <caption>Compte de produits et charges</caption>
+        <tbody>
+          @for (s of v.cpc.sections.slice(0, 2); track s.title) {
+            <ng-container *ngTemplateOutlet="section; context: { $implicit: s }" />
+          }
+          <ng-container *ngTemplateOutlet="result; context: { $implicit: 'Résultat d’exploitation', amount: v.cpc.operatingResult }" />
+          @for (s of v.cpc.sections.slice(2, 4); track s.title) {
+            <ng-container *ngTemplateOutlet="section; context: { $implicit: s }" />
+          }
+          <ng-container *ngTemplateOutlet="result; context: { $implicit: 'Résultat financier', amount: v.cpc.financialResult }" />
+          @for (s of v.cpc.sections.slice(4, 6); track s.title) {
+            <ng-container *ngTemplateOutlet="section; context: { $implicit: s }" />
+          }
+          <ng-container *ngTemplateOutlet="result; context: { $implicit: 'Résultat non courant', amount: v.cpc.nonCurrentResult }" />
+          @for (s of v.cpc.sections.slice(6); track s.title) {
+            <ng-container *ngTemplateOutlet="section; context: { $implicit: s }" />
+          }
+        </tbody>
+        <tfoot>
+          <tr>
+            <th scope="row" colspan="2">Résultat net</th>
+            <td class="num"><strong>{{ v.cpc.netResult }}</strong></td>
+          </tr>
+        </tfoot>
+      </table>
+    }
   }
 }
 
@@ -172,3 +245,29 @@
 @if (error()) {
   <p role="alert" class="error">{{ error() }}</p>
 }
+
+<!-- Une rubrique d'un état de synthèse : son titre, ses comptes, son total. -->
+<ng-template #section let-s>
+  <tr class="heading">
+    <th scope="rowgroup" colspan="3">{{ s.title }}</th>
+  </tr>
+  @for (l of s.lines; track l.accountCode) {
+    <tr>
+      <td>{{ l.accountCode }}</td>
+      <td>{{ l.accountName }}</td>
+      <td class="num">{{ l.amount }}</td>
+    </tr>
+  }
+  <tr class="subtotal">
+    <td></td>
+    <td>Total</td>
+    <td class="num">{{ s.total }}</td>
+  </tr>
+</ng-template>
+
+<ng-template #result let-label let-amount="amount">
+  <tr class="result">
+    <th scope="row" colspan="2">{{ label }}</th>
+    <td class="num">{{ amount }}</td>
+  </tr>
+</ng-template>

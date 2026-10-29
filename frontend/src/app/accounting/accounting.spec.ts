@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { signInAs } from '../testing';
 import { Accounting } from './accounting';
-import { Entry, Ledger, TrialBalance } from './accounting.service';
+import { BalanceSheet, Entry, IncomeStatement, Ledger, TrialBalance } from './accounting.service';
 
 const ACCOUNTS = [
   { code: '3421', name: 'Clients' },
@@ -43,6 +43,47 @@ const LEDGER: Ledger = {
   totalDebit: '0.00',
   totalCredit: '3010.00',
   closing: '-3010.00',
+};
+
+const empty = (title: string) => ({ title, lines: [], total: '0.00' });
+
+// Les chiffres de BALANCE, présentés en bilan : 2 612 de clients + 1 000 en banque = 3 612 de bénéfice.
+const SHEET: BalanceSheet = {
+  at: '2026-10-31',
+  assets: [
+    empty('Actif immobilisé (classe 2)'),
+    { title: 'Actif circulant hors trésorerie (classe 3)', lines: [{ accountCode: '3421', accountName: 'Clients', amount: '2612.00' }], total: '2612.00' },
+    { title: 'Trésorerie – actif (classe 5)', lines: [{ accountCode: '5141', accountName: 'Banques', amount: '1000.00' }], total: '1000.00' },
+  ],
+  totalAssets: '3612.00',
+  liabilities: [
+    {
+      title: 'Financement permanent (classe 1)',
+      lines: [{ accountCode: '1191', accountName: 'Résultat net (cumulé, sans clôture)', amount: '3612.00' }],
+      total: '3612.00',
+    },
+    empty('Passif circulant hors trésorerie (classe 4)'),
+    empty('Trésorerie – passif (classe 5)'),
+  ],
+  totalLiabilities: '3612.00',
+};
+
+const CPC: IncomeStatement = {
+  from: '2026-10-01',
+  to: '2026-10-31',
+  sections: [
+    { title: "Produits d'exploitation (71)", lines: [{ accountCode: '7111', accountName: 'Ventes de marchandises', amount: '3612.00' }], total: '3612.00' },
+    empty("Charges d'exploitation (61)"),
+    empty('Produits financiers (73)'),
+    empty('Charges financières (63)'),
+    empty('Produits non courants (75)'),
+    empty('Charges non courantes (65)'),
+    empty('Impôts sur les résultats (67)'),
+  ],
+  operatingResult: '3612.00',
+  financialResult: '0.00',
+  nonCurrentResult: '0.00',
+  netResult: '3612.00',
 };
 
 describe('Accounting', () => {
@@ -99,6 +140,35 @@ describe('Accounting', () => {
     await fixture.whenStable();
     expect(tab(el, 'Grand livre').getAttribute('aria-pressed')).toBe('true');
     expect(el.querySelector('table.ledger tfoot')?.textContent).toContain('3010.00 C'); // solde créditeur
+  });
+
+  it('shows a balanced balance sheet at the « Au » date', async () => {
+    const { fixture, el } = await setup();
+    tab(el, 'Bilan').click();
+    await fixture.whenStable();
+    const req = http.expectOne((r) => r.url === '/api/accounting/balance-sheet');
+    expect(req.request.params.get('at')).toBe('2026-10-31');
+    req.flush(SHEET);
+    await fixture.whenStable();
+    const [assets, liabilities] = el.querySelectorAll('table.statement');
+    expect(assets.textContent).toMatch(/Clients.*2612\.00/);
+    expect(liabilities.textContent).toContain('Résultat net');
+    expect(liabilities.querySelector('tfoot')?.textContent).toContain('3612.00');
+    expect(el.querySelector('.ok')?.textContent).toContain('Bilan équilibré');
+    expect(el.querySelector('input[formControlName="from"]')).toBeNull(); // le bilan n'a qu'une date
+  });
+
+  it('shows the income statement results level by level', async () => {
+    const { fixture, el } = await setup();
+    tab(el, 'CPC').click();
+    await fixture.whenStable();
+    const req = http.expectOne((r) => r.url === '/api/accounting/income-statement');
+    expect(req.request.params.get('from')).toBe('2026-10-01');
+    req.flush(CPC);
+    await fixture.whenStable();
+    const results = [...el.querySelectorAll('table.statement tr.result')].map((r) => r.textContent);
+    expect(results[0]).toMatch(/Résultat d’exploitation.*3612\.00/);
+    expect(el.querySelector('table.statement tfoot')?.textContent).toMatch(/Résultat net.*3612\.00/);
   });
 
   it('catches up the missing entries then reloads', async () => {

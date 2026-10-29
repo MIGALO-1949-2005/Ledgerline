@@ -77,3 +77,29 @@ button.link {
 .error {
   color: #b00020;
 }
+
+/* Bilan : actif et passif côte à côte sur grand écran, l'un sous l'autre sur téléphone. */
+.statement-sides {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  align-items: flex-start;
+}
+
+.statement caption {
+  font-weight: bold;
+}
+
+.statement .heading th {
+  background: #f3f3f3;
+}
+
+.statement .subtotal td {
+  color: #555;
+}
+
+.statement .result th,
+.statement .result td {
+  font-weight: bold;
+  border-top: 2px solid #999;
+}
