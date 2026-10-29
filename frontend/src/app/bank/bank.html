@@ -1,0 +1,147 @@
+<h2>Banque</h2>
+<p class="hint">
+  Le relevé de la banque face au compte 5141. Importe le relevé CSV (date ; libellé ; montant), pointe chaque opération
+  avec son écriture, puis lis l'état : ce qui n'est pointé que d'un côté explique l'écart entre les deux soldes.
+</p>
+
+<div class="row">
+  <label>
+    Au
+    <input type="date" [value]="at()" (change)="setAt($event)" />
+  </label>
+  <label class="file">
+    Importer un relevé (.csv)
+    <input type="file" accept=".csv,text/csv" (change)="importFile($event)" />
+  </label>
+  <button type="button" (click)="autoMatch()">Pointage automatique</button>
+</div>
+
+@if (status()) {
+  <p role="status" class="ok">{{ status() }}</p>
+}
+@if (error()) {
+  <p role="alert" class="error">{{ error() }}</p>
+}
+
+@if (state(); as s) {
+  <table class="balances">
+    <tbody>
+      <tr>
+        <th scope="row">Solde du relevé</th>
+        <td class="num">{{ s.statementBalance }}</td>
+      </tr>
+      <tr>
+        <th scope="row">Solde du compte 5141</th>
+        <td class="num">{{ s.bookBalance }}</td>
+      </tr>
+      <tr>
+        <th scope="row">Écart</th>
+        <td class="num"><strong>{{ s.difference }}</strong></td>
+      </tr>
+    </tbody>
+  </table>
+  @if (s.reconciled) {
+    <p class="ok">Écart entièrement expliqué par les opérations non pointées ci-dessous.</p>
+  } @else {
+    <p role="alert" class="error">Écart inexpliqué : une opération est pointée avec une écriture d'une autre date. À vérifier.</p>
+  }
+
+  <h3>À la banque, pas en comptabilité ({{ s.unmatchedStatement.length }})</h3>
+  <table class="unmatched-statement">
+    <thead>
+      <tr>
+        <th scope="col">Date</th>
+        <th scope="col">Libellé</th>
+        <th scope="col" class="num">Montant</th>
+        <th scope="col"><span class="sr-only">Pointer</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (l of s.unmatchedStatement; track l.id) {
+        <tr [class.selected]="picking()?.id === l.id">
+          <td>{{ l.date | date: 'dd/MM/yyyy' }}</td>
+          <td>{{ l.label }}{{ l.matched ? ' (pointée avec une écriture plus tardive)' : '' }}</td>
+          <td class="num">{{ l.amount }}</td>
+          <td>
+            @if (!l.matched) {
+              <button type="button" (click)="pick(l)" [attr.aria-expanded]="picking()?.id === l.id">
+                {{ picking()?.id === l.id ? 'Annuler' : 'Pointer…' }}
+              </button>
+            }
+          </td>
+        </tr>
+      } @empty {
+        <tr>
+          <td colspan="4">Rien : chaque opération de la banque est pointée.</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+
+  @if (picking(); as p) {
+    <section class="picker" aria-label="Choisir l'écriture">
+      <h4>Écritures 5141 libres de {{ p.amount }}</h4>
+      @for (b of candidates(); track b.id) {
+        <button type="button" (click)="match(b)">{{ b.date | date: 'dd/MM/yyyy' }} · {{ b.label }}</button>
+      } @empty {
+        <p>Aucune écriture de ce montant : c'est sans doute une opération à passer en comptabilité (frais, agios…).</p>
+      }
+    </section>
+  }
+
+  <h3>En comptabilité, pas à la banque ({{ s.unmatchedBook.length }})</h3>
+  <table class="unmatched-book">
+    <thead>
+      <tr>
+        <th scope="col">Date</th>
+        <th scope="col">Libellé</th>
+        <th scope="col" class="num">Montant</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (b of s.unmatchedBook; track b.id) {
+        <tr>
+          <td>{{ b.date | date: 'dd/MM/yyyy' }}</td>
+          <td>{{ b.label }}</td>
+          <td class="num">{{ b.amount }}</td>
+        </tr>
+      } @empty {
+        <tr>
+          <td colspan="3">Rien : chaque écriture est passée à la banque.</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+}
+
+<h3>Relevé du mois</h3>
+<table class="statement">
+  <thead>
+    <tr>
+      <th scope="col">Date</th>
+      <th scope="col">Libellé</th>
+      <th scope="col" class="num">Montant</th>
+      <th scope="col">Pointée</th>
+      <th scope="col"><span class="sr-only">Dépointer</span></th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (l of statement(); track l.id) {
+      <tr>
+        <td>{{ l.date | date: 'dd/MM/yyyy' }}</td>
+        <td>{{ l.label }}</td>
+        <td class="num">{{ l.amount }}</td>
+        <td>{{ l.matched ? 'Oui' : 'Non' }}</td>
+        <td>
+          @if (l.matched) {
+            <button type="button" (click)="unmatch(l)" [attr.aria-label]="'Dépointer ' + l.label">Dépointer</button>
+          }
+        </td>
+      </tr>
+    } @empty {
+      <tr>
+        <td colspan="5">Aucune opération importée ce mois-ci.</td>
+      </tr>
+    }
+  </tbody>
+</table>
