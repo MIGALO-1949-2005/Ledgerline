@@ -1,6 +1,8 @@
 package dev.ledgerline.stock;
 
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -20,6 +22,9 @@ import dev.ledgerline.purchasing.PurchaseLine;
 import dev.ledgerline.purchasing.PurchaseOrder;
 import dev.ledgerline.sales.DeliveryLine;
 import dev.ledgerline.sales.DeliveryNote;
+import dev.ledgerline.stock.StockDtos.CountRequest;
+import dev.ledgerline.stock.StockDtos.InventoryRequest;
+import dev.ledgerline.stock.StockDtos.InventoryResponse;
 import dev.ledgerline.stock.StockDtos.MoveRequest;
 import dev.ledgerline.stock.StockDtos.MoveResponse;
 import dev.ledgerline.stock.StockDtos.StockLevel;
@@ -32,9 +37,43 @@ public class StockService {
 
 	private final ProductRepository products;
 
-	public StockService(StockMoveRepository moves, ProductRepository products) {
+	private final InventoryRepository inventories;
+
+	private final Clock clock;
+
+	public StockService(StockMoveRepository moves, ProductRepository products, InventoryRepository inventories, Clock clock) {
 		this.moves = moves;
 		this.products = products;
+		this.inventories = inventories;
+		this.clock = clock;
+	}
+
+	// Inventaire : pour chaque produit compté, l'écart (compté − théorique) devient un mouvement au coût moyen,
+	// qu'il ne change donc pas. Tout ou rien : un produit inconnu annule tout l'inventaire.
+	// Verrous dans l'ordre des id (TreeMap) : pas d'interblocage avec une livraison ou un achat en même temps.
+	public InventoryResponse inventory(InventoryRequest request) {
+		Map<Long, BigDecimal> counts = new TreeMap<>();
+		for (CountRequest c : request.lines()) {
+			if (counts.put(c.productId(), c.counted()) != null) {
+				throw new BusinessRuleException("Un produit ne se compte qu'une fois par inventaire.");
+			}
+		}
+		Inventory inventory = inventories.save(new Inventory(LocalDate.now(clock)));
+		for (Map.Entry<Long, BigDecimal> e : counts.entrySet()) {
+			Product product = lock(e.getKey());
+			BigDecimal expected = moves.available(product.getId());
+			inventory.addLine(product, expected, e.getValue(), product.getAvgCost());
+			BigDecimal difference = e.getValue().subtract(expected);
+			if (difference.signum() != 0) {
+				moves.save(StockMove.counted(product, difference, inventory).costing(product.getAvgCost()));
+			}
+		}
+		return InventoryResponse.from(inventory);
+	}
+
+	@Transactional(readOnly = true)
+	public List<InventoryResponse> inventories() {
+		return inventories.findAllByOrderByIdDesc().stream().map(InventoryResponse::from).toList();
 	}
 
 	@Transactional(readOnly = true)

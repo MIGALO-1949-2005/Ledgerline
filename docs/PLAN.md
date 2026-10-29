@@ -44,3 +44,7 @@ Cocher chaque étape une fois faite ET comprise.
 - [x] **16. Bilan et CPC** (états de synthèse CGNC, calculés depuis les écritures)
   - [x] **16a. Calcul** : bilan à une date (actif / passif par classe, trésorerie selon le signe, résultat au passif ; total actif = total passif) et CPC sur une période (exploitation, financier, non courant, impôt, résultat net). Concepts : états de synthèse, regroupement par classe, invariant comptable.
   - [x] **16b. Écran et PDF** : onglets « Bilan » (choix de la date) et « CPC » (choix de la période) sur la page Comptabilité, et PDF du bilan et du CPC. Concepts : présentation d'un tableau comptable, document imprimable.
+- [ ] **17. Inventaire et stock en comptabilité** (rend le résultat du bilan et du CPC juste)
+  - [x] **17a. Inventaire physique** : saisir les quantités comptées ; chaque écart devient une entrée ou une sortie au coût moyen ; la feuille d'inventaire (théorique, compté, écart) est gardée. Concepts : stock théorique et réel, écart d'inventaire, transaction tout ou rien.
+  - [ ] **17b. Écriture de stock** : à la validation d'un inventaire, la valeur du stock passe en comptabilité (3111 Marchandises / 6114 Variation des stocks) ; le bilan montre le stock, le CPC ne compte plus en charge ce qui n'est pas vendu. Concepts : variation de stock, actif ou charge.
+  - [ ] **17c. Écran** : page « Inventaire » (feuille à remplir, écarts et leur valeur, historique des inventaires).
