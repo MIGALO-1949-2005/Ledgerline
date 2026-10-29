@@ -95,3 +95,13 @@ fieldset.inline legend {
   color: #666;
   font-size: 0.85rem;
 }
+
+/* Inventaire : une case de saisie étroite, alignée à droite comme les nombres. */
+.count {
+  width: 6rem;
+  text-align: right;
+}
+
+.count[aria-invalid="true"] {
+  border-color: #b00020;
+}

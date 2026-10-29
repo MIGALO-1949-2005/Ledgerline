@@ -31,7 +31,7 @@ final class FinancialStatementsPdf {
 	static byte[] balanceSheet(Company company, BalanceSheet b) {
 		return PdfLayout.render(company, doc -> {
 			doc.add(new Paragraph("BILAN au " + b.at().format(DATE), TITLE));
-			doc.add(new Paragraph("Résultat cumulé, sans écritures de clôture ni d'inventaire.", NORMAL));
+			doc.add(new Paragraph("Résultat cumulé, sans écriture de clôture ; stock au dernier inventaire.", NORMAL));
 			doc.add(new Paragraph(" "));
 			doc.add(table("ACTIF", b.assets(), "TOTAL ACTIF", b.totalAssets()));
 			doc.add(new Paragraph(" "));

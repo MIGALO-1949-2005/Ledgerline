@@ -49,6 +49,9 @@ public class StockMove {
 	@ManyToOne(fetch = FetchType.LAZY)
 	private ManufacturingOrder manufacturingOrder;
 
+	@ManyToOne(fetch = FetchType.LAZY)
+	private Inventory inventory;
+
 	// Coût unitaire figé au moment du mouvement (null = mouvement d'avant le calcul des coûts : coût inconnu).
 	private BigDecimal unitCost;
 
@@ -84,6 +87,14 @@ public class StockMove {
 	static StockMove manufactured(Product product, Type type, BigDecimal quantity, ManufacturingOrder order) {
 		StockMove move = new StockMove(product, type, quantity, "Fabrication " + order.number(), null);
 		move.manufacturingOrder = order;
+		return move;
+	}
+
+	// Écart d'inventaire : une entrée si on a trouvé plus que prévu, une sortie s'il en manque.
+	static StockMove counted(Product product, BigDecimal difference, Inventory inventory) {
+		StockMove move = new StockMove(product, difference.signum() > 0 ? Type.IN : Type.OUT, difference.abs(),
+				"Inventaire " + inventory.number(), null);
+		move.inventory = inventory;
 		return move;
 	}
 

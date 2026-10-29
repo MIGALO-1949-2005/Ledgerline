@@ -36,6 +36,28 @@ export interface NewMove {
   reason: string;
 }
 
+// Une feuille d'inventaire : pour chaque produit compté, le théorique, le compté et l'écart (compté − théorique),
+// valorisé au coût moyen par le serveur. Montants et quantités en texte.
+export interface InventoryLine {
+  productId: number;
+  reference: string;
+  name: string;
+  unit: string;
+  expected: string;
+  counted: string;
+  difference: string;
+  unitCost: string;
+  differenceValue: string;
+}
+
+export interface Inventory {
+  id: number;
+  number: string;
+  countedOn: string;
+  lines: InventoryLine[];
+  totalDifferenceValue: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class StockService {
   private readonly http = inject(HttpClient);
@@ -50,6 +72,14 @@ export class StockService {
 
   move(move: NewMove) {
     return this.http.post<StockMove>('/api/stock/moves', move);
+  }
+
+  inventories() {
+    return this.http.get<Inventory[]>('/api/stock/inventories');
+  }
+
+  count(lines: { productId: number; counted: string }[]) {
+    return this.http.post<Inventory>('/api/stock/inventories', { lines });
   }
 
   setMinStock(productId: number, minStock: string) {

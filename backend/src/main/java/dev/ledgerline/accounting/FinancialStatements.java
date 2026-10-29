@@ -13,9 +13,10 @@ import org.springframework.transaction.annotation.Transactional;
 // États de synthèse CGNC, calculés depuis les écritures :
 // - bilan à une date : actif (ce que l'entreprise possède) = passif (ce qu'elle doit + son résultat) ;
 // - CPC sur une période : produits (classe 7) − charges (classe 6) = résultat.
-// shortcut: pas de clôture d'exercice ni d'inventaire de fin d'année : le résultat du bilan cumule toutes les années,
-// et les achats non revendus restent en charges (pas de variation de stock 6114 / 3111). Pour un vrai exercice :
-// passer ces écritures de clôture.
+// Le stock (3111 / 6114) est à jour au dernier inventaire (étape 17) : avant le premier, les achats non revendus
+// restent en charges.
+// shortcut: pas de clôture d'exercice : le résultat du bilan cumule toutes les années. Pour un vrai exercice,
+// passer l'écriture d'affectation du résultat.
 @Service
 public class FinancialStatements {
 

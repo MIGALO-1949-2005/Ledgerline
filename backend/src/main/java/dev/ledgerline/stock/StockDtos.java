@@ -1,12 +1,16 @@
 package dev.ledgerline.stock;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.util.List;
 
 import dev.ledgerline.product.Product;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
@@ -52,6 +56,39 @@ public final class StockDtos {
 			return new StockLevel(p.getId(), p.getReference(), p.getName(), p.getUnit().name(), qty(available),
 					qty(toDeliver), qty(forecast), qty(p.getMinStock()), alert, p.getAvgCost().setScale(4).toPlainString(),
 					value.toPlainString());
+		}
+	}
+
+	// Une ligne de la feuille d'inventaire : ce qu'on a compté pour un produit.
+	public record CountRequest(
+			@NotNull(message = "Le produit est obligatoire.") Long productId,
+			@NotNull(message = "La quantité comptée est obligatoire.")
+			@DecimalMin(value = "0", message = "La quantité comptée ne peut pas être négative.")
+			@Digits(integer = 9, fraction = 3, message = "Quantité : 3 décimales au plus.")
+			BigDecimal counted) {
+	}
+
+	public record InventoryRequest(@NotEmpty(message = "Compte au moins un produit.") List<@Valid @NotNull CountRequest> lines) {
+	}
+
+	// difference = compté − théorique ; differenceValue = l'écart au coût moyen (négatif : du stock perdu).
+	public record InventoryLineResponse(Long productId, String reference, String name, String unit, String expected,
+			String counted, String difference, String unitCost, String differenceValue) {
+	}
+
+	public record InventoryResponse(Long id, String number, LocalDate countedOn, List<InventoryLineResponse> lines,
+			String totalDifferenceValue) {
+
+		static InventoryResponse from(Inventory inventory) {
+			List<InventoryLineResponse> lines = inventory.getLines().stream().map(l -> {
+				Product p = l.getProduct();
+				return new InventoryLineResponse(p.getId(), p.getReference(), p.getName(), p.getUnit().name(),
+						qty(l.getExpected()), qty(l.getCounted()), qty(l.difference()), l.getUnitCost().setScale(4).toPlainString(),
+						Valuation.value(l.difference(), l.getUnitCost()).toPlainString());
+			}).toList();
+			BigDecimal total = lines.stream().map(l -> new BigDecimal(l.differenceValue())).reduce(BigDecimal.ZERO.setScale(2), BigDecimal::add);
+			return new InventoryResponse(inventory.getId(), inventory.number(), inventory.getCountedOn(), lines,
+					total.toPlainString());
 		}
 	}
 
