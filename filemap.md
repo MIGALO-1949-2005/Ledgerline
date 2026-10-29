@@ -3,7 +3,7 @@
 - `CLAUDE.md` — règles du projet, lues par chaque session
 - `docs/SPEC.md` — objectifs, architecture, modèle de données
 - `docs/PLAN.md` — étapes d'apprentissage à cocher
-- `docs/MISE-EN-LIGNE.md` — liste de contrôle sécurité : ce qui est prêt, ce qu'il resterait pour une vraie mise en ligne
+- `docs/MISE-EN-LIGNE.md` — mise en ligne : ce qui est déjà prêt (sécurité, HTTPS, sauvegardes), le jour J pas à pas (serveur, DNS, `.env`, lancement, vérifications), l'exploitation et les pannes courantes
 - `backend/` — serveur Spring Boot 4 (Java 21, Maven : lancer avec `mvnw.cmd spring-boot:run`)
   - `src/main/java/dev/ledgerline/BackendApplication.java` — point de départ du serveur
   - `src/main/java/dev/ledgerline/HelloController.java` — API `GET /api/hello`
@@ -21,7 +21,7 @@
   - `src/main/java/dev/ledgerline/PdfLayout.java` — mise en page commune des PDF (devis `QuotePdf`, facture `InvoicePdf`, avoir et lettres `LettersPdf`) : en-tête société, ICE du client, pied de page légal
   - `src/main/java/dev/ledgerline/BusinessRuleException.java` — règle métier violée → 409
   - `src/main/java/dev/ledgerline/user/` — utilisateurs et rôles (ADMIN, COMMERCIAL, MAGASINIER), API `/api/users` (ADMIN), `FirstAdmin` crée le 1er admin
-  - `src/main/java/dev/ledgerline/auth/` — `SecurityConfig` (qui a droit à quoi, JWT, CSRF ; toute écriture non listée est refusée), `AuthCookie` (cookie HttpOnly du jeton), `AuthController` (`/api/auth/login`, `/logout`, `/me`, `/password` pour changer son mot de passe)
+  - `src/main/java/dev/ledgerline/auth/` — `SecurityConfig` (qui a droit à quoi, JWT, CSRF ; toute écriture non listée est refusée), `AuthCookie` (cookie HttpOnly du jeton), `AuthController` (`/api/auth/login`, `/logout`, `/me`, `/password` pour changer son mot de passe), `LoginThrottle` (5 échecs par email ou 20 par IP en 15 min → 429, compteurs en mémoire)
   - `src/main/java/dev/ledgerline/vat/` — TVA marocaine : `MoroccanVat` (taux 0/7/10/14/20 seulement), `VatService` (état de TVA d'une période, régime de l'encaissement : TVA collectée au fil des paiements clients − TVA récupérable au fil des paiements fournisseurs), API `GET /api/vat?from=&to=` (admin)
   - `src/main/java/dev/ledgerline/accounting/` — comptabilité CGNC en partie double : `Bookkeeper` (une écriture par facture, paiement, avoir, achat ; débit = crédit), `JournalEntry`/`JournalLine`, `AccountingService` (journal, grand livre, balance, rattrapage), API `/api/accounting/journal|ledger|trial-balance|accounts` et `POST /api/accounting/catch-up` (admin)
   - `src/main/java/dev/ledgerline/audit/` — journal d'audit : `AuditInterceptor` note chaque écriture (qui, quoi, quand, statut), `AuditLog` (SQL), API `GET /api/audit` (admin, paginée, filtre `actor`) ; la base interdit de modifier ou d'effacer une ligne
@@ -54,7 +54,10 @@
   - `src/app/app.spec.ts` — tests (Vitest)
   - `proxy.conf.json` — envoie `/api/...` vers le backend (port 8080) pendant le développement
 - `docker-compose.yml` — toute l'appli en une commande (`docker compose up --build`, puis http://localhost:8088) : base, backend, frontend
+- `docker-compose.prod.yml` + `Caddyfile` — en ligne : ajoute Caddy (HTTPS Let's Encrypt, http → https, HSTS) devant nginx, qui n'est plus ouvert ; `DOMAIN` et identité `LEDGERLINE_COMPANY_*` obligatoires dans `.env` ; conteneur `backup` (sauvegarde quotidienne dans `backups/`, ignoré par Git)
+- `scripts/` — `sauvegarder.sh` (une sauvegarde `pg_dump` + effacement après 14 jours, lancé par le conteneur `backup`), `restaurer.sh` (remet la base d'une sauvegarde, sur le serveur)
+- `.gitattributes` — les scripts `.sh` gardent des fins de ligne Linux
 - `.env.example` — modèle des secrets pour Docker ; le vrai `.env` est ignoré par Git
 - `backend/Dockerfile`, `frontend/Dockerfile` (+ `nginx.conf`) — construction des images (en 2 étapes : compiler, puis une image légère)
-- `.github/workflows/ci.yml` — CI GitHub Actions : tests Java (avec une base PostgreSQL jetable), tests + build Angular, et appli complète dans Docker, à chaque push et pull request
+- `.github/workflows/ci.yml` — CI GitHub Actions : tests Java (avec une base PostgreSQL jetable), tests + build Angular, appli complète dans Docker, et version en ligne avec Caddy (HTTPS, HSTS, fausse adresse IP ignorée, sauvegarde et restauration), à chaque push et pull request
 - `.claude/launch.json` — lancement du frontend dans l'aperçu de Claude

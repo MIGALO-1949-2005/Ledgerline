@@ -1,0 +1,12 @@
+# Caddy : la porte d'entrée en ligne. Il obtient et renouvelle tout seul le certificat HTTPS (Let's Encrypt),
+# renvoie http:// vers https://, puis passe chaque visite à nginx (conteneur « frontend »).
+# DOMAIN vient du fichier .env (ex. erp.mon-domaine.ma). Avec DOMAIN=localhost, Caddy fabrique son propre
+# certificat de test (le navigateur affichera un avertissement : normal, uniquement sur ton PC).
+{$DOMAIN} {
+	# HSTS : le navigateur revient toujours en HTTPS sur ce site, pendant un an.
+	header Strict-Transport-Security "max-age=31536000"
+
+	# Caddy n'a aucun proxy de confiance devant lui : il IGNORE le X-Forwarded-For envoyé par le visiteur
+	# et le remplace par la vraie adresse IP. C'est elle que le blocage des connexions (15a) compte.
+	reverse_proxy frontend:80
+}

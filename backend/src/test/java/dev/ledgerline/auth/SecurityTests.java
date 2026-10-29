@@ -97,6 +97,28 @@ class SecurityTests {
 		login("personne@ledgerline.example", PASSWORD).andExpect(status().isUnauthorized());
 	}
 
+	// Après 5 échecs, même le bon mot de passe est refusé (429). Adresse IP à part : les autres tests
+	// partagent 127.0.0.1 et ne doivent pas hériter de ces échecs.
+	@Test
+	void tooManyFailuresBlockTheAccountForAWhile() throws Exception {
+		userService.create(new UserRequest("Bloqué Test", "bloque.test@ledgerline.example", PASSWORD, Role.COMMERCIAL));
+		for (int i = 0; i < LoginThrottle.MAX_PER_EMAIL; i++) {
+			loginFrom("10.9.9.9", "bloque.test@ledgerline.example", "mauvais-mot-de-passe").andExpect(status().isUnauthorized());
+		}
+		loginFrom("10.9.9.9", "bloque.test@ledgerline.example", PASSWORD)
+			.andExpect(status().isTooManyRequests())
+			.andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.startsWith("Trop d'essais de connexion")));
+	}
+
+	private ResultActions loginFrom(String ip, String email, String password) throws Exception {
+		return mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+			.content("{\"email\":\"%s\",\"password\":\"%s\"}".formatted(email, password))
+			.with(r -> {
+				r.setRemoteAddr(ip);
+				return r;
+			}));
+	}
+
 	@Test
 	void withoutTokenOnlyHelloIsOpen() throws Exception {
 		mockMvc.perform(get("/api/hello")).andExpect(status().isOk());

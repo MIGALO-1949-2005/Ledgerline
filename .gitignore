@@ -8,3 +8,6 @@ dist/
 .env
 application-local.properties
 *.log
+
+# Sauvegardes de la base (docker-compose.prod.yml) : jamais dans Git.
+backups/

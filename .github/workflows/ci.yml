@@ -91,7 +91,7 @@ jobs:
           curl -sf -i -X POST http://localhost:8088/api/auth/login -H 'Content-Type: application/json' \
             -d "{\"email\":\"$FIRST_ADMIN_EMAIL\",\"password\":\"$FIRST_ADMIN_PASSWORD\"}" > login.txt
           grep -qi '^set-cookie: ledgerline_token=.*HttpOnly' login.txt
-          ! grep -q '"token"' login.txt
+          if grep -q '"token"' login.txt; then echo "jeton dans le corps"; exit 1; fi
           # En-têtes de sécurité posés par nginx.
           curl -sfI http://localhost:8088/ | grep -qi '^content-security-policy:'
           echo "OK : écran, API, connexion (cookie HttpOnly) et en-têtes de sécurité dans Docker"
@@ -101,3 +101,83 @@ jobs:
       - name: Arrêter
         if: always()
         run: docker compose down -v
+
+  docker-prod:
+    name: Docker en ligne (Caddy + HTTPS)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # DOMAIN=localhost : Caddy fabrique un certificat de test (d'où « curl -k »). En ligne : le vrai domaine.
+      - name: Secrets de test
+        run: |
+          {
+            echo "DOMAIN=localhost"
+            echo "DB_PASSWORD=$(openssl rand -hex 16)"
+            echo "JWT_SECRET=$(openssl rand -hex 32)"
+            echo "FIRST_ADMIN_EMAIL=admin@ledgerline.example"
+            echo "FIRST_ADMIN_PASSWORD=$(openssl rand -hex 12)"
+            # Identité fictive et rétention : reprises de .env.example (vérifie aussi que ce modèle est valable).
+            grep -E '^(LEDGERLINE_COMPANY_|BACKUP_)' .env.example
+          } > .env
+      - name: Construire et démarrer
+        run: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+      - name: HTTPS, HSTS et adresse IP non falsifiable
+        run: |
+          set -a; . ./.env; set +a
+          for i in $(seq 1 60); do
+            curl -sfk https://localhost/api/hello && break
+            sleep 2
+          done
+          curl -sfk https://localhost/ | grep -q '<app-root'
+          # http:// renvoie vers https://, et HSTS est envoyé.
+          curl -sI http://localhost/ | grep -qi '^location: https://localhost/'
+          curl -sfkI https://localhost/ | grep -qi '^strict-transport-security: max-age=31536000'
+          # nginx n'est plus joignable directement.
+          # (« ! commande » ne fait pas échouer un script bash -e : on écrit le test en entier.)
+          if curl -s -o /dev/null http://localhost:8088/; then echo "nginx est ouvert"; exit 1; fi
+          # Le cookie de connexion est marqué Secure.
+          curl -sfk -i -X POST https://localhost/api/auth/login -H 'Content-Type: application/json' \
+            -d "{\"email\":\"$FIRST_ADMIN_EMAIL\",\"password\":\"$FIRST_ADMIN_PASSWORD\"}" | grep -qi '^set-cookie: ledgerline_token=.*Secure'
+          # 20 échecs, chacun avec une FAUSSE adresse IP différente : Caddy les ignore, donc la vraie adresse
+          # est bloquée au 21e essai (429). Si les fausses adresses étaient crues, on aurait encore 401.
+          for i in $(seq 1 20); do
+            curl -sk -o /dev/null -X POST https://localhost/api/auth/login -H 'Content-Type: application/json' \
+              -H "X-Forwarded-For: 203.0.113.$i" -d "{\"email\":\"inconnu$i@exemple.test\",\"password\":\"faux\"}"
+          done
+          code=$(curl -sk -o /dev/null -w '%{http_code}' -X POST https://localhost/api/auth/login \
+            -H 'Content-Type: application/json' -H 'X-Forwarded-For: 198.51.100.7' \
+            -d '{"email":"autre@exemple.test","password":"faux"}')
+          test "$code" = 429
+          echo "OK : HTTPS, redirection, HSTS, nginx fermé, cookie Secure, fausse adresse IP ignorée"
+      - name: Sauvegarde, rétention et restauration
+        run: |
+          set -a; . ./.env; set +a
+          dc="docker compose -f docker-compose.yml -f docker-compose.prod.yml"
+          sql() { $dc exec -T db psql -U ledgerline -d ledgerline -tAc "$1"; }
+          # Le conteneur « backup » a fait une sauvegarde à son démarrage.
+          ls backups/ledgerline-*.dump
+          # Rétention : un faux vieux fichier (20 jours) doit être effacé par la prochaine sauvegarde.
+          sudo touch -d '20 days ago' backups/ledgerline-vieux.dump
+          sql "INSERT INTO partner (type, name) VALUES ('CLIENT', 'Client sauvegardé')"
+          $dc exec -T backup sh /scripts/sauvegarder.sh
+          test ! -e backups/ledgerline-vieux.dump
+          f=$(ls -t backups/ledgerline-*.dump | head -1)
+          # Saisi APRÈS la sauvegarde : doit disparaître à la restauration.
+          sql "INSERT INTO partner (type, name) VALUES ('CLIENT', 'Client perdu')"
+          sh scripts/restaurer.sh "$f"
+          test "$(sql "SELECT count(*) FROM partner WHERE name = 'Client sauvegardé'")" = 1
+          test "$(sql "SELECT count(*) FROM partner WHERE name = 'Client perdu'")" = 0
+          # Java redémarre sur la base restaurée (Flyway la vérifie) et la connexion marche toujours.
+          for i in $(seq 1 60); do
+            curl -sfk https://localhost/api/hello && break
+            sleep 2
+          done
+          # (Java a redémarré : les compteurs d'échecs de connexion sont repartis de zéro.)
+          curl -sfk -o /dev/null -X POST https://localhost/api/auth/login -H 'Content-Type: application/json'             -d "{\"email\":\"$FIRST_ADMIN_EMAIL\",\"password\":\"$FIRST_ADMIN_PASSWORD\"}"
+          echo "OK : sauvegarde, rétention et restauration"
+      - name: Journaux en cas d'échec
+        if: failure()
+        run: docker compose -f docker-compose.yml -f docker-compose.prod.yml logs --tail 80
+      - name: Arrêter
+        if: always()
+        run: docker compose -f docker-compose.yml -f docker-compose.prod.yml down -v

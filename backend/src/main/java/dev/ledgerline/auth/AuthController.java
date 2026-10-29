@@ -48,12 +48,15 @@ public class AuthController {
 
 	private final AuthCookie cookie;
 
+	private final LoginThrottle throttle;
+
 	// Empreinte d'un mot de passe bidon : on vérifie même quand l'email n'existe pas,
 	// pour que le temps de réponse ne révèle pas quels emails ont un compte.
 	private final String dummyHash;
 
 	public AuthController(AppUserRepository users, PasswordEncoder passwordEncoder, JwtEncoder jwtEncoder,
-			AuthCookie cookie) {
+			AuthCookie cookie, LoginThrottle throttle) {
+		this.throttle = throttle;
 		this.users = users;
 		this.passwordEncoder = passwordEncoder;
 		this.jwtEncoder = jwtEncoder;
@@ -66,12 +69,16 @@ public class AuthController {
 			HttpServletResponse response) {
 		String email = UserService.normalizeEmail(request.email());
 		httpRequest.setAttribute(AuditInterceptor.ACTOR, email); // le journal note qui a tenté, réussi ou non
+		String ip = httpRequest.getRemoteAddr();
+		throttle.check(email, ip); // trop d'échecs récents : 429, sans même regarder le mot de passe
 		AppUser user = users.findByEmail(email).orElse(null);
 		boolean ok = passwordEncoder.matches(request.password(), user != null ? user.getPasswordHash() : dummyHash);
 		if (user == null || !ok) {
+			throttle.failed(email, ip);
 			// Même message dans les deux cas : on ne dit pas si c'est l'email ou le mot de passe qui est faux.
 			throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Email ou mot de passe incorrect.");
 		}
+		throttle.succeeded(email);
 		Instant now = Instant.now();
 		JwtClaimsSet claims = JwtClaimsSet.builder()
 			.issuer("ledgerline")
@@ -99,10 +106,14 @@ public class AuthController {
 	// shortcut: les autres sessions déjà ouvertes restent valides jusqu'à la fin de leur jeton (8 h au plus).
 	@PostMapping("/password")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
-	public void changePassword(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody PasswordChangeRequest request) {
+	public void changePassword(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody PasswordChangeRequest request,
+			HttpServletRequest httpRequest) {
 		AppUser user = users.findByEmail(jwt.getSubject())
 			.orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
+		// Même protection qu'à la connexion : une session volée ne doit pas pouvoir deviner l'ancien mot de passe.
+		throttle.check(user.getEmail(), httpRequest.getRemoteAddr());
 		if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
+			throttle.failed(user.getEmail(), httpRequest.getRemoteAddr());
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mot de passe actuel incorrect.");
 		}
 		if (request.newPassword().equals(request.currentPassword())) {
