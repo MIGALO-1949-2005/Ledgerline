@@ -255,10 +255,10 @@ class AccountingControllerTests {
 	@Test
 	void theChartOfAccountsIsListedInOrder() throws Exception {
 		mockMvc.perform(get("/api/accounting/accounts").with(ADMIN))
-			.andExpect(jsonPath("$[0].code").value("3111"))
-			.andExpect(jsonPath("$[0].name").value("Marchandises"))
-			.andExpect(jsonPath("$.length()").value(15))
-			.andExpect(jsonPath("$[14].code").value("7381"));
+			.andExpect(jsonPath("$[0].code").value("1161"))
+			.andExpect(jsonPath("$[0].name").value("Report à nouveau"))
+			.andExpect(jsonPath("$.length()").value(17))
+			.andExpect(jsonPath("$[16].code").value("7381"));
 	}
 
 	@Test

@@ -149,6 +149,7 @@ public class Bookkeeper {
 		if (entries.existsBySourceTypeAndSourceId(SourceType.RELEVE, statementLineId)) {
 			throw new BusinessRuleException("Cette opération est déjà passée en comptabilité : pointe-la avec son écriture.");
 		}
+		checkOpen(day);
 		JournalEntry entry = new JournalEntry(Journal.BQ, day, "Relevé – " + label, SourceType.RELEVE, statementLineId);
 		entry = amount.signum() < 0 ? entry.debit(account, amount.negate()).credit(BANK, amount.negate())
 				: entry.debit(BANK, amount).credit(account, amount);
@@ -163,7 +164,16 @@ public class Bookkeeper {
 		if (entry.getLines().isEmpty() || entries.existsBySourceTypeAndSourceId(entry.getSourceType(), entry.getSourceId())) {
 			return;
 		}
+		checkOpen(entry.getEntryDate());
 		entries.save(entry.checked());
+	}
+
+	// Une année close ne reçoit plus d'écriture : le document qui l'aurait créée est refusé (la base le refuse aussi).
+	void checkOpen(LocalDate day) {
+		Integer closed = entries.lastClosedYear();
+		if (closed != null && day.getYear() <= closed) {
+			throw new BusinessRuleException("Exercice %d clôturé : plus aucune écriture au 31/12/%d ou avant.".formatted(closed, closed));
+		}
 	}
 
 }

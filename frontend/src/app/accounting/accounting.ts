@@ -1,4 +1,5 @@
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
@@ -9,6 +10,7 @@ import {
   AccountingService,
   Account,
   BalanceSheet,
+  Closings,
   Entry,
   IncomeStatement,
   JOURNAL_LABEL,
@@ -17,7 +19,7 @@ import {
   TrialBalance,
 } from './accounting.service';
 
-type Tab = 'journal' | 'ledger' | 'balance' | 'sheet' | 'cpc';
+type Tab = 'journal' | 'ledger' | 'balance' | 'sheet' | 'cpc' | 'closing';
 
 // Ce que la vue affiche : une seule réponse à la fois, celle de l'onglet ouvert.
 type View =
@@ -25,7 +27,8 @@ type View =
   | { tab: 'ledger'; ledger: Ledger }
   | { tab: 'balance'; balance: TrialBalance }
   | { tab: 'sheet'; sheet: BalanceSheet }
-  | { tab: 'cpc'; cpc: IncomeStatement };
+  | { tab: 'cpc'; cpc: IncomeStatement }
+  | { tab: 'closing'; closings: Closings };
 
 // Comptabilité CGNC (admin) : les écritures se passent toutes seules ; cet écran sert à les lire.
 @Component({
@@ -71,6 +74,12 @@ export class Accounting {
     toObservable(this.query)
       .pipe(
         switchMap((q) => {
+          if (q.tab === 'closing') {
+            return this.accounting.closings().pipe(
+              map((closings): View => ({ tab: 'closing', closings })),
+              catchError(() => of(null)),
+            );
+          }
           // Une date vide ou une période à l'envers : on n'interroge pas le serveur.
           if (!q.from || !q.to || q.to < q.from) return of(null);
           const request: Observable<View> =
@@ -120,6 +129,20 @@ export class Accounting {
         this.busy.set(false);
         this.error.set('Le rattrapage a échoué.');
       },
+    });
+  }
+
+  // Clôturer une année : irréversible, donc on demande confirmation.
+  protected closeYear(year: number) {
+    if (!confirm(`Clôturer l'exercice ${year} ? Plus aucune écriture ne sera possible dans cette année.`)) return;
+    this.status.set('');
+    this.error.set('');
+    this.accounting.close(year).subscribe({
+      next: (c) => {
+        this.status.set(`Exercice ${c.year} clôturé : résultat de ${c.result} reporté à nouveau.`);
+        this.refresh.update((n) => n + 1);
+      },
+      error: (e: HttpErrorResponse) => this.error.set(e.error?.message ?? 'Clôture refusée.'),
     });
   }
 
