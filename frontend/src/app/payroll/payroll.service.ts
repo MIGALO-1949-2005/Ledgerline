@@ -39,6 +39,22 @@ export interface Payslip {
   familyAllowance: string;
   trainingTax: string;
   employerCost: string;
+  paidOn: string | null; // jour du virement du net (null = pas encore payé)
+}
+
+// Ce que le mois doit encore, et avant quand (CNSS avant le 10 du mois suivant, IR avant la fin du mois suivant).
+export interface MonthSummary {
+  period: string;
+  payslips: number;
+  gross: string;
+  net: string;
+  netToPay: string;
+  cnssDue: string;
+  cnssDeadline: string;
+  cnssPaidOn: string | null;
+  irDue: string;
+  irDeadline: string;
+  irPaidOn: string | null;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -66,6 +82,20 @@ export class PayrollService {
     return this.http.post<{ created: number; skipped: number; payslips: Payslip[] }>('/api/payroll/runs', null, {
       params: { period },
     });
+  }
+
+  summary(period: string) {
+    return this.http.get<MonthSummary>('/api/payroll/summary', { params: { period } });
+  }
+
+  // Virer les nets du mois pas encore payés.
+  pay(period: string, date: string) {
+    return this.http.post<{ paid: number; amount: string }>('/api/payroll/pay', null, { params: { period, date } });
+  }
+
+  // Verser à la CNSS ou à l'État ce que le mois leur doit (une seule fois).
+  remit(period: string, kind: 'CNSS' | 'IR', date: string) {
+    return this.http.post<{ paid: number; amount: string }>('/api/payroll/remit', null, { params: { period, kind, date } });
   }
 
   pdf(id: number) {

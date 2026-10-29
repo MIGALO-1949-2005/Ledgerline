@@ -175,6 +175,18 @@ public class Bookkeeper {
 			.credit(STAFF_DUE, p.net()));
 	}
 
+	// Salaire viré : la dette envers le salarié (4432) est soldée par la banque.
+	public void salaryPaid(Long payslipId, LocalDate day, String label, BigDecimal net) {
+		post(new JournalEntry(Journal.BQ, day, label, SourceType.SALAIRE, payslipId).debit(STAFF_DUE, net).credit(BANK, net));
+	}
+
+	// Versement du mois à la CNSS (4441) ou de l'IR retenu à l'État (4452), par la banque.
+	public void payrollRemitted(Long remittanceId, boolean cnss, LocalDate day, String label, BigDecimal amount) {
+		post(new JournalEntry(Journal.BQ, day, label, cnss ? SourceType.VERS_CNSS : SourceType.VERS_IR, remittanceId)
+			.debit(cnss ? SOCIAL_SECURITY : INCOME_TAX_DUE, amount)
+			.credit(BANK, amount));
+	}
+
 	// Un document = une écriture, jamais deux (la contrainte UNIQUE de la base le garantit aussi).
 	// Un document à 0 DH n'a rien à écrire.
 	private void post(JournalEntry entry) {
