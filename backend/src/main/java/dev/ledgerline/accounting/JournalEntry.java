@@ -33,7 +33,7 @@ public class JournalEntry {
 		}
 	}
 
-	public enum SourceType { FACTURE, PAIEMENT, AVOIR, ACHAT, ENCAISSEMENT, IMPAYE, REGLEMENT_FRS, INVENTAIRE, RELEVE }
+	public enum SourceType { FACTURE, PAIEMENT, AVOIR, ACHAT, ENCAISSEMENT, IMPAYE, REGLEMENT_FRS, INVENTAIRE, RELEVE, CLOTURE, AFFECTATION }
 
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)

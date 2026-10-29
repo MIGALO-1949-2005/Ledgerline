@@ -38,10 +38,29 @@ public class AccountingController {
 
 	private final Company company;
 
-	public AccountingController(AccountingService service, FinancialStatements statements, Company company) {
+	private final ClosingService closings;
+
+	public AccountingController(AccountingService service, FinancialStatements statements, Company company,
+			ClosingService closings) {
 		this.service = service;
 		this.statements = statements;
 		this.company = company;
+		this.closings = closings;
+	}
+
+	// Les exercices clos (le plus récent d'abord) et le prochain à clôturer (null : rien à clôturer).
+	public record Closings(List<ClosingService.Closing> closed, Integer next) {
+	}
+
+	@GetMapping("/closings")
+	public Closings closings() {
+		return new Closings(closings.closings(), closings.nextYear());
+	}
+
+	// Ex. POST /api/accounting/closings?year=2026 : irréversible, l'écran demande confirmation.
+	@PostMapping("/closings")
+	public ClosingService.Closing close(@RequestParam int year) {
+		return closings.close(year);
 	}
 
 	// Ex. /api/accounting/journal?journal=VT&from=2026-10-01&to=2026-10-31 (sans journal = tous)

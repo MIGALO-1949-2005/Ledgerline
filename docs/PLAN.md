@@ -53,3 +53,6 @@ Cocher chaque étape une fois faite ET comprise.
   - [x] **18b. Pointage** : chaque ligne du relevé est pointée avec une écriture 5141 (proposition automatique : même montant, dates proches) ; état de rapprochement (solde du relevé, solde 5141, ce qui explique l'écart). Concepts : rapprochement, appariement, écarts.
   - [x] **18c. Écran** : page « Banque » (importer, pointer, dépointer, état de rapprochement).
 - [x] **19. Opérations de banque en comptabilité** : depuis la page Banque, une opération du relevé sans écriture (frais, agios, intérêts reçus) est passée en comptabilité en un clic, puis pointée toute seule. Concepts : charges et produits financiers, écriture à partir d'un document externe.
+- [ ] **20. Clôture d'exercice** (une année comptable = du 1er janvier au 31 décembre)
+  - [x] **20a. Clôture et affectation** : les comptes de charges et de produits de l'année sont soldés dans 1191 Résultat net (31/12), puis le résultat est reporté en 1161 Report à nouveau (01/01) ; plus aucune écriture possible dans une année close ; les années se ferment dans l'ordre. Concepts : exercice comptable, écritures de clôture, verrouillage.
+  - [ ] **20b. Écran** : onglet « Clôture » de la page Comptabilité (années closes et leur résultat, clôturer l'année suivante après confirmation).

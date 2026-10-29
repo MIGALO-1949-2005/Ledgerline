@@ -58,12 +58,13 @@ public class FinancialStatements {
 	// Le bilan regarde TOUT ce qui s'est passé jusqu'à la date (une photo), le CPC seulement la période (un film).
 	@Transactional(readOnly = true)
 	public BalanceSheet balanceSheet(LocalDate at) {
-		return balanceSheet(at, totals(LocalDate.of(1900, 1, 1), at));
+		return balanceSheet(at, totals(LocalDate.of(1900, 1, 1), at, ""));
 	}
 
 	@Transactional(readOnly = true)
 	public IncomeStatement incomeStatement(LocalDate from, LocalDate to) {
-		return incomeStatement(from, to, totals(from, to));
+		// La clôture solde les comptes 6 et 7 : le CPC d'une année close l'ignore, sinon il serait vide.
+		return incomeStatement(from, to, totals(from, to, " AND e.source_type <> 'CLOTURE'"));
 	}
 
 	// Actif : classes 2 et 3, et la trésorerie (classe 5) quand elle est positive.
@@ -132,12 +133,12 @@ public class FinancialStatements {
 				nonCurrentIncome, nonCurrentCharges, tax), text(operating), text(financial), text(nonCurrent), text(net));
 	}
 
-	private List<AccountTotal> totals(LocalDate from, LocalDate to) {
+	private List<AccountTotal> totals(LocalDate from, LocalDate to, String filter) {
 		return jdbc.query("""
 				SELECT a.code, a.name, sum(l.debit) AS debit, sum(l.credit) AS credit
 				FROM journal_line l JOIN journal_entry e ON e.id = l.entry_id JOIN account a ON a.code = l.account_code
-				WHERE e.entry_date BETWEEN ? AND ?
-				GROUP BY a.code, a.name ORDER BY a.code""",
+				WHERE e.entry_date BETWEEN ? AND ?%s
+				GROUP BY a.code, a.name ORDER BY a.code""".formatted(filter),
 				(rs, i) -> new AccountTotal(rs.getString("code"), rs.getString("name"), rs.getBigDecimal("debit"),
 						rs.getBigDecimal("credit")),
 				Date.valueOf(from), Date.valueOf(to));
