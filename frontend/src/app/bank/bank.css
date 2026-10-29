@@ -1,0 +1,85 @@
+table {
+  border-collapse: collapse;
+  margin-bottom: 1.2rem;
+}
+
+th,
+td {
+  border-bottom: 1px solid #ddd;
+  padding: 0.4rem 0.8rem;
+  text-align: left;
+}
+
+.num {
+  text-align: right;
+}
+
+tr.selected {
+  background: #f3f6ff;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+  align-items: end;
+}
+
+label {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.9rem;
+}
+
+label.inline {
+  display: inline-flex;
+  flex-direction: row;
+  gap: 0.3rem;
+  margin-left: 1rem;
+}
+
+fieldset.inline {
+  border: none;
+  display: flex;
+  margin: 0;
+  padding: 0;
+}
+
+fieldset.inline legend {
+  font-size: 0.9rem;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.error {
+  color: #b00020;
+}
+
+.ok {
+  color: #1d5c2c;
+}
+
+.hint {
+  color: #666;
+  font-size: 0.85rem;
+}
+
+/* Inventaire : une case de saisie étroite, alignée à droite comme les nombres. */
+
+/* L'opération qu'on pointe à la main, et la liste des écritures du même montant. */
+.picker {
+  border: 1px solid #ccc;
+  padding: 0.5rem 0.8rem;
+  margin-bottom: 1rem;
+}
+
+.picker button {
+  display: block;
+  margin: 0.3rem 0;
+}
