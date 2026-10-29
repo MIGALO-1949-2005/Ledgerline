@@ -34,6 +34,14 @@ public class BankStatementLine {
 		this.amount = amount;
 	}
 
+	void match(Long journalLineId) {
+		this.journalLineId = journalLineId;
+	}
+
+	void unmatch() {
+		this.journalLineId = null;
+	}
+
 	public Long getId() {
 		return id;
 	}

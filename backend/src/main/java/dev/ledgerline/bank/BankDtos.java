@@ -1,8 +1,10 @@
 package dev.ledgerline.bank;
 
 import java.time.LocalDate;
+import java.util.List;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 public final class BankDtos {
@@ -19,6 +21,22 @@ public final class BankDtos {
 
 	// skipped : lignes déjà importées lors d'un import précédent.
 	public record ImportResult(int imported, int skipped) {
+	}
+
+	public record MatchRequest(@NotNull(message = "Choisis l'écriture à pointer.") Long journalLineId) {
+	}
+
+	public record AutoMatchResult(int matched) {
+	}
+
+	// Une ligne du compte 5141 Banques : amount = débit − crédit (positif = argent entré en banque, comme au relevé).
+	public record BookLine(Long id, LocalDate date, String label, String amount) {
+	}
+
+	// À une date : les deux soldes, et ce qui n'est pas pointé de chaque côté.
+	// reconciled : solde du relevé − son non-pointé = solde 5141 − son non-pointé (l'écart est entièrement expliqué).
+	public record Reconciliation(LocalDate at, String statementBalance, String bookBalance, String difference,
+			List<StatementLineResponse> unmatchedStatement, List<BookLine> unmatchedBook, boolean reconciled) {
 	}
 
 	// amount : positif = argent reçu, négatif = argent sorti. matched : déjà pointée avec une écriture 5141.

@@ -50,5 +50,5 @@ Cocher chaque étape une fois faite ET comprise.
   - [x] **17c. Écran** : page « Inventaire » (feuille à remplir, écarts et leur valeur, historique des inventaires).
 - [ ] **18. Rapprochement bancaire** (le relevé de la banque face au compte 5141)
   - [x] **18a. Import du relevé** : fichier CSV de la banque (date ; libellé ; montant), lu et contrôlé ligne par ligne ; une ligne déjà importée ne l'est pas deux fois. Concepts : lecture d'un fichier, validation d'une entrée externe, import idempotent.
-  - [ ] **18b. Pointage** : chaque ligne du relevé est pointée avec une écriture 5141 (proposition automatique : même montant, dates proches) ; état de rapprochement (solde du relevé, solde 5141, ce qui explique l'écart). Concepts : rapprochement, appariement, écarts.
+  - [x] **18b. Pointage** : chaque ligne du relevé est pointée avec une écriture 5141 (proposition automatique : même montant, dates proches) ; état de rapprochement (solde du relevé, solde 5141, ce qui explique l'écart). Concepts : rapprochement, appariement, écarts.
   - [ ] **18c. Écran** : page « Banque » (importer, pointer, dépointer, état de rapprochement).
