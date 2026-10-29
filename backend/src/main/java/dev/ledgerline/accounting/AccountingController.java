@@ -5,7 +5,11 @@ import java.util.List;
 
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.format.annotation.DateTimeFormat.ISO;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -13,11 +17,14 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+import dev.ledgerline.Company;
 import dev.ledgerline.accounting.AccountingService.Account;
 import dev.ledgerline.accounting.AccountingService.CatchUp;
 import dev.ledgerline.accounting.AccountingService.EntryResponse;
 import dev.ledgerline.accounting.AccountingService.Ledger;
 import dev.ledgerline.accounting.AccountingService.TrialBalance;
+import dev.ledgerline.accounting.FinancialStatements.BalanceSheet;
+import dev.ledgerline.accounting.FinancialStatements.IncomeStatement;
 import dev.ledgerline.accounting.JournalEntry.Journal;
 
 // Réservé aux ADMIN : la règle est dans SecurityConfig.
@@ -27,8 +34,14 @@ public class AccountingController {
 
 	private final AccountingService service;
 
-	public AccountingController(AccountingService service) {
+	private final FinancialStatements statements;
+
+	private final Company company;
+
+	public AccountingController(AccountingService service, FinancialStatements statements, Company company) {
 		this.service = service;
+		this.statements = statements;
+		this.company = company;
 	}
 
 	// Ex. /api/accounting/journal?journal=VT&from=2026-10-01&to=2026-10-31 (sans journal = tous)
@@ -52,6 +65,39 @@ public class AccountingController {
 			@RequestParam @DateTimeFormat(iso = ISO.DATE) LocalDate to) {
 		check(from, to);
 		return service.trialBalance(from, to);
+	}
+
+	// Bilan à une date, ex. /api/accounting/balance-sheet?at=2026-12-31
+	@GetMapping("/balance-sheet")
+	public BalanceSheet balanceSheet(@RequestParam @DateTimeFormat(iso = ISO.DATE) LocalDate at) {
+		return statements.balanceSheet(at);
+	}
+
+	// CPC d'une période, ex. /api/accounting/income-statement?from=2026-01-01&to=2026-12-31
+	@GetMapping("/income-statement")
+	public IncomeStatement incomeStatement(@RequestParam @DateTimeFormat(iso = ISO.DATE) LocalDate from,
+			@RequestParam @DateTimeFormat(iso = ISO.DATE) LocalDate to) {
+		check(from, to);
+		return statements.incomeStatement(from, to);
+	}
+
+	@GetMapping("/balance-sheet/pdf")
+	public ResponseEntity<byte[]> balanceSheetPdf(@RequestParam @DateTimeFormat(iso = ISO.DATE) LocalDate at) {
+		return pdf("bilan-" + at, FinancialStatementsPdf.balanceSheet(company, statements.balanceSheet(at)));
+	}
+
+	@GetMapping("/income-statement/pdf")
+	public ResponseEntity<byte[]> incomeStatementPdf(@RequestParam @DateTimeFormat(iso = ISO.DATE) LocalDate from,
+			@RequestParam @DateTimeFormat(iso = ISO.DATE) LocalDate to) {
+		check(from, to);
+		return pdf("cpc-" + from + "-" + to, FinancialStatementsPdf.incomeStatement(company, statements.incomeStatement(from, to)));
+	}
+
+	private static ResponseEntity<byte[]> pdf(String name, byte[] body) {
+		return ResponseEntity.ok()
+			.contentType(MediaType.APPLICATION_PDF)
+			.header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.inline().filename(name + ".pdf").build().toString())
+			.body(body);
 	}
 
 	// Le plan comptable de l'appli (comptes CGNC utilisés), pour choisir un compte à l'écran.

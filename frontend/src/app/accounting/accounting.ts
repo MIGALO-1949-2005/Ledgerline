@@ -1,20 +1,36 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Observable, catchError, map, of, switchMap } from 'rxjs';
 import { periodOf } from '../vat/vat.service';
-import { AccountingService, Account, Entry, JOURNAL_LABEL, Journal, Ledger, TrialBalance } from './accounting.service';
+import { saveFile } from '../download';
+import {
+  AccountingService,
+  Account,
+  BalanceSheet,
+  Entry,
+  IncomeStatement,
+  JOURNAL_LABEL,
+  Journal,
+  Ledger,
+  TrialBalance,
+} from './accounting.service';
 
-type Tab = 'journal' | 'ledger' | 'balance';
+type Tab = 'journal' | 'ledger' | 'balance' | 'sheet' | 'cpc';
 
 // Ce que la vue affiche : une seule réponse à la fois, celle de l'onglet ouvert.
-type View = { tab: 'journal'; entries: Entry[] } | { tab: 'ledger'; ledger: Ledger } | { tab: 'balance'; balance: TrialBalance };
+type View =
+  | { tab: 'journal'; entries: Entry[] }
+  | { tab: 'ledger'; ledger: Ledger }
+  | { tab: 'balance'; balance: TrialBalance }
+  | { tab: 'sheet'; sheet: BalanceSheet }
+  | { tab: 'cpc'; cpc: IncomeStatement };
 
 // Comptabilité CGNC (admin) : les écritures se passent toutes seules ; cet écran sert à les lire.
 @Component({
   selector: 'app-accounting',
-  imports: [DatePipe, ReactiveFormsModule],
+  imports: [DatePipe, NgTemplateOutlet, ReactiveFormsModule],
   templateUrl: './accounting.html',
   styleUrl: './accounting.css',
 })
@@ -62,7 +78,11 @@ export class Accounting {
               ? this.accounting.journal(q.from, q.to, q.journal).pipe(map((entries) => ({ tab: 'journal' as const, entries })))
               : q.tab === 'ledger'
                 ? this.accounting.ledger(q.account, q.from, q.to).pipe(map((ledger) => ({ tab: 'ledger' as const, ledger })))
-                : this.accounting.trialBalance(q.from, q.to).pipe(map((balance) => ({ tab: 'balance' as const, balance })));
+                : q.tab === 'balance'
+                  ? this.accounting.trialBalance(q.from, q.to).pipe(map((balance) => ({ tab: 'balance' as const, balance })))
+                  : q.tab === 'sheet'
+                    ? this.accounting.balanceSheet(q.to).pipe(map((sheet) => ({ tab: 'sheet' as const, sheet })))
+                    : this.accounting.incomeStatement(q.from, q.to).pipe(map((cpc) => ({ tab: 'cpc' as const, cpc })));
           return request.pipe(
             catchError(() => {
               this.error.set('Impossible de charger la comptabilité (période d\'un an au plus).');
@@ -100,6 +120,18 @@ export class Accounting {
         this.busy.set(false);
         this.error.set('Le rattrapage a échoué.');
       },
+    });
+  }
+
+  // Le bilan se lit à la date « Au » ; le CPC sur toute la période.
+  protected downloadPdf() {
+    const { from, to } = this.filters.getRawValue();
+    const request =
+      this.tab() === 'sheet' ? this.accounting.balanceSheetPdf(to) : this.accounting.incomeStatementPdf(from, to);
+    const name = this.tab() === 'sheet' ? `bilan-${to}.pdf` : `cpc-${from}-${to}.pdf`;
+    request.subscribe({
+      next: (blob) => saveFile(blob, name),
+      error: () => this.error.set('Impossible de créer le PDF.'),
     });
   }
 

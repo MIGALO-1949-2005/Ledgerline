@@ -69,6 +69,38 @@ export interface TrialBalance {
   totalCreditBalance: string;
 }
 
+// États de synthèse : une rubrique (ex. « Actif circulant »), ses comptes et son total. Montants en chaîne.
+export interface StatementLine {
+  accountCode: string;
+  accountName: string;
+  amount: string;
+}
+
+export interface StatementSection {
+  title: string;
+  lines: StatementLine[];
+  total: string;
+}
+
+export interface BalanceSheet {
+  at: string;
+  assets: StatementSection[];
+  totalAssets: string;
+  liabilities: StatementSection[];
+  totalLiabilities: string;
+}
+
+// sections, dans l'ordre : produits / charges d'exploitation, financiers, non courants, puis l'impôt.
+export interface IncomeStatement {
+  from: string;
+  to: string;
+  sections: StatementSection[];
+  operatingResult: string;
+  financialResult: string;
+  nonCurrentResult: string;
+  netResult: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class AccountingService {
   private readonly http = inject(HttpClient);
@@ -89,6 +121,22 @@ export class AccountingService {
 
   trialBalance(from: string, to: string) {
     return this.http.get<TrialBalance>('/api/accounting/trial-balance', { params: { from, to } });
+  }
+
+  balanceSheet(at: string) {
+    return this.http.get<BalanceSheet>('/api/accounting/balance-sheet', { params: { at } });
+  }
+
+  incomeStatement(from: string, to: string) {
+    return this.http.get<IncomeStatement>('/api/accounting/income-statement', { params: { from, to } });
+  }
+
+  balanceSheetPdf(at: string) {
+    return this.http.get('/api/accounting/balance-sheet/pdf', { params: { at }, responseType: 'blob' });
+  }
+
+  incomeStatementPdf(from: string, to: string) {
+    return this.http.get('/api/accounting/income-statement/pdf', { params: { from, to }, responseType: 'blob' });
   }
 
   // Crée les écritures des documents d'avant la comptabilité. Sans danger si on le relance.
