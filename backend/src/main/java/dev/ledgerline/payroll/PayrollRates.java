@@ -11,7 +11,9 @@ import java.util.List;
 // - allocations familiales 6,40 % et formation professionnelle 1,60 %, employeur, sans plafond ;
 // - frais professionnels : 35 % du brut s'il est ≤ 6 500 DH/mois (78 000/an), sinon 25 %, plafond 35 000 DH/an ;
 // - IR : barème annuel de la LF 2025 (exonéré jusqu'à 40 000 DH/an), ici ramené au mois ;
-// - charges de famille : 500 DH/an par personne à charge, 6 au plus.
+// - charges de famille : 500 DH/an par personne à charge, 6 au plus ;
+// - éléments variables : 191 h par mois (durée légale), 26 jours ouvrables, heures sup. majorées de 25 %
+//   (heures de jour en semaine ; 50 % la nuit et 100 % la nuit d'un jour de repos ne sont pas gérés).
 final class PayrollRates {
 
 	private PayrollRates() {
@@ -33,6 +35,10 @@ final class PayrollRates {
 	static final BigDecimal PRO_EXPENSES_LOW = new BigDecimal("0.35");
 	static final BigDecimal PRO_EXPENSES_HIGH = new BigDecimal("0.25");
 	static final BigDecimal PRO_EXPENSES_CAP = new BigDecimal("2916.67"); // 35 000 / 12
+
+	static final BigDecimal MONTHLY_HOURS = new BigDecimal("191");
+	static final BigDecimal WORKING_DAYS = new BigDecimal("26");
+	static final BigDecimal OVERTIME_PREMIUM = new BigDecimal("1.25");
 
 	static final BigDecimal FAMILY_DEDUCTION = new BigDecimal("41.67"); // 500 / 12, par personne
 	static final int MAX_DEPENDENTS = 6;

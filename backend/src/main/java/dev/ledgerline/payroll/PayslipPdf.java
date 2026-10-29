@@ -36,7 +36,17 @@ final class PayslipPdf {
 			doc.add(new Paragraph(" "));
 
 			PdfPTable t = PdfLayout.table(new float[] { 5, 2, 1.3f, 2 }, "Rubrique", "Base", "Taux", "Montant");
-			row(t, "Salaire de base", "", "", p.gross());
+			row(t, "Salaire de base", "", "", p.baseSalary());
+			if (new BigDecimal(p.absenceDeduction()).signum() != 0) {
+				row(t, "Absences non payées (" + p.absenceDays() + " j)", p.baseSalary(), "÷ 26 j", "-" + p.absenceDeduction());
+			}
+			if (new BigDecimal(p.overtimePay()).signum() != 0) {
+				row(t, "Heures supplémentaires (" + p.overtimeHours() + " h)", p.baseSalary(), "÷ 191 h × 125 %", p.overtimePay());
+			}
+			if (new BigDecimal(p.bonus()).signum() != 0) {
+				row(t, "Prime", "", "", p.bonus());
+			}
+			row(t, "Salaire brut", "", "", p.gross());
 			row(t, "CNSS (prestations sociales)", capped.toPlainString(), "4,48 %", "-" + p.cnss());
 			row(t, "IPE (perte d'emploi)", capped.toPlainString(), "0,19 %", "-" + p.ipe());
 			row(t, "AMO", p.gross(), "2,26 %", "-" + p.amo());

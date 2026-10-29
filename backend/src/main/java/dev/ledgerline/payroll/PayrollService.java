@@ -23,6 +23,8 @@ import dev.ledgerline.payroll.PayrollDtos.EmployeeResponse;
 import dev.ledgerline.payroll.PayrollDtos.MonthSummary;
 import dev.ledgerline.payroll.PayrollDtos.PayResult;
 import dev.ledgerline.payroll.PayrollDtos.RemittanceKind;
+import dev.ledgerline.payroll.PayrollDtos.VariablesRequest;
+import dev.ledgerline.payroll.PayrollDtos.VariablesResponse;
 import dev.ledgerline.payroll.PayrollDtos.PayslipResponse;
 import dev.ledgerline.payroll.PayrollDtos.RunResult;
 
@@ -88,19 +90,65 @@ public class PayrollService {
 				skipped++;
 				continue;
 			}
-			Payslip p = Payslip.of(e.getBaseSalary(), e.getDependents());
+			BigDecimal[] v = variables(e.getId(), first); // absences, heures sup., prime (0 si rien de saisi)
+			Payslip p = Payslip.of(e.getBaseSalary(), v[0], v[1], v[2], e.getDependents());
 			Long id = jdbc.queryForObject("""
 					INSERT INTO payslip (employee_id, period, employee_name, job_title, cnss_number, dependents, gross, cnss, ipe,
 					  amo, professional_expenses, taxable_income, ir_before_family, family_deduction, ir, net, employer_cnss,
-					  employer_ipe, employer_amo, family_allowance, training_tax)
-					VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id""", Long.class, e.getId(),
-					Date.valueOf(first), e.getName(), e.getJobTitle(), e.getCnssNumber(), e.getDependents(), p.gross(), p.cnss(),
-					p.ipe(), p.amo(), p.professionalExpenses(), p.taxableIncome(), p.irBeforeFamily(), p.familyDeduction(), p.ir(),
-					p.net(), p.employerCnss(), p.employerIpe(), p.employerAmo(), p.familyAllowance(), p.trainingTax());
+					  employer_ipe, employer_amo, family_allowance, training_tax, base_salary, absence_days, absence_deduction,
+					  overtime_hours, overtime_pay, bonus)
+					VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id""",
+					Long.class, e.getId(), Date.valueOf(first), e.getName(), e.getJobTitle(), e.getCnssNumber(), e.getDependents(),
+					p.gross(), p.cnss(), p.ipe(), p.amo(), p.professionalExpenses(), p.taxableIncome(), p.irBeforeFamily(),
+					p.familyDeduction(), p.ir(), p.net(), p.employerCnss(), p.employerIpe(), p.employerAmo(), p.familyAllowance(),
+					p.trainingTax(), p.baseSalary(), v[0], p.absenceDeduction(), v[1], p.overtimePay(), p.bonus());
 			bookkeeper.payslipBooked(id, last, "Paie %s – %s".formatted(label(month), e.getName()), p);
 			created.add(payslip(id));
 		}
 		return new RunResult(created.size(), skipped, created);
+	}
+
+	// Les éléments variables du mois, pour chaque salarié actif (0 si rien de saisi) et ceux déjà payés ce mois-là.
+	@Transactional(readOnly = true)
+	public List<VariablesResponse> variables(YearMonth month) {
+		Date first = Date.valueOf(month.atDay(1));
+		return jdbc.query("""
+				SELECT e.id, e.name, e.base_salary,
+				       coalesce(v.absence_days, 0) AS absence_days, coalesce(v.overtime_hours, 0) AS overtime_hours,
+				       coalesce(v.bonus, 0) AS bonus,
+				       EXISTS (SELECT 1 FROM payslip p WHERE p.employee_id = e.id AND p.period = ?) AS locked
+				FROM employee e LEFT JOIN payroll_variable v ON v.employee_id = e.id AND v.period = ?
+				WHERE e.active OR EXISTS (SELECT 1 FROM payslip p WHERE p.employee_id = e.id AND p.period = ?)
+				ORDER BY e.name, e.id""", (rs, i) -> new VariablesResponse(rs.getLong("id"), rs.getString("name"),
+				rs.getBigDecimal("base_salary").toPlainString(), rs.getBigDecimal("absence_days").stripTrailingZeros().toPlainString(),
+				rs.getBigDecimal("overtime_hours").stripTrailingZeros().toPlainString(), rs.getBigDecimal("bonus").setScale(2).toPlainString(),
+				rs.getBoolean("locked")), first, first, first);
+	}
+
+	// Saisir (ou corriger) les éléments variables d'un salarié pour un mois, tant que son bulletin n'est pas fait.
+	public VariablesResponse setVariables(YearMonth month, Long employeeId, VariablesRequest r) {
+		if (!employees.existsById(employeeId)) {
+			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Salarié introuvable.");
+		}
+		Date first = Date.valueOf(month.atDay(1));
+		jdbc.execute("LOCK TABLE payslip IN EXCLUSIVE MODE"); // pas pendant qu'une paie de ce mois se calcule
+		if (Boolean.TRUE.equals(jdbc.queryForObject("SELECT EXISTS (SELECT 1 FROM payslip WHERE employee_id = ? AND period = ?)",
+				Boolean.class, employeeId, first))) {
+			throw new BusinessRuleException("Le bulletin de %s est déjà fait : ses éléments ne changent plus.".formatted(label(month)));
+		}
+		jdbc.update("""
+				INSERT INTO payroll_variable (employee_id, period, absence_days, overtime_hours, bonus) VALUES (?, ?, ?, ?, ?)
+				ON CONFLICT (employee_id, period) DO UPDATE
+				SET absence_days = excluded.absence_days, overtime_hours = excluded.overtime_hours, bonus = excluded.bonus""",
+				employeeId, first, r.absenceDays(), r.overtimeHours(), r.bonus());
+		return variables(month).stream().filter(v -> v.employeeId().equals(employeeId)).findFirst().orElseThrow();
+	}
+
+	private BigDecimal[] variables(Long employeeId, LocalDate first) {
+		return jdbc.query("SELECT absence_days, overtime_hours, bonus FROM payroll_variable WHERE employee_id = ? AND period = ?",
+				(rs, i) -> new BigDecimal[] { rs.getBigDecimal(1), rs.getBigDecimal(2), rs.getBigDecimal(3) }, employeeId,
+				Date.valueOf(first)).stream().findFirst()
+			.orElse(new BigDecimal[] { BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO });
 	}
 
 	// Virer le net de chaque bulletin du mois pas encore payé (4432 → banque), au jour donné.
@@ -198,7 +246,8 @@ public class PayrollService {
 	private static final String SELECT = """
 			SELECT id, employee_id, period, employee_name, job_title, cnss_number, dependents, gross, cnss, ipe, amo,
 			  professional_expenses, taxable_income, ir_before_family, family_deduction, ir, net, employer_cnss, employer_ipe,
-			  employer_amo, family_allowance, training_tax, paid_on
+			  employer_amo, family_allowance, training_tax, paid_on, base_salary, absence_days, absence_deduction, overtime_hours,
+			  overtime_pay, bonus
 			FROM payslip""";
 
 	private static PayslipResponse map(java.sql.ResultSet rs, int row) throws java.sql.SQLException {
@@ -211,7 +260,9 @@ public class PayrollService {
 				text(rs, "taxable_income"), text(rs, "ir_before_family"), text(rs, "family_deduction"), text(rs, "ir"),
 				text(rs, "net"), text(rs, "employer_cnss"), text(rs, "employer_ipe"), text(rs, "employer_amo"),
 				text(rs, "family_allowance"), text(rs, "training_tax"), gross.add(employer).toPlainString(),
-				rs.getDate("paid_on") == null ? null : rs.getDate("paid_on").toLocalDate());
+				rs.getDate("paid_on") == null ? null : rs.getDate("paid_on").toLocalDate(), text(rs, "base_salary"),
+				rs.getBigDecimal("absence_days").stripTrailingZeros().toPlainString(), text(rs, "absence_deduction"),
+				rs.getBigDecimal("overtime_hours").stripTrailingZeros().toPlainString(), text(rs, "overtime_pay"), text(rs, "bonus"));
 	}
 
 	private static String text(java.sql.ResultSet rs, String column) throws java.sql.SQLException {

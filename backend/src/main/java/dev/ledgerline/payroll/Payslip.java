@@ -10,10 +10,23 @@ import java.math.RoundingMode;
 public record Payslip(BigDecimal gross, int dependents, BigDecimal cnss, BigDecimal ipe, BigDecimal amo,
 		BigDecimal professionalExpenses, BigDecimal taxableIncome, BigDecimal irBeforeFamily, BigDecimal familyDeduction,
 		BigDecimal ir, BigDecimal net, BigDecimal employerCnss, BigDecimal employerIpe, BigDecimal employerAmo,
-		BigDecimal familyAllowance, BigDecimal trainingTax) {
+		BigDecimal familyAllowance, BigDecimal trainingTax, BigDecimal baseSalary, BigDecimal absenceDeduction,
+		BigDecimal overtimePay, BigDecimal bonus) {
 
-	public static Payslip of(BigDecimal gross, int dependents) {
-		gross = gross.setScale(2, RoundingMode.HALF_UP);
+	// Un mois sans élément variable : le brut est le salaire de base.
+	public static Payslip of(BigDecimal baseSalary, int dependents) {
+		return of(baseSalary, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, dependents);
+	}
+
+	// Brut = base − absences (base ÷ 26 par jour) + heures sup. (base ÷ 191 par heure, × 1,25) + prime.
+	// Une absence ne peut pas retirer plus que la base.
+	public static Payslip of(BigDecimal baseSalary, BigDecimal absenceDays, BigDecimal overtimeHours, BigDecimal bonus,
+			int dependents) {
+		BigDecimal base = baseSalary.setScale(2, RoundingMode.HALF_UP);
+		BigDecimal absence = base.multiply(absenceDays).divide(WORKING_DAYS, 2, RoundingMode.HALF_UP).min(base);
+		BigDecimal overtime = base.multiply(overtimeHours).multiply(OVERTIME_PREMIUM).divide(MONTHLY_HOURS, 2, RoundingMode.HALF_UP);
+		BigDecimal prime = bonus.setScale(2, RoundingMode.HALF_UP);
+		BigDecimal gross = base.subtract(absence).add(overtime).add(prime);
 		BigDecimal capped = gross.min(SOCIAL_CEILING);
 		BigDecimal cnss = pct(capped, CNSS_EMPLOYEE);
 		BigDecimal ipe = pct(capped, IPE_EMPLOYEE);
@@ -27,7 +40,7 @@ public record Payslip(BigDecimal gross, int dependents, BigDecimal cnss, BigDeci
 		BigDecimal net = gross.subtract(cnss).subtract(ipe).subtract(amo).subtract(ir);
 		return new Payslip(gross, dependents, cnss, ipe, amo, expenses, taxable, irBefore, family.min(irBefore), ir, net,
 				pct(capped, CNSS_EMPLOYER), pct(capped, IPE_EMPLOYER), pct(gross, AMO_EMPLOYER), pct(gross, FAMILY_ALLOWANCE),
-				pct(gross, TRAINING_TAX));
+				pct(gross, TRAINING_TAX), base, absence, overtime, prime);
 	}
 
 	// Barème progressif : on prend la tranche où tombe le revenu, et IR = revenu × taux − somme à déduire.

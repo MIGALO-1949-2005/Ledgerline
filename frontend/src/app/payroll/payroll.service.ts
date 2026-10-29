@@ -40,6 +40,24 @@ export interface Payslip {
   trainingTax: string;
   employerCost: string;
   paidOn: string | null; // jour du virement du net (null = pas encore payé)
+  // Le détail du brut : base − absences + heures sup. + prime.
+  baseSalary: string;
+  absenceDays: string;
+  absenceDeduction: string;
+  overtimeHours: string;
+  overtimePay: string;
+  bonus: string;
+}
+
+// Éléments variables d'un salarié pour un mois ; locked = bulletin déjà fait, plus de changement.
+export interface Variables {
+  employeeId: number;
+  employeeName: string;
+  baseSalary: string;
+  absenceDays: string;
+  overtimeHours: string;
+  bonus: string;
+  locked: boolean;
 }
 
 // Ce que le mois doit encore, et avant quand (CNSS avant le 10 du mois suivant, IR avant la fin du mois suivant).
@@ -82,6 +100,14 @@ export class PayrollService {
     return this.http.post<{ created: number; skipped: number; payslips: Payslip[] }>('/api/payroll/runs', null, {
       params: { period },
     });
+  }
+
+  variables(period: string) {
+    return this.http.get<Variables[]>('/api/payroll/variables', { params: { period } });
+  }
+
+  setVariables(period: string, employeeId: number, v: { absenceDays: string; overtimeHours: string; bonus: string }) {
+    return this.http.put<Variables>(`/api/payroll/variables/${employeeId}`, v, { params: { period } });
   }
 
   summary(period: string) {

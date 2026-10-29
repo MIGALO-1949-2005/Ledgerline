@@ -66,6 +66,57 @@
     Mois
     <input type="month" [value]="period()" (change)="setPeriod($event)" />
   </label>
+</div>
+
+<h4>Éléments variables (avant la paie)</h4>
+<p class="hint">Absences non payées : base ÷ 26 par jour. Heures sup. : base ÷ 191 par heure, majorée de 25 %. Prime : ajoutée au brut.</p>
+<table class="variables">
+  <thead>
+    <tr>
+      <th scope="col">Salarié</th>
+      <th scope="col" class="num">Base</th>
+      <th scope="col" class="num">Jours d'absence</th>
+      <th scope="col" class="num">Heures sup.</th>
+      <th scope="col" class="num">Prime (DH)</th>
+      <th scope="col"><span class="sr-only">Enregistrer</span></th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (v of variables(); track v.employeeId) {
+      <tr #row>
+        <td>{{ v.employeeName }}</td>
+        <td class="num">{{ v.baseSalary }}</td>
+        <td class="num">
+          <input class="small" name="absenceDays" inputmode="decimal" [value]="v.absenceDays" [disabled]="v.locked"
+            [attr.aria-label]="'Jours d’absence de ' + v.employeeName" />
+        </td>
+        <td class="num">
+          <input class="small" name="overtimeHours" inputmode="decimal" [value]="v.overtimeHours" [disabled]="v.locked"
+            [attr.aria-label]="'Heures sup. de ' + v.employeeName" />
+        </td>
+        <td class="num">
+          <input class="small" name="bonus" inputmode="decimal" [value]="v.bonus" [disabled]="v.locked"
+            [attr.aria-label]="'Prime de ' + v.employeeName" />
+        </td>
+        <td>
+          @if (v.locked) {
+            Bulletin fait
+          } @else {
+            <button type="button" (click)="saveVariables(v, row)" [attr.aria-label]="'Enregistrer les éléments de ' + v.employeeName">
+              Enregistrer
+            </button>
+          }
+        </td>
+      </tr>
+    } @empty {
+      <tr>
+        <td colspan="6">Aucun salarié actif.</td>
+      </tr>
+    }
+  </tbody>
+</table>
+
+<div class="row">
   <button type="button" (click)="run()">Lancer la paie du mois</button>
 </div>
 
