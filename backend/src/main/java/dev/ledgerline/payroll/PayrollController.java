@@ -3,7 +3,11 @@ package dev.ledgerline.payroll;
 import java.time.YearMonth;
 import java.util.List;
 
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -13,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import dev.ledgerline.Company;
 import dev.ledgerline.payroll.PayrollDtos.EmployeeRequest;
 import dev.ledgerline.payroll.PayrollDtos.EmployeeResponse;
 import dev.ledgerline.payroll.PayrollDtos.PayslipResponse;
@@ -25,8 +30,11 @@ public class PayrollController {
 
 	private final PayrollService service;
 
-	public PayrollController(PayrollService service) {
+	private final Company company;
+
+	public PayrollController(PayrollService service, Company company) {
 		this.service = service;
+		this.company = company;
 	}
 
 	@GetMapping("/api/employees")
@@ -59,6 +67,16 @@ public class PayrollController {
 	@GetMapping("/api/payroll/{id}")
 	public PayslipResponse payslip(@PathVariable Long id) {
 		return service.payslip(id);
+	}
+
+	@GetMapping("/api/payroll/{id}/pdf")
+	public ResponseEntity<byte[]> pdf(@PathVariable Long id) {
+		PayslipResponse p = service.payslip(id);
+		String name = "bulletin-%s-%d.pdf".formatted(p.period().toString().substring(0, 7), p.employeeId());
+		return ResponseEntity.ok()
+			.contentType(MediaType.APPLICATION_PDF)
+			.header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.inline().filename(name).build().toString())
+			.body(PayslipPdf.render(company, p));
 	}
 
 }

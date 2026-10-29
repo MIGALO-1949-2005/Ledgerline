@@ -91,6 +91,18 @@ class PayrollTests {
 	}
 
 	@Test
+	void thePayslipExistsAsPdf() throws Exception {
+		long id = employee("Salarié Exemple PDF", "10000", 2, "2020-01-15", true);
+		run(LAST_MONTH).andExpect(status().isOk());
+		long slip = ((Number) slipOf(id).get("id")).longValue();
+		byte[] pdf = mockMvc.perform(get("/api/payroll/" + slip + "/pdf").with(ADMIN))
+			.andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
+		String text = new com.lowagie.text.pdf.parser.PdfTextExtractor(new com.lowagie.text.pdf.PdfReader(pdf)).getTextFromPage(1);
+		assertThat(text).contains("BULLETIN DE PAIE").contains("Salarié Exemple PDF").contains("NET À PAYER").contains("8979.00")
+			.contains("11772.60");
+	}
+
+	@Test
 	void onlyActiveEmployeesAlreadyHiredArePaidAndNeverForTheFuture() throws Exception {
 		long later = employee("Salarié Exemple Futur", "5000", 0, YearMonth.now().plusMonths(1).atDay(1).toString(), true);
 		long gone = employee("Salarié Exemple Parti", "5000", 0, "2020-01-01", false);

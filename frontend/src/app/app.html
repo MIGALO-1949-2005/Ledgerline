@@ -27,6 +27,7 @@
         <a routerLink="/accounting" routerLinkActive="active" ariaCurrentWhenActive="page">Comptabilité</a>
         <a routerLink="/bank" routerLinkActive="active" ariaCurrentWhenActive="page">Banque</a>
         <a routerLink="/emails" routerLinkActive="active" ariaCurrentWhenActive="page">E-mails</a>
+        <a routerLink="/payroll" routerLinkActive="active" ariaCurrentWhenActive="page">Paie</a>
       }
       <a class="who" routerLink="/account" routerLinkActive="active" ariaCurrentWhenActive="page">{{ user.name }} ({{ roleLabels[user.role] }})</a>
       <button type="button" (click)="auth.logout()">Se déconnecter</button>
