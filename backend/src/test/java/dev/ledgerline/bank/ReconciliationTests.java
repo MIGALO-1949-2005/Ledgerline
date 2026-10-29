@@ -119,10 +119,14 @@ class ReconciliationTests {
 		match("TEST-RAP REMISE ESPECES", encaissement1).andExpect(status().isOk()).andExpect(jsonPath("$.matched").value(true));
 
 		// Au 31/01 : la banque n'a pas encore crédité le chèque, et la comptabilité ne connaît pas les frais.
+		// La base locale peut déjà contenir un relevé plus ancien : on part de son solde.
+		BigDecimal before = jdbc.queryForObject(
+				"SELECT coalesce(sum(amount), 0) FROM bank_statement_line WHERE value_date < '2031-01-01'", BigDecimal.class);
 		reconciliation("2031-01-31").andExpect(status().isOk())
-			.andExpect(jsonPath("$.statementBalance").value("1145.00")) // 1200 − 300 − 5 + 250
+			.andExpect(jsonPath("$.statementBalance").value(before.add(new BigDecimal("1145.00")).setScale(2).toPlainString())) // + 1200 − 300 − 5 + 250
 			.andExpect(jsonPath("$.unmatchedStatement[*].label").value(hasItem("TEST-RAP FRAIS")))
-			.andExpect(jsonPath("$.unmatchedStatement.length()").value(1))
+			.andExpect(jsonPath("$.unmatchedStatement[*].label").value(not(hasItem("TEST-RAP REMISE ESPECES"))))
+			.andExpect(jsonPath("$.unmatchedStatement[*].label").value(not(hasItem("TEST-RAP VIREMENT CLIENT"))))
 			.andExpect(jsonPath("$.unmatchedBook[*].id").value(hasItem((int) cheque)))
 			.andExpect(jsonPath("$.unmatchedBook[*].id").value(not(hasItem((int) virement))))
 			.andExpect(jsonPath("$.reconciled").value(true));
@@ -130,6 +134,33 @@ class ReconciliationTests {
 		reconciliation("2031-02-28")
 			.andExpect(jsonPath("$.unmatchedBook[*].id").value(not(hasItem((int) cheque))))
 			.andExpect(jsonPath("$.reconciled").value(true));
+	}
+
+	// Les 5,00 de frais : seule la banque les connaît. Un clic crée l'écriture 6147 / 5141 et la pointe.
+	@Test
+	void aBankOnlyOperationIsBookedThenMatched() throws Exception {
+		long frais = statementId("TEST-RAP FRAIS");
+		book(frais, "7381").andExpect(status().isConflict())
+			.andExpect(jsonPath("$.message").value("Une sortie d'argent se passe en 6147 (frais) ou 6311 (agios)."));
+		book(frais, "6147").andExpect(status().isOk()).andExpect(jsonPath("$.matched").value(true));
+		book(frais, "6147").andExpect(status().isConflict());
+
+		var lines = jdbc.queryForList("""
+				SELECT l.account_code, l.debit, l.credit FROM journal_line l JOIN journal_entry e ON e.id = l.entry_id
+				WHERE e.source_type = 'RELEVE' AND e.source_id = ? ORDER BY l.position""", frais);
+		org.assertj.core.api.Assertions.assertThat(lines).hasSize(2);
+		org.assertj.core.api.Assertions.assertThat(lines.get(0).get("account_code")).isEqualTo("6147");
+		org.assertj.core.api.Assertions.assertThat((BigDecimal) lines.get(0).get("debit")).isEqualByComparingTo("5.00");
+		org.assertj.core.api.Assertions.assertThat(lines.get(1).get("account_code")).isEqualTo("5141");
+		org.assertj.core.api.Assertions.assertThat((BigDecimal) lines.get(1).get("credit")).isEqualByComparingTo("5.00");
+		reconciliation("2031-01-31")
+			.andExpect(jsonPath("$.unmatchedStatement[*].label").value(not(hasItem("TEST-RAP FRAIS"))))
+			.andExpect(jsonPath("$.reconciled").value(true));
+	}
+
+	private ResultActions book(long statementLineId, String account) throws Exception {
+		return mockMvc.perform(post("/api/bank/statement/" + statementLineId + "/book").with(ADMIN)
+			.contentType(MediaType.APPLICATION_JSON).content("{\"account\":\"" + account + "\"}"));
 	}
 
 	@Test

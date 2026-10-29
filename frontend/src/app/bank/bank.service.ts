@@ -56,6 +56,11 @@ export class BankService {
     return this.http.post<StatementLine>(`/api/bank/statement/${statementLineId}/match`, { journalLineId });
   }
 
+  // Frais, agios, intérêts reçus : le serveur crée l'écriture depuis la ligne du relevé et la pointe.
+  book(statementLineId: number, account: string) {
+    return this.http.post<StatementLine>(`/api/bank/statement/${statementLineId}/book`, { account });
+  }
+
   unmatch(statementLineId: number) {
     return this.http.delete<StatementLine>(`/api/bank/statement/${statementLineId}/match`);
   }

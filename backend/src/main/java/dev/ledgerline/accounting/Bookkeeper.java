@@ -6,6 +6,7 @@ import java.time.LocalDate;
 
 import org.springframework.stereotype.Service;
 
+import dev.ledgerline.BusinessRuleException;
 import dev.ledgerline.accounting.JournalEntry.Journal;
 import dev.ledgerline.accounting.JournalEntry.SourceType;
 import dev.ledgerline.invoicing.CreditNote;
@@ -139,6 +140,21 @@ public class Bookkeeper {
 				SourceType.INVENTAIRE, inventory.getId());
 		post(change.signum() >= 0 ? entry.debit(STOCK, change).credit(STOCK_CHANGE, change)
 				: entry.debit(STOCK_CHANGE, change.negate()).credit(STOCK, change.negate()));
+	}
+
+	// Opération que seule la banque connaît (frais, agios, intérêts reçus) : l'écriture part de la ligne du relevé.
+	// amount comme au relevé : négatif = argent sorti (charge au débit, banque au crédit), positif = l'inverse.
+	// Renvoie l'id de la ligne 5141 créée, pour la pointer aussitôt.
+	public Long bankOperation(Long statementLineId, LocalDate day, String label, BigDecimal amount, String account) {
+		if (entries.existsBySourceTypeAndSourceId(SourceType.RELEVE, statementLineId)) {
+			throw new BusinessRuleException("Cette opération est déjà passée en comptabilité : pointe-la avec son écriture.");
+		}
+		JournalEntry entry = new JournalEntry(Journal.BQ, day, "Relevé – " + label, SourceType.RELEVE, statementLineId);
+		entry = amount.signum() < 0 ? entry.debit(account, amount.negate()).credit(BANK, amount.negate())
+				: entry.debit(BANK, amount).credit(account, amount);
+		entries.save(entry.checked());
+		entries.flush();
+		return entry.getLines().stream().filter(l -> l.getAccountCode().equals(BANK)).findFirst().orElseThrow().getId();
 	}
 
 	// Un document = une écriture, jamais deux (la contrainte UNIQUE de la base le garantit aussi).
