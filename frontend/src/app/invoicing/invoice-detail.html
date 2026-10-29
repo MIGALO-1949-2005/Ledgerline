@@ -17,6 +17,9 @@
   </p>
   <p>
     <button type="button" (click)="downloadPdf()">Télécharger le PDF</button>
+    @if (canPay) {
+      <app-send-email [url]="'/api/invoices/' + inv.summary.id + '/email'" />
+    }
   </p>
   <p>
     <span class="badge" [attr.data-status]="inv.summary.status">{{ statusLabel[inv.summary.status] }}</span>
@@ -144,6 +147,9 @@
         <li>
           {{ r.title }} envoyé(e) le {{ r.sentOn | date: 'dd/MM/yyyy' }}
           <button type="button" (click)="downloadReminder(r.level)">Lettre (PDF)</button>
+          @if (canPay) {
+            <app-send-email [url]="'/api/invoices/' + inv.summary.id + '/reminders/' + r.level + '/email'" label="Envoyer la relance" />
+          }
         </li>
       } @empty {
         <li>Aucune relance envoyée.</li>
