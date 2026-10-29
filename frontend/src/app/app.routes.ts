@@ -53,6 +53,12 @@ export const routes: Routes = [
         canActivate: [roleGuard('ADMIN')],
         loadComponent: () => import('./mail/emails').then((m) => m.Emails),
       },
+      {
+        path: 'payroll',
+        title: 'Paie',
+        canActivate: [roleGuard('ADMIN')],
+        loadComponent: () => import('./payroll/payroll').then((m) => m.PayrollPage),
+      },
       { path: 'account', title: 'Mon compte', loadComponent: () => import('./account/account').then((m) => m.Account) },
       { path: 'products', title: 'Produits', loadComponent: () => import('./products/products').then((m) => m.Products) },
       { path: 'contacts', title: 'Contacts', loadComponent: () => import('./contacts/contacts').then((m) => m.Contacts) },

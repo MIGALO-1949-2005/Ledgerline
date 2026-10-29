@@ -1,0 +1,116 @@
+<h2>Paie</h2>
+<p class="hint">
+  Paie simple : salaire de base mensuel et personnes à charge. CNSS et IPE sur le brut plafonné à 6 000 DH, AMO,
+  frais professionnels, IR au barème 2025. Données d'exemple uniquement : jamais de vrais salariés.
+</p>
+
+@if (status()) {
+  <p role="status" class="ok">{{ status() }}</p>
+}
+@if (error()) {
+  <p role="alert" class="error">{{ error() }}</p>
+}
+
+<h3>Salariés</h3>
+<table class="employees">
+  <thead>
+    <tr>
+      <th scope="col">Nom</th>
+      <th scope="col">Poste</th>
+      <th scope="col">Embauche</th>
+      <th scope="col" class="num">Salaire de base</th>
+      <th scope="col" class="num">Pers. à charge</th>
+      <th scope="col">Actif</th>
+      <th scope="col"><span class="sr-only">Modifier</span></th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (e of employees(); track e.id) {
+      <tr>
+        <td>{{ e.name }}</td>
+        <td>{{ e.jobTitle }}</td>
+        <td>{{ e.hiredOn | date: 'dd/MM/yyyy' }}</td>
+        <td class="num">{{ e.baseSalary }}</td>
+        <td class="num">{{ e.dependents }}</td>
+        <td>{{ e.active ? 'Oui' : 'Non' }}</td>
+        <td><button type="button" (click)="edit(e)" [attr.aria-label]="'Modifier ' + e.name">Modifier</button></td>
+      </tr>
+    } @empty {
+      <tr>
+        <td colspan="7">Aucun salarié.</td>
+      </tr>
+    }
+  </tbody>
+</table>
+<button type="button" (click)="edit('new')">Ajouter un salarié</button>
+
+@if (editing()) {
+  <form class="panel" [formGroup]="form" (ngSubmit)="save()" aria-label="Fiche salarié">
+    <label>Nom <input formControlName="name" /></label>
+    <label>Poste <input formControlName="jobTitle" /></label>
+    <label>N° CNSS <input formControlName="cnssNumber" /></label>
+    <label>Date d'embauche <input type="date" formControlName="hiredOn" /></label>
+    <label>Salaire de base (DH) <input formControlName="baseSalary" inputmode="decimal" /></label>
+    <label>Personnes à charge <input type="number" min="0" max="12" formControlName="dependents" /></label>
+    <label class="inline"><input type="checkbox" formControlName="active" /> Actif</label>
+    <div>
+      <button type="submit">Enregistrer</button>
+      <button type="button" (click)="editing.set(null)">Annuler</button>
+    </div>
+  </form>
+}
+
+<h3>Paie du mois</h3>
+<div class="row">
+  <label>
+    Mois
+    <input type="month" [value]="period()" (change)="setPeriod($event)" />
+  </label>
+  <button type="button" (click)="run()">Lancer la paie du mois</button>
+</div>
+
+<table class="payslips">
+  <thead>
+    <tr>
+      <th scope="col">Salarié</th>
+      <th scope="col" class="num">Brut</th>
+      <th scope="col" class="num">CNSS + IPE + AMO</th>
+      <th scope="col" class="num">IR</th>
+      <th scope="col" class="num">Net à payer</th>
+      <th scope="col" class="num">Coût employeur</th>
+      <th scope="col"><span class="sr-only">Bulletin</span></th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (p of payslips(); track p.id) {
+      <tr>
+        <td>{{ p.employeeName }}</td>
+        <td class="num">{{ p.gross }}</td>
+        <td class="num">{{ p.cnss }} + {{ p.ipe }} + {{ p.amo }}</td>
+        <td class="num">{{ p.ir }}</td>
+        <td class="num"><strong>{{ p.net }}</strong></td>
+        <td class="num">{{ p.employerCost }}</td>
+        <td>
+          <button type="button" (click)="downloadPdf(p)" [attr.aria-label]="'Bulletin PDF de ' + p.employeeName">Bulletin (PDF)</button>
+        </td>
+      </tr>
+    } @empty {
+      <tr>
+        <td colspan="7">Pas encore de bulletin pour ce mois.</td>
+      </tr>
+    }
+  </tbody>
+  @if (payslips().length) {
+    <tfoot>
+      <tr>
+        <th scope="row">Total</th>
+        <td class="num">{{ totals().gross }}</td>
+        <td></td>
+        <td class="num">{{ totals().ir }}</td>
+        <td class="num"><strong>{{ totals().net }}</strong></td>
+        <td class="num">{{ totals().cost }}</td>
+        <td></td>
+      </tr>
+    </tfoot>
+  }
+</table>

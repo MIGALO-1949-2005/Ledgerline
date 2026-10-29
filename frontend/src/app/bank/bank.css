@@ -70,8 +70,6 @@ fieldset.inline legend {
   font-size: 0.85rem;
 }
 
-/* Inventaire : une case de saisie étroite, alignée à droite comme les nombres. */
-
 /* L'opération qu'on pointe à la main, et la liste des écritures du même montant. */
 .picker {
   border: 1px solid #ccc;
