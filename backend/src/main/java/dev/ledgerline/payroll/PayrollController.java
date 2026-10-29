@@ -26,6 +26,8 @@ import dev.ledgerline.payroll.PayrollDtos.EmployeeResponse;
 import dev.ledgerline.payroll.PayrollDtos.MonthSummary;
 import dev.ledgerline.payroll.PayrollDtos.PayResult;
 import dev.ledgerline.payroll.PayrollDtos.RemittanceKind;
+import dev.ledgerline.payroll.PayrollDtos.VariablesRequest;
+import dev.ledgerline.payroll.PayrollDtos.VariablesResponse;
 import dev.ledgerline.payroll.PayrollDtos.PayslipResponse;
 import dev.ledgerline.payroll.PayrollDtos.RunResult;
 import jakarta.validation.Valid;
@@ -81,6 +83,18 @@ public class PayrollController {
 	public PayResult remit(@RequestParam YearMonth period, @RequestParam RemittanceKind kind,
 			@RequestParam @DateTimeFormat(iso = ISO.DATE) LocalDate date) {
 		return service.remit(period, kind, date);
+	}
+
+	// Éléments variables du mois : ?period=2026-10
+	@GetMapping("/api/payroll/variables")
+	public List<VariablesResponse> variables(@RequestParam YearMonth period) {
+		return service.variables(period);
+	}
+
+	@PutMapping("/api/payroll/variables/{employeeId}")
+	public VariablesResponse setVariables(@PathVariable Long employeeId, @RequestParam YearMonth period,
+			@Valid @RequestBody VariablesRequest request) {
+		return service.setVariables(period, employeeId, request);
 	}
 
 	@GetMapping("/api/payroll/summary")

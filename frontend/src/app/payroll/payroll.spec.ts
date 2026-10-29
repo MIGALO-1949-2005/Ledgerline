@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { signInAs } from '../testing';
 import { PayrollPage } from './payroll';
-import { Employee, MonthSummary, Payslip } from './payroll.service';
+import { Employee, MonthSummary, Payslip, Variables } from './payroll.service';
 
 const UN: Employee = {
   id: 1,
@@ -41,7 +41,17 @@ const slip = (id: number, name: string, gross: string, ir: string, net: string, 
   trainingTax: '0.00',
   employerCost: cost,
   paidOn: null,
+  baseSalary: gross,
+  absenceDays: '0',
+  absenceDeduction: '0.00',
+  overtimeHours: '0',
+  overtimePay: '0.00',
+  bonus: '0.00',
 });
+
+const VARS: Variables[] = [
+  { employeeId: 1, employeeName: 'Salarié Exemple Un', baseSalary: '10000.00', absenceDays: '0', overtimeHours: '0', bonus: '0.00', locked: false },
+];
 
 const SUMMARY: MonthSummary = {
   period: '2026-09',
@@ -67,9 +77,10 @@ describe('PayrollPage', () => {
   });
 
   // Chaque chargement du mois demande les bulletins puis le récapitulatif.
-  function flushMonth(payslips: Payslip[], summary: MonthSummary) {
+  function flushMonth(payslips: Payslip[], summary: MonthSummary, variables: Variables[] = VARS) {
     http.expectOne('/api/payroll?period=2026-09').flush(payslips);
     http.expectOne('/api/payroll/summary?period=2026-09').flush(summary);
+    http.expectOne('/api/payroll/variables?period=2026-09').flush(variables);
   }
 
   async function setup(payslips: Payslip[] = [], summary = EMPTY) {
@@ -172,5 +183,48 @@ describe('PayrollPage', () => {
     const rows = el.querySelectorAll('section table.summary tbody tr');
     expect(rows[1].textContent).toContain('en retard');
     expect(rows[2].textContent).not.toContain('en retard');
+  });
+
+  it('saves the variable items of an employee before the payroll', async () => {
+    const { fixture, el } = await setup();
+    const set = (name: string, value: string) => {
+      const input = el.querySelector<HTMLInputElement>(`table.variables input[name="${name}"]`)!;
+      input.value = value;
+    };
+    set('absenceDays', '2');
+    set('overtimeHours', '10');
+    set('bonus', '');
+    el.querySelector<HTMLButtonElement>('button[aria-label="Enregistrer les éléments de Salarié Exemple Un"]')!.click();
+    const req = http.expectOne({ method: 'PUT', url: '/api/payroll/variables/1?period=2026-09' });
+    expect(req.request.body).toEqual({ absenceDays: '2', overtimeHours: '10', bonus: '0' }); // case vide = 0
+    req.flush({ ...VARS[0], absenceDays: '2', overtimeHours: '10' });
+    await fixture.whenStable();
+    expect(el.querySelector('[role="status"]')?.textContent).toContain('Éléments de Salarié Exemple Un enregistrés.');
+  });
+
+  it('shows field errors and locks the items of a paid month', async () => {
+    const { fixture, el } = await setup([], EMPTY);
+    el.querySelector<HTMLButtonElement>('button[aria-label="Enregistrer les éléments de Salarié Exemple Un"]')!.click();
+    http
+      .expectOne({ method: 'PUT', url: '/api/payroll/variables/1?period=2026-09' })
+      .flush({ absenceDays: "Jours d'absence : 26 au plus." }, { status: 400, statusText: 'Bad Request' });
+    await fixture.whenStable();
+    expect(el.querySelector('[role="alert"]')?.textContent).toContain('26 au plus');
+  });
+
+  it('disables the items once the payslip is made', async () => {
+    TestBed.resetTestingModule();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 9, 29));
+    signInAs('ADMIN');
+    TestBed.configureTestingModule({ imports: [PayrollPage], providers: [provideHttpClient(), provideHttpClientTesting()] });
+    http = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(PayrollPage);
+    const el = fixture.nativeElement as HTMLElement;
+    http.expectOne('/api/employees').flush([UN]);
+    flushMonth([], EMPTY, [{ ...VARS[0], locked: true }]);
+    await fixture.whenStable();
+    expect(el.querySelector<HTMLInputElement>('table.variables input[name="bonus"]')!.disabled).toBe(true);
+    expect(el.querySelector('table.variables')?.textContent).toContain('Bulletin fait');
   });
 });

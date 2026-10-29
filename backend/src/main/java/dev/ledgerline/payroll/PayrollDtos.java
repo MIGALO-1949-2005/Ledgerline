@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
+import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.Max;
@@ -45,7 +46,31 @@ public final class PayrollDtos {
 			String cnssNumber, int dependents, String gross, String cnss, String ipe, String amo, String professionalExpenses,
 			String taxableIncome, String irBeforeFamily, String familyDeduction, String ir, String net, String employerCnss,
 			String employerIpe, String employerAmo, String familyAllowance, String trainingTax, String employerCost,
-			LocalDate paidOn) {
+			LocalDate paidOn, String baseSalary, String absenceDays, String absenceDeduction, String overtimeHours,
+			String overtimePay, String bonus) {
+	}
+
+	// Les éléments variables d'un salarié pour un mois, à saisir avant la paie.
+	public record VariablesRequest(
+			@NotNull(message = "Jours d'absence : obligatoire (0 si aucun).")
+			@DecimalMin(value = "0", message = "Jours d'absence : 0 au moins.")
+			@DecimalMax(value = "26", message = "Jours d'absence : 26 au plus.")
+			@Digits(integer = 2, fraction = 1, message = "Jours d'absence : une décimale au plus (ex. 1.5).")
+			BigDecimal absenceDays,
+			@NotNull(message = "Heures sup. : obligatoire (0 si aucune).")
+			@DecimalMin(value = "0", message = "Heures sup. : 0 au moins.")
+			@DecimalMax(value = "100", message = "Heures sup. : 100 au plus.")
+			@Digits(integer = 3, fraction = 2, message = "Heures sup. : 2 décimales au plus.")
+			BigDecimal overtimeHours,
+			@NotNull(message = "Prime : obligatoire (0 si aucune).")
+			@DecimalMin(value = "0", message = "Prime : 0 au moins.")
+			@Digits(integer = 9, fraction = 2, message = "Prime : 2 décimales au plus.")
+			BigDecimal bonus) {
+	}
+
+	// locked : le bulletin du mois est déjà fait, les éléments ne changent plus.
+	public record VariablesResponse(Long employeeId, String employeeName, String baseSalary, String absenceDays,
+			String overtimeHours, String bonus, boolean locked) {
 	}
 
 	public enum RemittanceKind { CNSS, IR }

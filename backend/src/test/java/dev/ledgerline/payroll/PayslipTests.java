@@ -70,6 +70,31 @@ class PayslipTests {
 	}
 
 	@Test
+	void absencesOvertimeAndBonusChangeTheGrossThenEverythingFollows() {
+		// Base 10 000 ; 2 jours d'absence : 10 000 × 2 / 26 = 769,23 ; 10 h sup. : 10 000 × 10 × 1,25 / 191 = 654,45 ;
+		// prime 500 → brut 10 385,22. AMO 234,71 ; frais pro 25 % = 2 596,31 ; imposable 7 274,00 ;
+		// IR 30 % : 2 182,20 − 1 500 = 682,20 ; 2 personnes : − 83,34 → 598,86 ; net 9 271,45.
+		Payslip p = Payslip.of(new BigDecimal("10000"), new BigDecimal("2"), new BigDecimal("10"), new BigDecimal("500"), 2);
+		is(p.absenceDeduction(), "769.23");
+		is(p.overtimePay(), "654.45");
+		is(p.bonus(), "500.00");
+		is(p.gross(), "10385.22");
+		is(p.amo(), "234.71");
+		is(p.professionalExpenses(), "2596.31");
+		is(p.taxableIncome(), "7274.00");
+		is(p.ir(), "598.86");
+		is(p.net(), "9271.45");
+	}
+
+	@Test
+	void anAbsenceNeverTakesMoreThanTheBase() {
+		Payslip p = Payslip.of(new BigDecimal("3000"), new BigDecimal("30"), BigDecimal.ZERO, BigDecimal.ZERO, 0);
+		is(p.absenceDeduction(), "3000.00");
+		is(p.gross(), "0.00");
+		is(p.net(), "0.00");
+	}
+
+	@Test
 	void theScaleIsContinuousAtEachLimit() {
 		is(Payslip.irOf(new BigDecimal("3333.33")), "0.00");
 		is(Payslip.irOf(new BigDecimal("5000.00")), "166.67");

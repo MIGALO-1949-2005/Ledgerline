@@ -159,6 +159,50 @@ class PayrollTests {
 	}
 
 	@Test
+	void variableItemsChangeTheGrossAndAreFrozenWithThePayslip() throws Exception {
+		long id = employee("Salarié Exemple Variables", "10000", 2, "2020-01-15", true);
+		ResultActions set = variables(id, """
+				{"absenceDays":"2","overtimeHours":"10","bonus":"500"}""");
+		set.andExpect(status().isOk()).andExpect(jsonPath("$.absenceDays").value("2")).andExpect(jsonPath("$.locked").value(false));
+		run(LAST_MONTH).andExpect(status().isOk())
+			.andExpect(jsonPath("$.payslips[?(@.employeeName == 'Salarié Exemple Variables')].gross").value("10385.22"))
+			.andExpect(jsonPath("$.payslips[?(@.employeeName == 'Salarié Exemple Variables')].absenceDeduction").value("769.23"))
+			.andExpect(jsonPath("$.payslips[?(@.employeeName == 'Salarié Exemple Variables')].overtimePay").value("654.45"))
+			.andExpect(jsonPath("$.payslips[?(@.employeeName == 'Salarié Exemple Variables')].net").value("9271.45"));
+
+		// Le bulletin est fait : ses éléments ne changent plus.
+		variables(id, """
+				{"absenceDays":"0","overtimeHours":"0","bonus":"0"}""").andExpect(status().isConflict())
+			.andExpect(jsonPath("$.message").value("Le bulletin de 03/2025 est déjà fait : ses éléments ne changent plus."));
+		mockMvc.perform(get("/api/payroll/variables").with(ADMIN).param("period", LAST_MONTH.toString()))
+			.andExpect(jsonPath("$[?(@.employeeName == 'Salarié Exemple Variables')].locked").value(true));
+
+		long slip = ((Number) slipOf(id).get("id")).longValue();
+		byte[] pdf = mockMvc.perform(get("/api/payroll/" + slip + "/pdf").with(ADMIN)).andReturn().getResponse().getContentAsByteArray();
+		String text = new com.lowagie.text.pdf.parser.PdfTextExtractor(new com.lowagie.text.pdf.PdfReader(pdf)).getTextFromPage(1);
+		assertThat(text).contains("Absences non payées (2 j)").contains("Heures supplémentaires (10 h)").contains("Prime")
+			.contains("10385.22");
+	}
+
+	@Test
+	void badVariableItemsAreRefused() throws Exception {
+		long id = employee("Salarié Exemple Saisie", "5000", 0, "2020-01-15", true);
+		variables(id, """
+				{"absenceDays":"27","overtimeHours":"1.234","bonus":"-1"}""").andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.absenceDays").value("Jours d'absence : 26 au plus."))
+			.andExpect(jsonPath("$.overtimeHours").exists())
+			.andExpect(jsonPath("$.bonus").value("Prime : 0 au moins."));
+		mockMvc.perform(put("/api/payroll/variables/999999").with(ADMIN).param("period", LAST_MONTH.toString())
+			.contentType(MediaType.APPLICATION_JSON).content("""
+					{"absenceDays":"0","overtimeHours":"0","bonus":"0"}""")).andExpect(status().isNotFound());
+	}
+
+	private ResultActions variables(long employeeId, String json) throws Exception {
+		return mockMvc.perform(put("/api/payroll/variables/" + employeeId).with(ADMIN).param("period", LAST_MONTH.toString())
+			.contentType(MediaType.APPLICATION_JSON).content(json));
+	}
+
+	@Test
 	void thePayslipExistsAsPdf() throws Exception {
 		long id = employee("Salarié Exemple PDF", "10000", 2, "2020-01-15", true);
 		run(LAST_MONTH).andExpect(status().isOk());

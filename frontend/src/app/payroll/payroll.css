@@ -85,3 +85,9 @@ fieldset.inline legend {
 .warn {
   color: #b00020;
 }
+
+/* Cases des éléments variables : étroites, chiffres à droite. */
+input.small {
+  width: 5.5rem;
+  text-align: right;
+}

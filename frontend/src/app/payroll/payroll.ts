@@ -3,7 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { saveFile } from '../download';
-import { Employee, MonthSummary, Payslip, PayrollService } from './payroll.service';
+import { Employee, MonthSummary, Payslip, PayrollService, Variables } from './payroll.service';
 
 const AMOUNT = /^\d+(\.\d{1,2})?$/;
 
@@ -30,6 +30,7 @@ export class PayrollPage {
   protected readonly period = signal(lastMonth());
   protected readonly payslips = signal<Payslip[]>([]);
   protected readonly summary = signal<MonthSummary | null>(null);
+  protected readonly variables = signal<Variables[]>([]);
   // Jour des paiements (virement des nets, versements CNSS et IR) : aujourd'hui par défaut.
   protected readonly payDay = signal(formatDate(new Date(), 'yyyy-MM-dd', 'en'));
   protected readonly status = signal('');
@@ -68,6 +69,31 @@ export class PayrollPage {
   private loadPayslips() {
     this.payroll.payslips(this.period()).subscribe({ next: (list) => this.payslips.set(list) });
     this.payroll.summary(this.period()).subscribe({ next: (s) => this.summary.set(s) });
+    this.payroll.variables(this.period()).subscribe({ next: (list) => this.variables.set(list) });
+  }
+
+  // Enregistre les trois cases d'une ligne. Le serveur contrôle les valeurs (jours ≤ 26, heures ≤ 100, prime ≥ 0).
+  protected saveVariables(v: Variables, row: HTMLElement) {
+    const value = (name: string) => row.querySelector<HTMLInputElement>(`input[name="${name}"]`)!.value.trim() || '0';
+    this.clear();
+    this.payroll
+      .setVariables(this.period(), v.employeeId, {
+        absenceDays: value('absenceDays'),
+        overtimeHours: value('overtimeHours'),
+        bonus: value('bonus'),
+      })
+      .subscribe({
+        next: (saved) => {
+          this.status.set(`Éléments de ${saved.employeeName} enregistrés.`);
+          this.variables.update((list) => list.map((x) => (x.employeeId === saved.employeeId ? saved : x)));
+        },
+        error: (err: HttpErrorResponse) =>
+          this.error.set(
+            err.error?.message ??
+              ([err.error?.absenceDays, err.error?.overtimeHours, err.error?.bonus].filter(Boolean).join(' ') ||
+                'Éléments refusés.'),
+          ),
+      });
   }
 
   // Payé après la date limite, ou pas encore payé alors qu'elle est passée : la CNSS et la DGI comptent des majorations.
