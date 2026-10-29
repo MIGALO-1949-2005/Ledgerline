@@ -6,6 +6,7 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../auth/auth.service';
 import { saveFile } from '../download';
+import { SendEmail } from '../mail/send-email';
 import { EFFECT_LABEL, Invoice, InvoicingService, METHOD_LABEL, PaymentMethod, STATUS_LABEL } from './invoicing.service';
 
 const AMOUNT = /^\d+(\.\d{1,2})?$/;
@@ -16,7 +17,7 @@ function today(): string {
 
 @Component({
   selector: 'app-invoice-detail',
-  imports: [DatePipe, ReactiveFormsModule, RouterLink],
+  imports: [DatePipe, ReactiveFormsModule, RouterLink, SendEmail],
   templateUrl: './invoice-detail.html',
   styleUrl: './invoicing.css',
 })

@@ -56,3 +56,6 @@ Cocher chaque étape une fois faite ET comprise.
 - [x] **20. Clôture d'exercice** (une année comptable = du 1er janvier au 31 décembre)
   - [x] **20a. Clôture et affectation** : les comptes de charges et de produits de l'année sont soldés dans 1191 Résultat net (31/12), puis le résultat est reporté en 1161 Report à nouveau (01/01) ; plus aucune écriture possible dans une année close ; les années se ferment dans l'ordre. Concepts : exercice comptable, écritures de clôture, verrouillage.
   - [x] **20b. Écran** : onglet « Clôture » de la page Comptabilité (années closes et leur résultat, clôturer l'année suivante après confirmation).
+- [x] **21. Envoi par e-mail** (devis, factures, relances, avec leur PDF)
+  - [x] **21a. Envoi et journal** : envoi au client (son e-mail par défaut) avec le PDF en pièce jointe ; sans serveur SMTP configuré, l'envoi est simulé (rien ne part) ; chaque envoi est noté (destinataire, objet, statut). Concepts : SMTP, pièce jointe, mode simulé, journal d'envoi.
+  - [x] **21b. Écran** : boutons « Envoyer par e-mail » sur le devis, la facture et les relances ; page « E-mails » (admin).

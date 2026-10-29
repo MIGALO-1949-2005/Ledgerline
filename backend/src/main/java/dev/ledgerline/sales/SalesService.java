@@ -130,6 +130,12 @@ public class SalesService {
 			.toList();
 	}
 
+	// L'e-mail du client du devis (fiche Contacts), ou null s'il n'en a pas.
+	@Transactional(readOnly = true)
+	public String clientEmail(Long quoteId) {
+		return find(quoteId).getPartner().getEmail();
+	}
+
 	private Quote find(Long id) {
 		return quotes.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Devis introuvable."));
 	}

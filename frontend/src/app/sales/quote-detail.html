@@ -69,6 +69,9 @@
       <button type="button" (click)="advance()" [disabled]="busy()">{{ step.label }}</button>
     }
     <button type="button" (click)="downloadPdf()">Télécharger le PDF</button>
+    @if (canEdit) {
+      <app-send-email [url]="'/api/quotes/' + q.id + '/email'" />
+    }
   </div>
 }
 

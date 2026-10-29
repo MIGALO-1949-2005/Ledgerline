@@ -6,12 +6,13 @@ import { AuthService } from '../auth/auth.service';
 import { saveFile } from '../download';
 import { QuoteForm } from './quote-form';
 import { NEXT_STEP, NewQuote, Quote, STATUS_LABEL, SalesService } from './sales.service';
+import { SendEmail } from '../mail/send-email';
 
 const STEPS = ['BROUILLON', 'ENVOYE', 'ACCEPTE', 'COMMANDE'] as const;
 
 @Component({
   selector: 'app-quote-detail',
-  imports: [DatePipe, QuoteForm, RouterLink],
+  imports: [DatePipe, QuoteForm, RouterLink, SendEmail],
   templateUrl: './quote-detail.html',
   styleUrl: './sales.css',
 })

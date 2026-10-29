@@ -1,6 +1,7 @@
 package dev.ledgerline.invoicing;
 
 import java.nio.charset.StandardCharsets;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 import org.springframework.http.ContentDisposition;
@@ -8,6 +9,8 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -23,18 +26,59 @@ import dev.ledgerline.invoicing.InvoiceDtos.InvoiceResponse;
 import dev.ledgerline.invoicing.InvoiceDtos.InvoiceSummary;
 import dev.ledgerline.invoicing.InvoiceDtos.OverdueInvoice;
 import dev.ledgerline.invoicing.InvoiceDtos.PaymentRequest;
+import dev.ledgerline.mail.EmailRequest;
+import dev.ledgerline.mail.MailService;
+import dev.ledgerline.mail.MailService.Mail;
+import dev.ledgerline.mail.MailService.SentMail;
 import jakarta.validation.Valid;
 
 @RestController
 public class InvoiceController {
 
+	private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+
 	private final InvoiceService service;
 
 	private final Company company;
 
-	public InvoiceController(InvoiceService service, Company company) {
+	private final MailService mail;
+
+	public InvoiceController(InvoiceService service, Company company, MailService mail) {
 		this.service = service;
 		this.company = company;
+		this.mail = mail;
+	}
+
+	// Envoie la facture en PDF au client (ou à l'adresse saisie). Sans serveur SMTP : envoi simulé, mais noté.
+	@PostMapping("/api/invoices/{id}/email")
+	public SentMail email(@PathVariable Long id, @Valid @RequestBody EmailRequest request, @AuthenticationPrincipal Jwt jwt) {
+		InvoiceResponse invoice = service.get(id);
+		String number = invoice.summary().number();
+		String text = """
+				Bonjour,
+
+				Veuillez trouver ci-joint la facture %s d'un montant de %s DH TTC, à régler avant le %s.
+
+				Cordialement,
+				%s""".formatted(number, invoice.summary().totalInclVat(), invoice.summary().dueOn().format(DATE), company.name());
+		return mail.send(new Mail(request.toOr(service.clientEmail(id)), "Facture %s – %s".formatted(number, company.name()), text,
+				number, number + ".pdf", InvoicePdf.render(company, invoice)), jwt.getSubject());
+	}
+
+	@PostMapping("/api/invoices/{id}/reminders/{level}/email")
+	public SentMail emailReminder(@PathVariable Long id, @PathVariable int level, @Valid @RequestBody EmailRequest request,
+			@AuthenticationPrincipal Jwt jwt) {
+		byte[] pdf = service.reminderPdf(id, level); // 404 si cette relance n'existe pas
+		String number = service.get(id).summary().number();
+		String text = """
+				Bonjour,
+
+				Sauf erreur de notre part, la facture %s reste impayée. Vous trouverez ci-joint notre relance n° %d.
+
+				Cordialement,
+				%s""".formatted(number, level, company.name());
+		return mail.send(new Mail(request.toOr(service.clientEmail(id)), "Relance n° %d – facture %s".formatted(level, number),
+				text, number + " relance " + level, "relance-" + level + "-" + number + ".pdf", pdf), jwt.getSubject());
 	}
 
 	// Ex. /api/invoices?q=alpha&status=NON_PAYEE&status=PARTIELLE&page=0&size=20&sort=dueOn&dir=asc

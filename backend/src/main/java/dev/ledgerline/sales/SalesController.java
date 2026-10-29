@@ -14,11 +14,17 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 
 import dev.ledgerline.Company;
 import dev.ledgerline.sales.SalesDtos.OrderResponse;
 import dev.ledgerline.sales.SalesDtos.QuoteRequest;
 import dev.ledgerline.sales.SalesDtos.QuoteResponse;
+import dev.ledgerline.mail.EmailRequest;
+import dev.ledgerline.mail.MailService;
+import dev.ledgerline.mail.MailService.Mail;
+import dev.ledgerline.mail.MailService.SentMail;
 import jakarta.validation.Valid;
 
 @RestController
@@ -28,9 +34,27 @@ public class SalesController {
 
 	private final Company company;
 
-	public SalesController(SalesService service, Company company) {
+	private final MailService mail;
+
+	public SalesController(SalesService service, Company company, MailService mail) {
 		this.service = service;
 		this.company = company;
+		this.mail = mail;
+	}
+
+	// Envoie le devis en PDF au client (ou à l'adresse saisie). Sans serveur SMTP : envoi simulé, mais noté.
+	@PostMapping("/api/quotes/{id}/email")
+	public SentMail email(@PathVariable Long id, @Valid @RequestBody EmailRequest request, @AuthenticationPrincipal Jwt jwt) {
+		QuoteResponse quote = service.getQuote(id);
+		String text = """
+				Bonjour,
+
+				Veuillez trouver ci-joint notre devis %s d'un montant de %s DH TTC.
+
+				Cordialement,
+				%s""".formatted(quote.number(), quote.totalInclVat(), company.name());
+		return mail.send(new Mail(request.toOr(service.clientEmail(id)), "Devis %s – %s".formatted(quote.number(), company.name()),
+				text, quote.number(), quote.number() + ".pdf", QuotePdf.render(company, quote)), jwt.getSubject());
 	}
 
 	@GetMapping("/api/quotes")

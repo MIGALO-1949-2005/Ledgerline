@@ -164,6 +164,12 @@ public class InvoiceService {
 		return LettersPdf.creditNote(company, invoice);
 	}
 
+	// L'e-mail du client de la facture (fiche Contacts), ou null s'il n'en a pas.
+	@Transactional(readOnly = true)
+	public String clientEmail(Long invoiceId) {
+		return find(invoiceId).getSalesOrder().getQuote().getPartner().getEmail();
+	}
+
 	@Transactional(readOnly = true)
 	public byte[] reminderPdf(Long invoiceId, int level) {
 		Invoice invoice = find(invoiceId);
