@@ -18,6 +18,8 @@ import dev.ledgerline.accounting.AccountingService.CatchUp;
 import dev.ledgerline.accounting.AccountingService.EntryResponse;
 import dev.ledgerline.accounting.AccountingService.Ledger;
 import dev.ledgerline.accounting.AccountingService.TrialBalance;
+import dev.ledgerline.accounting.FinancialStatements.BalanceSheet;
+import dev.ledgerline.accounting.FinancialStatements.IncomeStatement;
 import dev.ledgerline.accounting.JournalEntry.Journal;
 
 // Réservé aux ADMIN : la règle est dans SecurityConfig.
@@ -27,8 +29,11 @@ public class AccountingController {
 
 	private final AccountingService service;
 
-	public AccountingController(AccountingService service) {
+	private final FinancialStatements statements;
+
+	public AccountingController(AccountingService service, FinancialStatements statements) {
 		this.service = service;
+		this.statements = statements;
 	}
 
 	// Ex. /api/accounting/journal?journal=VT&from=2026-10-01&to=2026-10-31 (sans journal = tous)
@@ -52,6 +57,20 @@ public class AccountingController {
 			@RequestParam @DateTimeFormat(iso = ISO.DATE) LocalDate to) {
 		check(from, to);
 		return service.trialBalance(from, to);
+	}
+
+	// Bilan à une date, ex. /api/accounting/balance-sheet?at=2026-12-31
+	@GetMapping("/balance-sheet")
+	public BalanceSheet balanceSheet(@RequestParam @DateTimeFormat(iso = ISO.DATE) LocalDate at) {
+		return statements.balanceSheet(at);
+	}
+
+	// CPC d'une période, ex. /api/accounting/income-statement?from=2026-01-01&to=2026-12-31
+	@GetMapping("/income-statement")
+	public IncomeStatement incomeStatement(@RequestParam @DateTimeFormat(iso = ISO.DATE) LocalDate from,
+			@RequestParam @DateTimeFormat(iso = ISO.DATE) LocalDate to) {
+		check(from, to);
+		return statements.incomeStatement(from, to);
 	}
 
 	// Le plan comptable de l'appli (comptes CGNC utilisés), pour choisir un compte à l'écran.

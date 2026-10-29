@@ -41,3 +41,6 @@ Cocher chaque étape une fois faite ET comprise.
   - [x] **15b. HTTPS automatique** : Caddy devant nginx (certificat Let's Encrypt gratuit), HSTS, fichier `docker-compose.prod.yml` testé dans le CI (pas de Docker sur le PC). Concepts : proxy inverse, TLS.
   - [x] **15c. Sauvegardes** : sauvegarde quotidienne de la base, restauration testée, `.env.example` complet (identité de la société). Concepts : sauvegarde, restauration, rétention.
   - [x] **15d. Le jour J** : guide pas à pas mis à jour (serveur, domaine, DNS, lancement, vérifications). C'est Othmane qui l'exécute (cocher l'étape 15 le jour où le site est en ligne). Concepts : exploitation, check-list.
+- [ ] **16. Bilan et CPC** (états de synthèse CGNC, calculés depuis les écritures)
+  - [x] **16a. Calcul** : bilan à une date (actif / passif par classe, trésorerie selon le signe, résultat au passif ; total actif = total passif) et CPC sur une période (exploitation, financier, non courant, impôt, résultat net). Concepts : états de synthèse, regroupement par classe, invariant comptable.
+  - [ ] **16b. Écran et PDF** : page « États de synthèse » (choix de la date ou de la période) et PDF du bilan et du CPC. Concepts : présentation d'un tableau comptable, document imprimable.

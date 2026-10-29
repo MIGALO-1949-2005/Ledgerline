@@ -180,6 +180,20 @@ class AccountingControllerTests {
 		assertThat(new BigDecimal(debit)).isGreaterThanOrEqualTo(new BigDecimal("170.00")); // 120 facture + 50 règlement, au moins
 	}
 
+	// Sur toutes les écritures de la base (données d'exemple comprises) : le bilan tombe juste, et la vente
+	// de ce test (100 HT) est bien dans les produits d'exploitation du CPC du jour.
+	@Test
+	void theBalanceSheetBalancesAndTheIncomeStatementShowsTheSale() throws Exception {
+		long id = invoice();
+		pay(id, "50", "CHEQUE");
+		String sheet = mockMvc.perform(get("/api/accounting/balance-sheet").with(ADMIN).param("at", TODAY))
+			.andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+		assertThat((String) JsonPath.read(sheet, "$.totalAssets")).isEqualTo(JsonPath.read(sheet, "$.totalLiabilities"));
+		String cpc = mockMvc.perform(get("/api/accounting/income-statement").with(ADMIN).param("from", TODAY).param("to", TODAY))
+			.andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+		assertThat(new BigDecimal((String) JsonPath.read(cpc, "$.sections[0].total"))).isGreaterThanOrEqualTo(new BigDecimal("100.00"));
+	}
+
 	@Test
 	void theLedgerShowsTheRunningBalanceOfAnAccount() throws Exception {
 		long id = invoice();
