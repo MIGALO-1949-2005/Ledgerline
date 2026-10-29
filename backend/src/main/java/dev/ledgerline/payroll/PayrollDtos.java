@@ -44,7 +44,20 @@ public final class PayrollDtos {
 	public record PayslipResponse(Long id, Long employeeId, LocalDate period, String employeeName, String jobTitle,
 			String cnssNumber, int dependents, String gross, String cnss, String ipe, String amo, String professionalExpenses,
 			String taxableIncome, String irBeforeFamily, String familyDeduction, String ir, String net, String employerCnss,
-			String employerIpe, String employerAmo, String familyAllowance, String trainingTax, String employerCost) {
+			String employerIpe, String employerAmo, String familyAllowance, String trainingTax, String employerCost,
+			LocalDate paidOn) {
+	}
+
+	public enum RemittanceKind { CNSS, IR }
+
+	// Le récapitulatif d'un mois : ce qui est dû, ce qui est payé, et avant quand.
+	// cnssDue : cotisations salarié + employeur (à verser avant le 10 du mois suivant) ;
+	// irDue : IR retenu sur les salaires (à verser avant la fin du mois suivant).
+	public record MonthSummary(String period, int payslips, String gross, String net, String netToPay, String cnssDue,
+			LocalDate cnssDeadline, LocalDate cnssPaidOn, String irDue, LocalDate irDeadline, LocalDate irPaidOn) {
+	}
+
+	public record PayResult(int paid, String amount) {
 	}
 
 	// created : les bulletins faits par ce lancement ; skipped : salariés déjà payés ce mois-là.

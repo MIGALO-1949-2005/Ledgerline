@@ -1,9 +1,9 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, formatDate } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { saveFile } from '../download';
-import { Employee, Payslip, PayrollService } from './payroll.service';
+import { Employee, MonthSummary, Payslip, PayrollService } from './payroll.service';
 
 const AMOUNT = /^\d+(\.\d{1,2})?$/;
 
@@ -29,6 +29,9 @@ export class PayrollPage {
   protected readonly editing = signal<Employee | 'new' | null>(null);
   protected readonly period = signal(lastMonth());
   protected readonly payslips = signal<Payslip[]>([]);
+  protected readonly summary = signal<MonthSummary | null>(null);
+  // Jour des paiements (virement des nets, versements CNSS et IR) : aujourd'hui par défaut.
+  protected readonly payDay = signal(formatDate(new Date(), 'yyyy-MM-dd', 'en'));
   protected readonly status = signal('');
   protected readonly error = signal('');
 
@@ -64,6 +67,39 @@ export class PayrollPage {
 
   private loadPayslips() {
     this.payroll.payslips(this.period()).subscribe({ next: (list) => this.payslips.set(list) });
+    this.payroll.summary(this.period()).subscribe({ next: (s) => this.summary.set(s) });
+  }
+
+  // Payé après la date limite, ou pas encore payé alors qu'elle est passée : la CNSS et la DGI comptent des majorations.
+  protected late(deadline: string, paidOn: string | null) {
+    return (paidOn ?? formatDate(new Date(), 'yyyy-MM-dd', 'en')) > deadline;
+  }
+
+  protected setPayDay(event: Event) {
+    const value = (event.target as HTMLInputElement).value;
+    if (value) this.payDay.set(value);
+  }
+
+  protected paySalaries() {
+    this.clear();
+    this.payroll.pay(this.period(), this.payDay()).subscribe({
+      next: ({ paid, amount }) => {
+        this.status.set(`${paid} salaire(s) payé(s) : ${amount} DH virés.`);
+        this.loadPayslips();
+      },
+      error: (err: HttpErrorResponse) => this.error.set(err.error?.message ?? 'Paiement refusé.'),
+    });
+  }
+
+  protected remit(kind: 'CNSS' | 'IR') {
+    this.clear();
+    this.payroll.remit(this.period(), kind, this.payDay()).subscribe({
+      next: ({ amount }) => {
+        this.status.set(`${kind === 'CNSS' ? 'CNSS' : 'IR'} versé(e) : ${amount} DH.`);
+        this.loadPayslips();
+      },
+      error: (err: HttpErrorResponse) => this.error.set(err.error?.message ?? 'Versement refusé.'),
+    });
   }
 
   protected edit(e: Employee | 'new') {

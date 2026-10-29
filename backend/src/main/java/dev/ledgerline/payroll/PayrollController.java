@@ -1,8 +1,11 @@
 package dev.ledgerline.payroll;
 
+import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
 
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.format.annotation.DateTimeFormat.ISO;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -20,6 +23,9 @@ import org.springframework.web.bind.annotation.RestController;
 import dev.ledgerline.Company;
 import dev.ledgerline.payroll.PayrollDtos.EmployeeRequest;
 import dev.ledgerline.payroll.PayrollDtos.EmployeeResponse;
+import dev.ledgerline.payroll.PayrollDtos.MonthSummary;
+import dev.ledgerline.payroll.PayrollDtos.PayResult;
+import dev.ledgerline.payroll.PayrollDtos.RemittanceKind;
 import dev.ledgerline.payroll.PayrollDtos.PayslipResponse;
 import dev.ledgerline.payroll.PayrollDtos.RunResult;
 import jakarta.validation.Valid;
@@ -62,6 +68,24 @@ public class PayrollController {
 	@GetMapping("/api/payroll")
 	public List<PayslipResponse> payslips(@RequestParam YearMonth period) {
 		return service.payslips(period);
+	}
+
+	// Ex. POST /api/payroll/pay?period=2026-09&date=2026-10-01 : vire les nets du mois pas encore payés.
+	@PostMapping("/api/payroll/pay")
+	public PayResult pay(@RequestParam YearMonth period, @RequestParam @DateTimeFormat(iso = ISO.DATE) LocalDate date) {
+		return service.paySalaries(period, date);
+	}
+
+	// Ex. POST /api/payroll/remit?period=2026-09&kind=CNSS&date=2026-10-08
+	@PostMapping("/api/payroll/remit")
+	public PayResult remit(@RequestParam YearMonth period, @RequestParam RemittanceKind kind,
+			@RequestParam @DateTimeFormat(iso = ISO.DATE) LocalDate date) {
+		return service.remit(period, kind, date);
+	}
+
+	@GetMapping("/api/payroll/summary")
+	public MonthSummary summary(@RequestParam YearMonth period) {
+		return service.summary(period);
 	}
 
 	@GetMapping("/api/payroll/{id}")

@@ -78,6 +78,7 @@
       <th scope="col" class="num">IR</th>
       <th scope="col" class="num">Net à payer</th>
       <th scope="col" class="num">Coût employeur</th>
+      <th scope="col">Payé le</th>
       <th scope="col"><span class="sr-only">Bulletin</span></th>
     </tr>
   </thead>
@@ -90,13 +91,14 @@
         <td class="num">{{ p.ir }}</td>
         <td class="num"><strong>{{ p.net }}</strong></td>
         <td class="num">{{ p.employerCost }}</td>
+        <td>{{ p.paidOn ? (p.paidOn | date: 'dd/MM/yyyy') : '—' }}</td>
         <td>
           <button type="button" (click)="downloadPdf(p)" [attr.aria-label]="'Bulletin PDF de ' + p.employeeName">Bulletin (PDF)</button>
         </td>
       </tr>
     } @empty {
       <tr>
-        <td colspan="7">Pas encore de bulletin pour ce mois.</td>
+        <td colspan="8">Pas encore de bulletin pour ce mois.</td>
       </tr>
     }
   </tbody>
@@ -110,7 +112,66 @@
         <td class="num"><strong>{{ totals().net }}</strong></td>
         <td class="num">{{ totals().cost }}</td>
         <td></td>
+        <td></td>
       </tr>
     </tfoot>
   }
 </table>
+
+@if (summary(); as s) {
+  @if (s.payslips) {
+    <section class="panel" aria-label="Déclarations et paiements du mois">
+      <label>
+        Payé le
+        <input type="date" [value]="payDay()" (change)="setPayDay($event)" />
+      </label>
+      <table class="summary">
+        <tbody>
+          <tr>
+            <th scope="row">Nets aux salariés (4432)</th>
+            <td class="num">{{ s.netToPay }} à payer</td>
+            <td>
+              @if (s.netToPay !== '0.00') {
+                <button type="button" (click)="paySalaries()">Payer les salaires</button>
+              } @else {
+                Payés
+              }
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">CNSS (4441), avant le {{ s.cnssDeadline | date: 'dd/MM/yyyy' }}</th>
+            <td class="num">
+              {{ s.cnssDue }}
+              @if (late(s.cnssDeadline, s.cnssPaidOn)) {
+                <strong class="warn">en retard</strong>
+              }
+            </td>
+            <td>
+              @if (s.cnssPaidOn) {
+                Versée le {{ s.cnssPaidOn | date: 'dd/MM/yyyy' }}
+              } @else {
+                <button type="button" (click)="remit('CNSS')">Verser la CNSS</button>
+              }
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">IR retenu (4452), avant le {{ s.irDeadline | date: 'dd/MM/yyyy' }}</th>
+            <td class="num">
+              {{ s.irDue }}
+              @if (late(s.irDeadline, s.irPaidOn)) {
+                <strong class="warn">en retard</strong>
+              }
+            </td>
+            <td>
+              @if (s.irPaidOn) {
+                Versé le {{ s.irPaidOn | date: 'dd/MM/yyyy' }}
+              } @else {
+                <button type="button" (click)="remit('IR')">Verser l'IR</button>
+              }
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+  }
+}

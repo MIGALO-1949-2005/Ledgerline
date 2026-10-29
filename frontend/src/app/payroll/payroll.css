@@ -80,3 +80,8 @@ fieldset.inline legend {
   padding: 0.6rem 0.8rem;
   margin: 0.8rem 0 1.2rem;
 }
+
+/* Versement après la date limite : majorations possibles. */
+.warn {
+  color: #b00020;
+}

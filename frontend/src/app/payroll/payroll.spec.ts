@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { signInAs } from '../testing';
 import { PayrollPage } from './payroll';
-import { Employee, Payslip } from './payroll.service';
+import { Employee, MonthSummary, Payslip } from './payroll.service';
 
 const UN: Employee = {
   id: 1,
@@ -40,7 +40,23 @@ const slip = (id: number, name: string, gross: string, ir: string, net: string, 
   familyAllowance: '0.00',
   trainingTax: '0.00',
   employerCost: cost,
+  paidOn: null,
 });
+
+const SUMMARY: MonthSummary = {
+  period: '2026-09',
+  payslips: 1,
+  gross: '10000.00',
+  net: '8979.00',
+  netToPay: '8979.00',
+  cnssDue: '2278.80',
+  cnssDeadline: '2026-10-10',
+  cnssPaidOn: null,
+  irDue: '514.80',
+  irDeadline: '2026-10-31',
+  irPaidOn: null,
+};
+const EMPTY: MonthSummary = { ...SUMMARY, payslips: 0, gross: '0.00', net: '0.00', netToPay: '0.00', cnssDue: '0.00', irDue: '0.00' };
 
 describe('PayrollPage', () => {
   let http: HttpTestingController;
@@ -50,7 +66,13 @@ describe('PayrollPage', () => {
     sessionStorage.clear();
   });
 
-  async function setup(payslips: Payslip[] = []) {
+  // Chaque chargement du mois demande les bulletins puis le récapitulatif.
+  function flushMonth(payslips: Payslip[], summary: MonthSummary) {
+    http.expectOne('/api/payroll?period=2026-09').flush(payslips);
+    http.expectOne('/api/payroll/summary?period=2026-09').flush(summary);
+  }
+
+  async function setup(payslips: Payslip[] = [], summary = EMPTY) {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 9, 29)); // 29 octobre 2026 → on paie septembre
     signInAs('ADMIN');
@@ -59,7 +81,7 @@ describe('PayrollPage', () => {
     const fixture = TestBed.createComponent(PayrollPage);
     const el = fixture.nativeElement as HTMLElement;
     http.expectOne('/api/employees').flush([UN]);
-    http.expectOne('/api/payroll?period=2026-09').flush(payslips);
+    flushMonth(payslips, summary);
     await fixture.whenStable();
     const button = (text: string) => [...el.querySelectorAll('button')].find((b) => b.textContent?.trim() === text)!;
     return { fixture, el, button };
@@ -71,10 +93,10 @@ describe('PayrollPage', () => {
     button('Lancer la paie du mois').click();
     http.expectOne({ method: 'POST', url: '/api/payroll/runs?period=2026-09' }).flush({ created: 2, skipped: 1, payslips: [] });
     // 0,10 + 0,20 ne doit pas donner 0,30000000000000004 : on additionne en centimes.
-    http.expectOne('/api/payroll?period=2026-09').flush([
-      slip(1, 'A', '10000.10', '514.80', '8979.10', '11772.70'),
-      slip(2, 'B', '3000.20', '0.00', '2792.20', '3644.30'),
-    ]);
+    flushMonth(
+      [slip(1, 'A', '10000.10', '514.80', '8979.10', '11772.70'), slip(2, 'B', '3000.20', '0.00', '2792.20', '3644.30')],
+      EMPTY,
+    );
     await fixture.whenStable();
     expect(el.querySelector('[role="status"]')?.textContent).toContain('2 bulletin(s) créé(s), 1 salarié(s) déjà payé(s)');
     expect(el.querySelector('table.payslips tfoot')?.textContent).toMatch(/13000\.30.*514\.80.*11771\.30.*15417\.00/s);
@@ -115,5 +137,40 @@ describe('PayrollPage', () => {
       .flush({ message: "On ne paie pas un mois qui n'a pas commencé." }, { status: 409, statusText: 'Conflict' });
     await fixture.whenStable();
     expect(el.querySelector('[role="alert"]')?.textContent).toContain("n'a pas commencé");
+  });
+
+  it('pays the salaries then remits CNSS and IR on the chosen day', async () => {
+    const { fixture, el, button } = await setup([slip(1, 'A', '10000.00', '514.80', '8979.00', '11772.60')], SUMMARY);
+    expect(el.querySelector('section[aria-label="Déclarations et paiements du mois"]')?.textContent).toMatch(
+      /8979\.00 à payer.*avant le 10\/10\/2026.*2278\.80.*avant le 31\/10\/2026.*514\.80/s,
+    );
+    const day = el.querySelector<HTMLInputElement>('section input[type="date"]')!;
+    day.value = '2026-10-01';
+    day.dispatchEvent(new Event('change'));
+
+    button('Payer les salaires').click();
+    http.expectOne({ method: 'POST', url: '/api/payroll/pay?period=2026-09&date=2026-10-01' }).flush({ paid: 1, amount: '8979.00' });
+    flushMonth([{ ...slip(1, 'A', '10000.00', '514.80', '8979.00', '11772.60'), paidOn: '2026-10-01' }], {
+      ...SUMMARY,
+      netToPay: '0.00',
+    });
+    await fixture.whenStable();
+    expect(el.querySelector('[role="status"]')?.textContent).toContain('1 salaire(s) payé(s) : 8979.00 DH virés.');
+    expect(el.querySelector('table.payslips tbody')?.textContent).toContain('01/10/2026');
+
+    button('Verser la CNSS').click();
+    http.expectOne({ method: 'POST', url: '/api/payroll/remit?period=2026-09&kind=CNSS&date=2026-10-01' }).flush({ paid: 1, amount: '2278.80' });
+    flushMonth([], { ...SUMMARY, netToPay: '0.00', cnssPaidOn: '2026-10-01' });
+    await fixture.whenStable();
+    expect(el.querySelector('[role="status"]')?.textContent).toContain('CNSS versé(e) : 2278.80 DH.');
+    expect(el.querySelector('section[aria-label="Déclarations et paiements du mois"]')?.textContent).toContain('Versée le 01/10/2026');
+  });
+
+  it('flags a remittance paid after its deadline', async () => {
+    // 29/10 : la CNSS de septembre (avant le 10/10) est en retard ; l'IR (avant le 31/10) ne l'est pas encore.
+    const { el } = await setup([slip(1, 'A', '10000.00', '514.80', '8979.00', '11772.60')], SUMMARY);
+    const rows = el.querySelectorAll('section table.summary tbody tr');
+    expect(rows[1].textContent).toContain('en retard');
+    expect(rows[2].textContent).not.toContain('en retard');
   });
 });

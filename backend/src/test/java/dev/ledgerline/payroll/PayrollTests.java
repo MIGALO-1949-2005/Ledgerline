@@ -27,7 +27,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.jayway.jsonpath.JsonPath;
 
-// Vraie base locale ; @Transactional annule chaque test. Salariés d'exemple uniquement. Mois payé : le mois dernier.
+// Vraie base locale ; @Transactional annule chaque test. Salariés d'exemple uniquement. Mois payé : mars 2025,
+// où aucune donnée d'exemple n'existe.
 @SpringBootTest
 @AutoConfigureMockMvc
 @Transactional
@@ -35,13 +36,19 @@ class PayrollTests {
 
 	private static final RequestPostProcessor ADMIN = jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN"));
 
-	private static final YearMonth LAST_MONTH = YearMonth.now().minusMonths(1);
+	private static final YearMonth LAST_MONTH = YearMonth.of(2025, 3);
 
 	@Autowired
 	private MockMvc mockMvc;
 
 	@Autowired
 	private JdbcTemplate jdbc;
+
+	// Les salariés déjà en base (d'exemple, sur le PC) ne sont pas payés par ces tests ; annulé à la fin de chaque test.
+	@org.junit.jupiter.api.BeforeEach
+	void onlyTheEmployeesOfThisTest() {
+		jdbc.update("UPDATE employee SET active = false");
+	}
 
 	private ResultActions employee(String json) throws Exception {
 		return mockMvc.perform(post("/api/employees").with(ADMIN).contentType(MediaType.APPLICATION_JSON).content(json));
@@ -88,6 +95,67 @@ class PayrollTests {
 		// Relancer le même mois ne double rien.
 		run(LAST_MONTH).andExpect(jsonPath("$.payslips[?(@.employeeName == 'Salarié Exemple Un')]").isEmpty());
 		assertThat(jdbc.queryForObject("SELECT count(*) FROM payslip WHERE employee_id = ?", Integer.class, id)).isOne();
+	}
+
+	@Test
+	void salariesArePaidThenChargesRemittedOnlyOnce() throws Exception {
+		long id = employee("Salarié Exemple Versement", "10000", 2, "2020-01-15", true);
+		run(LAST_MONTH).andExpect(status().isOk());
+		// Dû : net 8 979 ; CNSS 506,20 (salarié) + 1 772,60 (employeur) = 2 278,80 avant le 10/04 ; IR 514,80 avant le 30/04.
+		summary().andExpect(jsonPath("$.netToPay").value("8979.00"))
+			.andExpect(jsonPath("$.cnssDue").value("2278.80"))
+			.andExpect(jsonPath("$.cnssDeadline").value("2025-04-10"))
+			.andExpect(jsonPath("$.irDue").value("514.80"))
+			.andExpect(jsonPath("$.irDeadline").value("2025-04-30"));
+
+		pay("2025-04-01").andExpect(status().isOk()).andExpect(jsonPath("$.amount").value("8979.00"));
+		pay("2025-04-02").andExpect(status().isConflict())
+			.andExpect(jsonPath("$.message").value("Aucun salaire à payer pour 03/2025."));
+		long slip = ((Number) slipOf(id).get("id")).longValue();
+		List<Map<String, Object>> salary = jdbc.queryForList("""
+				SELECT l.account_code, l.debit, l.credit FROM journal_line l JOIN journal_entry e ON e.id = l.entry_id
+				WHERE e.source_type = 'SALAIRE' AND e.source_id = ? ORDER BY l.position""", slip);
+		assertThat(salary).extracting(l -> l.get("account_code")).containsExactly("4432", "5141");
+		assertThat((BigDecimal) salary.get(1).get("credit")).isEqualByComparingTo("8979.00");
+
+		remit("CNSS", "2025-04-08").andExpect(status().isOk()).andExpect(jsonPath("$.amount").value("2278.80"));
+		remit("CNSS", "2025-04-09").andExpect(status().isConflict());
+		remit("IR", "2025-04-20").andExpect(status().isOk()).andExpect(jsonPath("$.amount").value("514.80"));
+		summary().andExpect(jsonPath("$.netToPay").value("0.00"))
+			.andExpect(jsonPath("$.cnssPaidOn").value("2025-04-08"))
+			.andExpect(jsonPath("$.irPaidOn").value("2025-04-20"));
+		// Les dettes de paie de ce mois sont soldées : plus rien n'est dû à personne.
+		assertThat(jdbc.queryForObject("""
+				SELECT coalesce(sum(l.credit - l.debit), 0) FROM journal_line l JOIN journal_entry e ON e.id = l.entry_id
+				WHERE l.account_code IN ('4432', '4441', '4452') AND e.entry_date BETWEEN '2025-03-01' AND '2025-04-30'""",
+				BigDecimal.class)).isEqualByComparingTo("0");
+
+		// Un mois versé ne reçoit plus de bulletin.
+		employee("Salarié Exemple Tardif", "5000", 0, "2020-01-15", true);
+		run(LAST_MONTH).andExpect(status().isConflict())
+			.andExpect(jsonPath("$.message").value("Les charges de 03/2025 sont déjà versées : plus de nouveau bulletin pour ce mois."));
+	}
+
+	@Test
+	void paymentDatesStayBetweenTheMonthAndToday() throws Exception {
+		employee("Salarié Exemple Dates", "5000", 0, "2020-01-15", true);
+		run(LAST_MONTH).andExpect(status().isOk());
+		pay("2025-02-28").andExpect(status().isConflict())
+			.andExpect(jsonPath("$.message").value("La date de paiement doit être entre le 01/03/2025 et aujourd'hui."));
+		pay(java.time.LocalDate.now().plusDays(1).toString()).andExpect(status().isConflict());
+	}
+
+	private ResultActions summary() throws Exception {
+		return mockMvc.perform(get("/api/payroll/summary").with(ADMIN).param("period", LAST_MONTH.toString()));
+	}
+
+	private ResultActions pay(String date) throws Exception {
+		return mockMvc.perform(post("/api/payroll/pay").with(ADMIN).param("period", LAST_MONTH.toString()).param("date", date));
+	}
+
+	private ResultActions remit(String kind, String date) throws Exception {
+		return mockMvc.perform(post("/api/payroll/remit").with(ADMIN).param("period", LAST_MONTH.toString()).param("kind", kind)
+			.param("date", date));
 	}
 
 	@Test
