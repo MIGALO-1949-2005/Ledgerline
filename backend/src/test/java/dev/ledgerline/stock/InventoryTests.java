@@ -1,5 +1,6 @@
 package dev.ledgerline.stock;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -8,6 +9,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.math.BigDecimal;
+import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -15,11 +18,14 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.transaction.annotation.Transactional;
+
+import com.jayway.jsonpath.JsonPath;
 
 import dev.ledgerline.product.Product;
 import dev.ledgerline.product.ProductRepository;
@@ -37,6 +43,9 @@ class InventoryTests {
 
 	@Autowired
 	private ProductRepository products;
+
+	@Autowired
+	private JdbcTemplate jdbc;
 
 	private Product vis;
 
@@ -130,6 +139,49 @@ class InventoryTests {
 		count(MAGASINIER, line(vis, "-1")).andExpect(status().isBadRequest());
 		count(MAGASINIER, "").andExpect(status().isBadRequest());
 		count(jwt().authorities(new SimpleGrantedAuthority("ROLE_COMMERCIAL")), line(vis, "1")).andExpect(status().isForbidden());
+	}
+
+	// Le compte 3111 suit la valeur de TOUT le stock (données d'exemple comprises) ; l'écart passe en 6114.
+	@Test
+	void theStockAccountFollowsTheCountedValue() throws Exception {
+		count(MAGASINIER, line(vis, "12")).andExpect(status().isCreated());
+		assertThat(stockAccount()).isEqualByComparingTo(stockValue());
+
+		// 5 vis de moins à 2.50 : le stock perd 12.50, qui devient une charge (6114 au débit).
+		long id = idOf(count(MAGASINIER, line(vis, "7")).andExpect(status().isCreated()));
+		assertThat(stockAccount()).isEqualByComparingTo(stockValue());
+		List<Map<String, Object>> lines = jdbc.queryForList("""
+				SELECT l.account_code, l.debit, l.credit FROM journal_line l JOIN journal_entry e ON e.id = l.entry_id
+				WHERE e.source_type = 'INVENTAIRE' AND e.source_id = ? AND e.journal = 'OD' ORDER BY l.position""", id);
+		assertThat(lines).hasSize(2);
+		assertThat(lines.get(0).get("account_code")).isEqualTo("6114");
+		assertThat((BigDecimal) lines.get(0).get("debit")).isEqualByComparingTo("12.50");
+		assertThat(lines.get(1).get("account_code")).isEqualTo("3111");
+		assertThat((BigDecimal) lines.get(1).get("credit")).isEqualByComparingTo("12.50");
+	}
+
+	@Test
+	void anInventoryThatChangesNothingWritesNoEntry() throws Exception {
+		count(MAGASINIER, line(vis, "10")).andExpect(status().isCreated());
+		BigDecimal before = stockAccount();
+		long id = idOf(count(MAGASINIER, line(vis, "10")).andExpect(status().isCreated()));
+		assertThat(stockAccount()).isEqualByComparingTo(before);
+		assertThat(jdbc.queryForObject("SELECT count(*) FROM journal_entry WHERE source_type = 'INVENTAIRE' AND source_id = ?",
+				Integer.class, id)).isZero();
+	}
+
+	private static long idOf(ResultActions result) throws Exception {
+		return ((Number) JsonPath.read(result.andReturn().getResponse().getContentAsString(), "$.id")).longValue();
+	}
+
+	private BigDecimal stockAccount() {
+		return jdbc.queryForObject("SELECT coalesce(sum(debit - credit), 0) FROM journal_line WHERE account_code = '3111'",
+				BigDecimal.class);
+	}
+
+	private BigDecimal stockValue() throws Exception {
+		List<String> values = JsonPath.read(stock().andReturn().getResponse().getContentAsString(), "$[*].value");
+		return values.stream().map(BigDecimal::new).reduce(BigDecimal.ZERO, BigDecimal::add);
 	}
 
 }

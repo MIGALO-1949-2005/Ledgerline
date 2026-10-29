@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import dev.ledgerline.BusinessRuleException;
+import dev.ledgerline.accounting.Bookkeeper;
 import dev.ledgerline.manufacturing.ManufacturingLine;
 import dev.ledgerline.manufacturing.ManufacturingOrder;
 import dev.ledgerline.product.Product;
@@ -41,11 +42,15 @@ public class StockService {
 
 	private final Clock clock;
 
-	public StockService(StockMoveRepository moves, ProductRepository products, InventoryRepository inventories, Clock clock) {
+	private final Bookkeeper bookkeeper;
+
+	public StockService(StockMoveRepository moves, ProductRepository products, InventoryRepository inventories, Clock clock,
+			Bookkeeper bookkeeper) {
 		this.moves = moves;
 		this.products = products;
 		this.inventories = inventories;
 		this.clock = clock;
+		this.bookkeeper = bookkeeper;
 	}
 
 	// Inventaire : pour chaque produit compté, l'écart (compté − théorique) devient un mouvement au coût moyen,
@@ -68,7 +73,17 @@ public class StockService {
 				moves.save(StockMove.counted(product, difference, inventory).costing(product.getAvgCost()));
 			}
 		}
+		moves.flush(); // la valeur du stock se calcule en SQL : les écarts doivent y être
+		bookkeeper.stockCounted(inventory, stockValue());
 		return InventoryResponse.from(inventory);
+	}
+
+	// Valeur de tout le stock physique au coût moyen (même calcul que la colonne « valeur » de la page Stock).
+	private BigDecimal stockValue() {
+		return moves.levels().stream()
+			.map(row -> StockLevel.of((Product) row[0], (BigDecimal) row[1], BigDecimal.ZERO).value())
+			.map(BigDecimal::new)
+			.reduce(BigDecimal.ZERO.setScale(2), BigDecimal::add);
 	}
 
 	@Transactional(readOnly = true)

@@ -1,5 +1,6 @@
 package dev.ledgerline.accounting;
 
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
 
@@ -14,6 +15,7 @@ import dev.ledgerline.purchasing.PurchaseOrder;
 import dev.ledgerline.purchasing.SupplierInvoice;
 import dev.ledgerline.purchasing.SupplierPayment;
 import dev.ledgerline.sales.Totals;
+import dev.ledgerline.stock.Inventory;
 
 // Le « comptable » de l'appli : pour chaque document, il sait quels comptes du CGNC débiter et créditer.
 // Il est appelé dans la même transaction que le document : la facture et son écriture existent ensemble ou pas du tout.
@@ -21,6 +23,7 @@ import dev.ledgerline.sales.Totals;
 public class Bookkeeper {
 
 	// Comptes du plan comptable marocain (CGNC) utilisés par l'appli (créés par V15__accounting.sql).
+	static final String STOCK = "3111";
 	static final String CLIENTS = "3421";
 	static final String BILLS_RECEIVABLE = "3425";
 	static final String VAT_DEDUCTIBLE = "3455";
@@ -30,6 +33,7 @@ public class Bookkeeper {
 	static final String BANK = "5141";
 	static final String CASH = "5161";
 	static final String PURCHASES = "6111";
+	static final String STOCK_CHANGE = "6114";
 	static final String SALES = "7111";
 
 	private final JournalEntryRepository entries;
@@ -123,6 +127,18 @@ public class Bookkeeper {
 				SourceType.REGLEMENT_FRS, p.getId())
 			.debit(SUPPLIERS, p.getAmount())
 			.credit(cash ? CASH : BANK, p.getAmount()));
+	}
+
+	// Inventaire : le compte de stock (3111) est recalé sur la valeur du stock compté. Les achats étant passés en
+	// charges (6111), un stock qui monte réduit les charges (6114 au crédit) ; un stock qui baisse les augmente.
+	// stockValue = valeur de TOUT le stock au coût moyen, juste après l'inventaire.
+	public void stockCounted(Inventory inventory, BigDecimal stockValue) {
+		BigDecimal change = stockValue.subtract(entries.balanceOf(STOCK));
+		JournalEntry entry = new JournalEntry(Journal.OD, inventory.getCountedOn(),
+				"Inventaire %s – stock de marchandises %s".formatted(inventory.number(), stockValue.toPlainString()),
+				SourceType.INVENTAIRE, inventory.getId());
+		post(change.signum() >= 0 ? entry.debit(STOCK, change).credit(STOCK_CHANGE, change)
+				: entry.debit(STOCK_CHANGE, change.negate()).credit(STOCK, change.negate()));
 	}
 
 	// Un document = une écriture, jamais deux (la contrainte UNIQUE de la base le garantit aussi).
