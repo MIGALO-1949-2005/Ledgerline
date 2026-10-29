@@ -7,7 +7,7 @@ import { homeFor, roleGuard } from '../auth/auth.guard';
 import { AuthService, Role } from '../auth/auth.service';
 import { signInAs } from '../testing';
 import { Dashboard, monthLabel } from './dashboard';
-import { Dashboard as DashboardData } from './dashboard.service';
+import { Dashboard as DashboardData, Finance } from './dashboard.service';
 
 const MONTHS = Array.from({ length: 12 }, (_, i) => {
   const m = String(i + 1).padStart(2, '0');
@@ -33,6 +33,23 @@ const DATA: DashboardData = {
   stockValue: '4791.61',
 };
 
+const FINANCE: Finance = {
+  month: '2026-10',
+  at: '2026-10-29',
+  bank: '470.50',
+  till: '0.00',
+  chequesToCash: '200.00',
+  receivables: '3124.00',
+  supplierDebts: '3132.00',
+  payrollDebts: '0.00',
+  monthResult: '-1200.00',
+  yearResult: '4659.11',
+  deadlines: [
+    { dueOn: '2026-10-10', kind: 'CNSS', label: 'CNSS 09/2026', amount: '2278.80', late: true },
+    { dueOn: '2026-11-15', kind: 'FOURNISSEUR', label: 'Facture FV-EXEMPLE-01 – Fournisseur Exemple Beta', amount: '1152.00', late: false },
+  ],
+};
+
 describe('Tableau de bord', () => {
   let http: HttpTestingController;
 
@@ -47,12 +64,15 @@ describe('Tableau de bord', () => {
 
   afterEach(() => sessionStorage.clear());
 
-  async function setup() {
-    configure('ADMIN');
+  async function setup(role: Role = 'ADMIN', finance: Finance = FINANCE) {
+    configure(role);
     const fixture = TestBed.createComponent(Dashboard);
     const el = fixture.nativeElement as HTMLElement;
     const thisMonth = formatDate(new Date(), 'yyyy-MM', 'en');
     http.expectOne((r) => r.url === '/api/dashboard' && r.params.get('month') === thisMonth).flush(DATA);
+    if (role === 'ADMIN') {
+      http.expectOne((r) => r.url === '/api/dashboard/finance' && r.params.get('month') === thisMonth).flush(finance);
+    }
     await fixture.whenStable();
     return { fixture, el };
   }
@@ -96,7 +116,26 @@ describe('Tableau de bord', () => {
     const input = el.querySelector<HTMLInputElement>('input[type="month"]')!;
     input.value = '2026-09';
     input.dispatchEvent(new Event('change'));
-    http.expectOne((r) => r.params.get('month') === '2026-09').flush({ ...DATA, month: '2026-09', topProducts: [] });
+    http.expectOne((r) => r.url === '/api/dashboard' && r.params.get('month') === '2026-09').flush({ ...DATA, month: '2026-09', topProducts: [] });
+    http.expectOne((r) => r.url === '/api/dashboard/finance' && r.params.get('month') === '2026-09').flush(FINANCE);
+  });
+
+  it('shows the finances to the admin, late deadlines first and in red', async () => {
+    const { el } = await setup();
+    const section = el.querySelector('section[aria-labelledby="finance-title"]')!;
+    expect(section.querySelector('h3')?.textContent).toContain('29/10/2026');
+    expect(section.textContent).toContain('470.50');
+    expect(section.querySelector('.cards')?.textContent).toMatch(/Résultat du mois\s*-1200\.00/);
+    const rows = [...section.querySelectorAll('table.deadlines tbody tr')];
+    expect(rows[0].classList).toContain('late');
+    expect(rows[0].textContent).toContain('10/10/2026 · en retard');
+    expect(rows[1].classList).not.toContain('late');
+  });
+
+  it('never asks for the finances when the user is not an admin', async () => {
+    const { el } = await setup('COMMERCIAL');
+    expect(el.querySelector('section[aria-labelledby="finance-title"]')).toBeNull();
+    http.expectNone('/api/dashboard/finance');
   });
 
   it('sends each role to its own home page', () => {

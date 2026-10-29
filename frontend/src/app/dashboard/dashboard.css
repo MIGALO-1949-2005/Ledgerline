@@ -147,3 +147,9 @@ td {
     display: none;
   }
 }
+
+/* Échéances dépassées : en rouge, pour ne pas les rater. */
+.deadlines tr.late td {
+  color: #b00020;
+  font-weight: bold;
+}

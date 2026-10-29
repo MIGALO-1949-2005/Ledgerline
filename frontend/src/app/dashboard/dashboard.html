@@ -47,6 +47,70 @@
     </a>
   </section>
 
+  @if (finance(); as f) {
+    <section aria-labelledby="finance-title">
+      <h3 id="finance-title">Finances (au {{ f.at | date: 'dd/MM/yyyy' }})</h3>
+      <div class="cards">
+        <a class="card" routerLink="/bank">
+          <span class="label">Banque (5141)</span>
+          <span class="value" [class.loss]="f.bank.startsWith('-')">{{ f.bank }}</span>
+        </a>
+        <div class="card">
+          <span class="label">Caisse (5161)</span>
+          <span class="value">{{ f.till }}</span>
+        </div>
+        <a class="card" routerLink="/effects">
+          <span class="label">Chèques à encaisser (5111)</span>
+          <span class="value">{{ f.chequesToCash }}</span>
+        </a>
+        <div class="card">
+          <span class="label">Créances clients</span>
+          <span class="value">{{ f.receivables }}</span>
+        </div>
+        <a class="card" routerLink="/supplier-invoices">
+          <span class="label">Dettes fournisseurs</span>
+          <span class="value">{{ f.supplierDebts }}</span>
+        </a>
+        <a class="card" routerLink="/payroll">
+          <span class="label">Dettes de paie (personnel, CNSS, IR)</span>
+          <span class="value">{{ f.payrollDebts }}</span>
+        </a>
+        <a class="card" routerLink="/accounting">
+          <span class="label">Résultat du mois</span>
+          <span class="value" [class.loss]="f.monthResult.startsWith('-')">{{ f.monthResult }}</span>
+        </a>
+        <a class="card" routerLink="/accounting">
+          <span class="label">Résultat depuis le 1er janvier</span>
+          <span class="value" [class.loss]="f.yearResult.startsWith('-')">{{ f.yearResult }}</span>
+        </a>
+      </div>
+
+      <h4>À payer dans les 30 jours (et en retard)</h4>
+      <table class="deadlines">
+        <thead>
+          <tr>
+            <th scope="col">Échéance</th>
+            <th scope="col">Quoi</th>
+            <th scope="col" class="num">Montant</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (d of f.deadlines; track d.kind + d.label) {
+            <tr [class.late]="d.late">
+              <td>{{ d.dueOn | date: 'dd/MM/yyyy' }}{{ d.late ? ' · en retard' : '' }}</td>
+              <td>{{ d.label }}</td>
+              <td class="num">{{ d.amount }}</td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="3">Rien à payer dans les 30 prochains jours.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </section>
+  }
+
   <section aria-labelledby="chart-title">
     <h3 id="chart-title">Chiffre d'affaires HT sur 12 mois</h3>
     <svg

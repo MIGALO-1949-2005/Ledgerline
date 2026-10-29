@@ -1,7 +1,8 @@
-import { formatDate } from '@angular/common';
+import { DatePipe, formatDate } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Dashboard as DashboardData, DashboardService } from './dashboard.service';
+import { AuthService } from '../auth/auth.service';
+import { Dashboard as DashboardData, DashboardService, Finance } from './dashboard.service';
 
 const MONTH_NAMES = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 
@@ -17,7 +18,7 @@ export function monthLabel(month: string): string {
 
 @Component({
   selector: 'app-dashboard',
-  imports: [RouterLink],
+  imports: [DatePipe, RouterLink],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css',
 })
@@ -26,6 +27,9 @@ export class Dashboard {
 
   protected readonly month = signal(formatDate(new Date(), 'yyyy-MM', 'en'));
   protected readonly data = signal<DashboardData | null>(null);
+  // Trésorerie, dettes, résultat et échéances : réservé à l'admin (le serveur refuse aussi les autres rôles).
+  protected readonly isAdmin = inject(AuthService).hasRole('ADMIN');
+  protected readonly finance = signal<Finance | null>(null);
   protected readonly error = signal('');
   protected readonly monthLabel = monthLabel;
   protected readonly chartWidth = CHART_WIDTH;
@@ -72,5 +76,11 @@ export class Dashboard {
       next: (d) => this.data.set(d),
       error: () => this.error.set('Impossible de charger le tableau de bord.'),
     });
+    if (this.isAdmin) {
+      this.service.finance(this.month()).subscribe({
+        next: (f) => this.finance.set(f),
+        error: () => this.error.set('Impossible de charger les finances.'),
+      });
+    }
   }
 }
