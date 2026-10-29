@@ -10,8 +10,10 @@
   <button type="button" [attr.aria-pressed]="tab() === 'balance'" (click)="tab.set('balance')">Balance</button>
   <button type="button" [attr.aria-pressed]="tab() === 'sheet'" (click)="tab.set('sheet')">Bilan</button>
   <button type="button" [attr.aria-pressed]="tab() === 'cpc'" (click)="tab.set('cpc')">CPC</button>
+  <button type="button" [attr.aria-pressed]="tab() === 'closing'" (click)="tab.set('closing')">Clôture</button>
 </nav>
 
+@if (tab() !== 'closing') {
 <form class="row" [formGroup]="filters" (submit)="$event.preventDefault()" aria-label="Période et filtres">
   @if (tab() !== 'sheet') {
     <label>
@@ -51,6 +53,7 @@
     {{ busy() ? 'Rattrapage…' : 'Rattraper les écritures manquantes' }}
   </button>
 </form>
+}
 
 @if (view(); as v) {
   @switch (v.tab) {
@@ -207,6 +210,39 @@
         <p role="alert" class="error">Bilan déséquilibré : à signaler, c'est un bug.</p>
       }
       <p class="hint">Résultat cumulé depuis le début, sans écriture de clôture. Le stock (3111) est celui du dernier inventaire.</p>
+    }
+    @case ('closing') {
+      <p class="hint">
+        Une année se clôture une fois finie, et dans l'ordre. Les comptes de charges et de produits sont soldés dans
+        1191 au 31/12, puis le résultat passe en 1161 Report à nouveau au 01/01. Ensuite, plus aucune écriture n'est possible dans l'année.
+      </p>
+      @if (v.closings.next; as next) {
+        <button type="button" (click)="closeYear(next)">Clôturer l'exercice {{ next }}</button>
+      } @else {
+        <p>Aucune écriture : rien à clôturer.</p>
+      }
+      <table class="closings">
+        <thead>
+          <tr>
+            <th scope="col">Exercice</th>
+            <th scope="col" class="num">Résultat</th>
+            <th scope="col">Clôturé le</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (c of v.closings.closed; track c.year) {
+            <tr>
+              <td>{{ c.year }}</td>
+              <td class="num">{{ c.result }}</td>
+              <td>{{ c.closedAt | date: 'dd/MM/yyyy HH:mm' }}</td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="3">Aucun exercice clôturé pour l'instant.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
     }
     @case ('cpc') {
       <table class="statement">

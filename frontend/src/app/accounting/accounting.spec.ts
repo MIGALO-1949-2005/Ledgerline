@@ -171,6 +171,48 @@ describe('Accounting', () => {
     expect(el.querySelector('table.statement tfoot')?.textContent).toMatch(/Résultat net.*3612\.00/);
   });
 
+  it('closes the next year after confirmation, then lists it', async () => {
+    const { fixture, el } = await setup();
+    tab(el, 'Clôture').click();
+    await fixture.whenStable();
+    http.expectOne('/api/accounting/closings').flush({ closed: [], next: 2025 });
+    await fixture.whenStable();
+    expect(el.querySelector('form[aria-label="Période et filtres"]')).toBeNull(); // pas de dates ici
+    expect(el.querySelector('table.closings')?.textContent).toContain('Aucun exercice clôturé');
+
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
+    const closeButton = () => [...el.querySelectorAll('button')].find((b) => b.textContent?.includes("Clôturer l'exercice 2025"))!;
+    closeButton().click();
+    http.expectNone('/api/accounting/closings?year=2025'); // annulé : rien n'est envoyé
+    closeButton().click();
+    expect(confirm).toHaveBeenCalledTimes(2);
+    http.expectOne({ method: 'POST', url: '/api/accounting/closings?year=2025' })
+      .flush({ year: 2025, result: '4659.11', closedAt: '2026-01-05T10:00:00Z' });
+    await fixture.whenStable();
+    http.expectOne('/api/accounting/closings').flush({ closed: [{ year: 2025, result: '4659.11', closedAt: '2026-01-05T10:00:00Z' }], next: 2026 });
+    await fixture.whenStable();
+    expect(el.querySelector('[role="status"]')?.textContent).toContain('Exercice 2025 clôturé : résultat de 4659.11 reporté à nouveau.');
+    expect(el.querySelector('table.closings tbody')?.textContent).toContain('2025');
+    confirm.mockRestore();
+  });
+
+  it('shows why a closing is refused', async () => {
+    const { fixture, el } = await setup();
+    tab(el, 'Clôture').click();
+    await fixture.whenStable();
+    http.expectOne('/api/accounting/closings').flush({ closed: [], next: 2026 });
+    await fixture.whenStable();
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    [...el.querySelectorAll('button')].find((b) => b.textContent?.includes("Clôturer l'exercice 2026"))!.click();
+    http.expectOne({ method: 'POST', url: '/api/accounting/closings?year=2026' }).flush(
+      { message: "L'exercice 2026 n'est pas terminé : on le clôture à partir du 1er janvier 2027." },
+      { status: 409, statusText: 'Conflict' },
+    );
+    await fixture.whenStable();
+    expect(el.querySelector('[role="alert"]')?.textContent).toContain("n'est pas terminé");
+    confirm.mockRestore();
+  });
+
   it('catches up the missing entries then reloads', async () => {
     const { fixture, el } = await setup();
     [...el.querySelectorAll('button')].find((b) => b.textContent?.includes('Rattraper'))!.click();

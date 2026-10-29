@@ -1,13 +1,14 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 
-export type Journal = 'VT' | 'AC' | 'BQ' | 'CA';
+export type Journal = 'VT' | 'AC' | 'BQ' | 'CA' | 'OD';
 
 export const JOURNAL_LABEL: Record<Journal, string> = {
   VT: 'Ventes',
   AC: 'Achats',
   BQ: 'Banque',
   CA: 'Caisse',
+  OD: 'Opérations diverses',
 };
 
 export interface Account {
@@ -101,6 +102,19 @@ export interface IncomeStatement {
   netResult: string;
 }
 
+// Une année close : son résultat (produits − charges, négatif = perte) passé en report à nouveau.
+export interface Closing {
+  year: number;
+  result: string;
+  closedAt: string;
+}
+
+// next : la prochaine année à clôturer (null : aucune écriture).
+export interface Closings {
+  closed: Closing[];
+  next: number | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class AccountingService {
   private readonly http = inject(HttpClient);
@@ -137,6 +151,15 @@ export class AccountingService {
 
   incomeStatementPdf(from: string, to: string) {
     return this.http.get('/api/accounting/income-statement/pdf', { params: { from, to }, responseType: 'blob' });
+  }
+
+  closings() {
+    return this.http.get<Closings>('/api/accounting/closings');
+  }
+
+  // Irréversible : l'année ne reçoit plus aucune écriture ensuite.
+  close(year: number) {
+    return this.http.post<Closing>('/api/accounting/closings', null, { params: { year } });
   }
 
   // Crée les écritures des documents d'avant la comptabilité. Sans danger si on le relance.
