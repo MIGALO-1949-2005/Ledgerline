@@ -12,6 +12,7 @@ import dev.ledgerline.accounting.JournalEntry.SourceType;
 import dev.ledgerline.invoicing.CreditNote;
 import dev.ledgerline.invoicing.Invoice;
 import dev.ledgerline.invoicing.Payment;
+import dev.ledgerline.payroll.Payslip;
 import dev.ledgerline.purchasing.PurchaseOrder;
 import dev.ledgerline.purchasing.SupplierInvoice;
 import dev.ledgerline.purchasing.SupplierPayment;
@@ -29,12 +30,17 @@ public class Bookkeeper {
 	static final String BILLS_RECEIVABLE = "3425";
 	static final String VAT_DEDUCTIBLE = "3455";
 	static final String SUPPLIERS = "4411";
+	static final String STAFF_DUE = "4432";
+	static final String SOCIAL_SECURITY = "4441";
+	static final String INCOME_TAX_DUE = "4452";
 	static final String VAT_COLLECTED = "4455";
 	static final String CHEQUES_TO_CASH = "5111";
 	static final String BANK = "5141";
 	static final String CASH = "5161";
 	static final String PURCHASES = "6111";
 	static final String STOCK_CHANGE = "6114";
+	static final String SALARIES = "6171";
+	static final String SOCIAL_CHARGES = "6174";
 	static final String SALES = "7111";
 
 	private final JournalEntryRepository entries;
@@ -156,6 +162,17 @@ public class Bookkeeper {
 		entries.save(entry.checked());
 		entries.flush();
 		return entry.getLines().stream().filter(l -> l.getAccountCode().equals(BANK)).findFirst().orElseThrow().getId();
+	}
+
+	// Bulletin de paie : la charge pour l'entreprise (brut + part patronale) et ce qu'elle doit en échange :
+	// les cotisations à la CNSS (4441), l'IR retenu à l'État (4452), le net au salarié (4432).
+	public void payslipBooked(Long payslipId, LocalDate day, String label, Payslip p) {
+		post(new JournalEntry(Journal.OD, day, label, SourceType.PAIE, payslipId)
+			.debit(SALARIES, p.gross())
+			.debit(SOCIAL_CHARGES, p.employerContributions())
+			.credit(SOCIAL_SECURITY, p.employeeContributions().add(p.employerContributions()))
+			.credit(INCOME_TAX_DUE, p.ir())
+			.credit(STAFF_DUE, p.net()));
 	}
 
 	// Un document = une écriture, jamais deux (la contrainte UNIQUE de la base le garantit aussi).

@@ -61,5 +61,5 @@ Cocher chaque étape une fois faite ET comprise.
   - [x] **21b. Écran** : boutons « Envoyer par e-mail » sur le devis, la facture et les relances ; page « E-mails » (admin).
 - [ ] **22. Paie marocaine** (simple : salaire de base mensuel, personnes à charge ; données d'exemple uniquement)
   - [x] **22a. Calcul** : brut → CNSS et IPE (plafond 6 000 DH), AMO, frais professionnels, revenu net imposable, IR au barème 2025 moins les charges de famille → net à payer ; charges patronales. Tous les taux dans un seul fichier, à vérifier chaque année. Concepts : cotisations sociales, plafond, barème progressif, arrondis.
-  - [ ] **22b. Salariés et bulletins** : fiche salarié (admin), paie d'un mois pour tous les salariés actifs (une seule fois par mois), écriture comptable 6171 / 6174 / 4441 / 4452 / 4432. Concepts : données sensibles, document immuable, écriture de paie.
+  - [x] **22b. Salariés et bulletins** : fiche salarié (admin), paie d'un mois pour tous les salariés actifs (une seule fois par mois), écriture comptable 6171 / 6174 / 4441 / 4452 / 4432. Concepts : données sensibles, document immuable, écriture de paie.
   - [ ] **22c. Écran et bulletin PDF** : page « Paie » (salariés, lancer la paie d'un mois, bulletins), bulletin de paie en PDF.
