@@ -26,6 +26,10 @@ public final class BankDtos {
 	public record MatchRequest(@NotNull(message = "Choisis l'écriture à pointer.") Long journalLineId) {
 	}
 
+	// Passer en comptabilité une opération que seule la banque connaît : le compte CGNC choisi.
+	public record BookRequest(@NotBlank(message = "Choisis le compte.") String account) {
+	}
+
 	public record AutoMatchResult(int matched) {
 	}
 

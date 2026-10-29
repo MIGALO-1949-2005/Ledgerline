@@ -72,11 +72,11 @@ describe('Bank', () => {
     const rows = el.querySelectorAll('table.unmatched-statement tbody tr');
     rows[1].querySelector('button')!.click(); // REMISE ESPECES, 250.00
     await fixture.whenStable();
-    const choices = [...el.querySelectorAll('.picker button')].map((b) => b.textContent ?? '');
+    const choices = [...el.querySelectorAll('.picker button.candidate')].map((b) => b.textContent ?? '');
     expect(choices).toHaveLength(2); // les deux 250, pas le chèque de 500
     expect(choices[0]).toContain('Règlement FAC-1');
 
-    (el.querySelectorAll('.picker button')[0] as HTMLButtonElement).click();
+    (el.querySelectorAll('.picker button.candidate')[0] as HTMLButtonElement).click();
     const req = http.expectOne({ method: 'POST', url: '/api/bank/statement/12/match' });
     expect(req.request.body).toEqual({ journalLineId: 21 });
     req.flush({ ...ESPECES, matched: true });
@@ -86,11 +86,29 @@ describe('Bank', () => {
     expect(el.querySelector('.picker')).toBeNull();
   });
 
-  it('explains an amount without any book line', async () => {
-    const { fixture, el } = await setup();
+  it('books a bank-only operation on the account that fits its direction', async () => {
+    const { fixture, el, button } = await setup();
     el.querySelectorAll('table.unmatched-statement tbody tr')[0].querySelector('button')!.click(); // FRAIS, -5.00
     await fixture.whenStable();
     expect(el.querySelector('.picker')?.textContent).toContain('opération à passer en comptabilité');
+    expect(el.querySelector('.picker')?.textContent).toContain('Agios (6311)');
+    expect(el.querySelector('.picker')?.textContent).not.toContain('Intérêts reçus');
+
+    button('Frais bancaires (6147)').click();
+    const req = http.expectOne({ method: 'POST', url: '/api/bank/statement/11/book' });
+    expect(req.request.body).toEqual({ account: '6147' });
+    req.flush({ ...FRAIS, matched: true });
+    flushLoad();
+    await fixture.whenStable();
+    expect(el.querySelector('[role="status"]')?.textContent).toContain('Écriture passée en 6147 et pointée.');
+  });
+
+  it('offers interest received for money coming in', async () => {
+    const { fixture, el } = await setup();
+    el.querySelectorAll('table.unmatched-statement tbody tr')[1].querySelector('button')!.click(); // REMISE ESPECES, +250
+    await fixture.whenStable();
+    expect(el.querySelector('.picker')?.textContent).toContain('Intérêts reçus (7381)');
+    expect(el.querySelector('.picker')?.textContent).not.toContain('Agios');
   });
 
   it('imports a file, auto-matches and unmatches', async () => {

@@ -17,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import dev.ledgerline.BusinessRuleException;
+import dev.ledgerline.accounting.Bookkeeper;
 import dev.ledgerline.bank.BankDtos.AutoMatchResult;
 import dev.ledgerline.bank.BankDtos.BookLine;
 import dev.ledgerline.bank.BankDtos.ImportResult;
@@ -41,11 +42,36 @@ public class BankService {
 
 	private final BankStatementLineRepository lines;
 
+	// Les comptes possibles pour une opération que seule la banque connaît, selon le sens de l'argent.
+	static final Set<String> CHARGES = Set.of("6147", "6311"); // frais bancaires, agios
+
+	static final Set<String> INCOME = Set.of("7381"); // intérêts reçus
+
 	private final JdbcTemplate jdbc;
 
-	public BankService(BankStatementLineRepository lines, JdbcTemplate jdbc) {
+	private final Bookkeeper bookkeeper;
+
+	public BankService(BankStatementLineRepository lines, JdbcTemplate jdbc, Bookkeeper bookkeeper) {
 		this.lines = lines;
 		this.jdbc = jdbc;
+		this.bookkeeper = bookkeeper;
+	}
+
+	// Frais, agios ou intérêts reçus : l'écriture est créée depuis la ligne du relevé, puis pointée avec elle.
+	// Le compte doit aller avec le sens : une sortie d'argent est une charge, une entrée un produit.
+	public StatementLineResponse book(Long statementLineId, String account) {
+		BankStatementLine line = lock(statementLineId);
+		if (line.getJournalLineId() != null) {
+			throw new BusinessRuleException("Cette opération est déjà pointée : elle a déjà son écriture.");
+		}
+		if (!(line.getAmount().signum() < 0 ? CHARGES : INCOME).contains(account)) {
+			throw new BusinessRuleException(line.getAmount().signum() < 0
+					? "Une sortie d'argent se passe en 6147 (frais) ou 6311 (agios)."
+					: "Une entrée d'argent se passe en 7381 (intérêts reçus).");
+		}
+		line.match(bookkeeper.bankOperation(line.getId(), line.getValueDate(), line.getLabel(), line.getAmount(), account));
+		lines.flush();
+		return StatementLineResponse.from(line);
 	}
 
 	// Import idempotent : réimporter le même relevé (ou un relevé qui chevauche le précédent) n'ajoute rien en double.

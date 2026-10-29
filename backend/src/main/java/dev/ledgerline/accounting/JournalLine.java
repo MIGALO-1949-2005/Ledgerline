@@ -39,6 +39,10 @@ public class JournalLine {
 		this.credit = credit;
 	}
 
+	public Long getId() {
+		return id;
+	}
+
 	public String getAccountCode() {
 		return accountCode;
 	}

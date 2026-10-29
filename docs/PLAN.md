@@ -52,3 +52,4 @@ Cocher chaque étape une fois faite ET comprise.
   - [x] **18a. Import du relevé** : fichier CSV de la banque (date ; libellé ; montant), lu et contrôlé ligne par ligne ; une ligne déjà importée ne l'est pas deux fois. Concepts : lecture d'un fichier, validation d'une entrée externe, import idempotent.
   - [x] **18b. Pointage** : chaque ligne du relevé est pointée avec une écriture 5141 (proposition automatique : même montant, dates proches) ; état de rapprochement (solde du relevé, solde 5141, ce qui explique l'écart). Concepts : rapprochement, appariement, écarts.
   - [x] **18c. Écran** : page « Banque » (importer, pointer, dépointer, état de rapprochement).
+- [x] **19. Opérations de banque en comptabilité** : depuis la page Banque, une opération du relevé sans écriture (frais, agios, intérêts reçus) est passée en comptabilité en un clic, puis pointée toute seule. Concepts : charges et produits financiers, écriture à partir d'un document externe.

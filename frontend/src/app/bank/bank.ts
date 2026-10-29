@@ -4,6 +4,13 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { forkJoin } from 'rxjs';
 import { BankService, BookLine, Reconciliation, StatementLine } from './bank.service';
 
+// Comptes CGNC pour une opération que seule la banque connaît, selon le sens de l'argent.
+const CHARGES = [
+  { code: '6147', label: 'Frais bancaires (6147)' },
+  { code: '6311', label: 'Agios (6311)' },
+];
+const INCOME = [{ code: '7381', label: 'Intérêts reçus (7381)' }];
+
 // Rapprochement bancaire (admin) : importer le relevé CSV de la banque, pointer chaque opération avec son écriture
 // 5141, et lire l'état de rapprochement à une date.
 @Component({
@@ -25,6 +32,7 @@ export class Bank {
   protected readonly picking = signal<StatementLine | null>(null);
   // Candidates : seulement les écritures du même montant (sinon le serveur refuserait).
   protected readonly candidates = computed(() => this.free().filter((b) => b.amount === this.picking()?.amount));
+  protected readonly accounts = computed(() => (this.picking()?.amount.startsWith('-') ? CHARGES : INCOME));
 
   protected readonly status = signal('');
   protected readonly error = signal('');
@@ -100,6 +108,20 @@ export class Bank {
         this.load();
       },
       error: (e: HttpErrorResponse) => this.error.set(e.error?.message ?? 'Pointage refusé.'),
+    });
+  }
+
+  protected book(account: string) {
+    const line = this.picking();
+    if (!line) return;
+    this.clear();
+    this.bank.book(line.id, account).subscribe({
+      next: () => {
+        this.picking.set(null);
+        this.status.set(`Écriture passée en ${account} et pointée.`);
+        this.load();
+      },
+      error: (e: HttpErrorResponse) => this.error.set(e.error?.message ?? 'Écriture refusée.'),
     });
   }
 

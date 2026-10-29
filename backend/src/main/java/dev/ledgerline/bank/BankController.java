@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import dev.ledgerline.bank.BankDtos.AutoMatchResult;
 import dev.ledgerline.bank.BankDtos.BookLine;
+import dev.ledgerline.bank.BankDtos.BookRequest;
 import dev.ledgerline.bank.BankDtos.ImportRequest;
 import dev.ledgerline.bank.BankDtos.ImportResult;
 import dev.ledgerline.bank.BankDtos.MatchRequest;
@@ -49,6 +50,12 @@ public class BankController {
 	@PostMapping("/statement/{id}/match")
 	public StatementLineResponse match(@PathVariable Long id, @Valid @RequestBody MatchRequest request) {
 		return service.match(id, request.journalLineId());
+	}
+
+	// Frais, agios, intérêts reçus : crée l'écriture depuis la ligne du relevé et la pointe.
+	@PostMapping("/statement/{id}/book")
+	public StatementLineResponse book(@PathVariable Long id, @Valid @RequestBody BookRequest request) {
+		return service.book(id, request.account());
 	}
 
 	@DeleteMapping("/statement/{id}/match")
