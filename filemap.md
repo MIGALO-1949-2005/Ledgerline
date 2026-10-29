@@ -3,7 +3,7 @@
 - `CLAUDE.md` — règles du projet, lues par chaque session
 - `docs/SPEC.md` — objectifs, architecture, modèle de données
 - `docs/PLAN.md` — étapes d'apprentissage à cocher
-- `docs/MISE-EN-LIGNE.md` — liste de contrôle sécurité : ce qui est prêt, ce qu'il resterait pour une vraie mise en ligne
+- `docs/MISE-EN-LIGNE.md` — mise en ligne : ce qui est déjà prêt (sécurité, HTTPS, sauvegardes), le jour J pas à pas (serveur, DNS, `.env`, lancement, vérifications), l'exploitation et les pannes courantes
 - `backend/` — serveur Spring Boot 4 (Java 21, Maven : lancer avec `mvnw.cmd spring-boot:run`)
   - `src/main/java/dev/ledgerline/BackendApplication.java` — point de départ du serveur
   - `src/main/java/dev/ledgerline/HelloController.java` — API `GET /api/hello`

@@ -38,6 +38,6 @@ Cocher chaque étape une fois faite ET comprise.
 - [x] **14. Montant en toutes lettres** : « Arrêtée la présente facture à la somme de … dirhams et … centimes » sur la facture. Concepts : algorithme, récursivité, tests de cas limites.
 - [ ] **15. Mise en ligne** (dans cet ordre ; l'hébergeur, le domaine et les secrets du serveur sont choisis et créés par Othmane)
   - [x] **15a. Limiter les essais de connexion** : trop d'échecs pour un même email ou une même adresse IP → refus temporaire (429). Concepts : force brute, limitation de débit.
-  - [x] **15b. HTTPS automatique** : Caddy devant nginx (certificat Let's Encrypt gratuit), HSTS, fichier `docker-compose.prod.yml` testé en local. Concepts : proxy inverse, TLS.
+  - [x] **15b. HTTPS automatique** : Caddy devant nginx (certificat Let's Encrypt gratuit), HSTS, fichier `docker-compose.prod.yml` testé dans le CI (pas de Docker sur le PC). Concepts : proxy inverse, TLS.
   - [x] **15c. Sauvegardes** : sauvegarde quotidienne de la base, restauration testée, `.env.example` complet (identité de la société). Concepts : sauvegarde, restauration, rétention.
-  - [ ] **15d. Le jour J** : guide pas à pas mis à jour (serveur, domaine, DNS, lancement, vérifications). C'est Othmane qui l'exécute. Concepts : exploitation, check-list.
+  - [x] **15d. Le jour J** : guide pas à pas mis à jour (serveur, domaine, DNS, lancement, vérifications). C'est Othmane qui l'exécute (cocher l'étape 15 le jour où le site est en ligne). Concepts : exploitation, check-list.
