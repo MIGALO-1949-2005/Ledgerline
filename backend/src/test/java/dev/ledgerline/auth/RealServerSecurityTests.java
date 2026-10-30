@@ -8,6 +8,8 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Instant;
 
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -18,9 +20,13 @@ import org.springframework.security.oauth2.jwt.JwtClaimsSet;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 
+import dev.ledgerline.user.AppUser;
+import dev.ledgerline.user.AppUserRepository;
+
 // Un VRAI serveur HTTP, comme en production. MockMvc ne passe pas par la page d'erreur interne /error :
 // il n'avait pas vu qu'un 403 devenait 401 en vrai (et que l'écran déconnectait alors l'utilisateur).
 // Aucune donnée n'est écrite : les requêtes acceptées sont volontairement invalides (réponse 400).
+// Seul un compte commercial de test existe le temps d'un test : le jeton doit désigner un vrai utilisateur.
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class RealServerSecurityTests {
 
@@ -30,11 +36,27 @@ class RealServerSecurityTests {
 	@Autowired
 	private JwtEncoder jwtEncoder;
 
+	@Autowired
+	private AppUserRepository users;
+
 	private final HttpClient http = HttpClient.newHttpClient();
+
+	private static final String EMAIL = "reel.test@ledgerline.example";
+
+	@BeforeEach
+	void aCommercial() {
+		users.findByEmail(EMAIL).ifPresent(users::delete);
+		users.save(new AppUser("Test serveur réel", EMAIL, "{noop}pas-utilisé", AppUser.Role.COMMERCIAL));
+	}
+
+	@AfterEach
+	void removeIt() {
+		users.findByEmail(EMAIL).ifPresent(users::delete);
+	}
 
 	private String token(String role) {
 		Instant now = Instant.now();
-		JwtClaimsSet claims = JwtClaimsSet.builder().issuer("ledgerline").subject("test@ledgerline.example")
+		JwtClaimsSet claims = JwtClaimsSet.builder().issuer("ledgerline").subject(EMAIL)
 			.issuedAt(now).expiresAt(now.plusSeconds(300)).claim("role", role).build();
 		return jwtEncoder.encode(JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claims)).getTokenValue();
 	}

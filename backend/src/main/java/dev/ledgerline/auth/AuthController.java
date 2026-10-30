@@ -79,6 +79,12 @@ public class AuthController {
 			throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Email ou mot de passe incorrect.");
 		}
 		throttle.succeeded(email);
+		issueToken(user, response);
+		return new LoginResponse(UserResponse.from(user));
+	}
+
+	// Le jeton (signé, 8 h) part dans un cookie HttpOnly. "ver" = la version des sessions de l'utilisateur.
+	private void issueToken(AppUser user, HttpServletResponse response) {
 		Instant now = Instant.now();
 		JwtClaimsSet claims = JwtClaimsSet.builder()
 			.issuer("ledgerline")
@@ -87,11 +93,11 @@ public class AuthController {
 			.expiresAt(now.plus(TOKEN_LIFETIME))
 			.claim("role", user.getRole().name())
 			.claim("uid", user.getId())
+			.claim("ver", user.getSessionVersion())
 			.build();
 		JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
 		String token = jwtEncoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
 		response.addHeader(HttpHeaders.SET_COOKIE, cookie.create(token, TOKEN_LIFETIME));
-		return new LoginResponse(UserResponse.from(user));
 	}
 
 	// Se déconnecter = demander au navigateur d'effacer le cookie (le JavaScript, lui, ne peut pas y toucher).
@@ -103,11 +109,11 @@ public class AuthController {
 
 	// Changer son propre mot de passe. L'ancien est redemandé : quelqu'un qui trouverait une session ouverte
 	// ne peut pas le changer et bloquer le vrai propriétaire.
-	// shortcut: les autres sessions déjà ouvertes restent valides jusqu'à la fin de leur jeton (8 h au plus).
+	// Les autres sessions ouvertes (autre PC, jeton volé) sont coupées ; celle-ci reçoit un nouveau jeton.
 	@PostMapping("/password")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	public void changePassword(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody PasswordChangeRequest request,
-			HttpServletRequest httpRequest) {
+			HttpServletRequest httpRequest, HttpServletResponse response) {
 		AppUser user = users.findByEmail(jwt.getSubject())
 			.orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
 		// Même protection qu'à la connexion : une session volée ne doit pas pouvoir deviner l'ancien mot de passe.
@@ -121,6 +127,7 @@ public class AuthController {
 		}
 		user.changePasswordHash(passwordEncoder.encode(request.newPassword()));
 		users.save(user);
+		issueToken(user, response);
 	}
 
 	// Qui suis-je ? Relit l'utilisateur en base : un compte supprimé ne passe plus.

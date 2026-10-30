@@ -28,6 +28,9 @@ public class AppUser {
 	@Enumerated(EnumType.STRING)
 	private Role role;
 
+	// Augmente à chaque changement de mot de passe : les jetons déjà donnés ne passent plus (SessionValidator).
+	private int sessionVersion;
+
 	protected AppUser() {
 	}
 
@@ -53,6 +56,11 @@ public class AppUser {
 	// On ne garde que l'empreinte (hash) du mot de passe, jamais le mot de passe lui-même.
 	public void changePasswordHash(String passwordHash) {
 		this.passwordHash = passwordHash;
+		this.sessionVersion++;
+	}
+
+	public int getSessionVersion() {
+		return sessionVersion;
 	}
 
 	public String getPasswordHash() {
