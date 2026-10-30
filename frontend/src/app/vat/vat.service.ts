@@ -19,6 +19,20 @@ export interface VatReport {
   credit: string; // > 0 : crédit de TVA à reporter
 }
 
+// Une déclaration faite : ce qu'elle a soldé, le crédit utilisé ou reporté, et le paiement.
+export interface Declaration {
+  id: number;
+  from: string;
+  to: string;
+  collected: string;
+  deductible: string;
+  creditUsed: string; // crédit des déclarations précédentes, déduit ici
+  toPay: string;
+  newCredit: string; // crédit reporté sur la suivante
+  dueOn: string; // à payer avant la fin du mois qui suit la période
+  paidOn: string | null;
+}
+
 export type PeriodKind = 'MONTH' | 'QUARTER';
 
 // « Octobre 2026 » → 2026-10-01 … 2026-10-31 ; « T4 2026 » → 2026-10-01 … 2026-12-31.
@@ -37,5 +51,17 @@ export class VatService {
 
   report(from: string, to: string) {
     return this.http.get<VatReport>('/api/vat', { params: { from, to } });
+  }
+
+  declarations() {
+    return this.http.get<Declaration[]>('/api/vat/declarations');
+  }
+
+  declare(from: string, to: string) {
+    return this.http.post<Declaration>('/api/vat/declarations', null, { params: { from, to } });
+  }
+
+  pay(id: number, date: string) {
+    return this.http.post<Declaration>(`/api/vat/declarations/${id}/pay`, null, { params: { date } });
   }
 }

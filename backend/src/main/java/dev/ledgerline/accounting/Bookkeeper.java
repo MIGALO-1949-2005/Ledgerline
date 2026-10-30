@@ -29,11 +29,13 @@ public class Bookkeeper {
 	static final String CLIENTS = "3421";
 	static final String BILLS_RECEIVABLE = "3425";
 	static final String VAT_DEDUCTIBLE = "3455";
+	static final String VAT_CREDIT = "3456";
 	static final String SUPPLIERS = "4411";
 	static final String STAFF_DUE = "4432";
 	static final String SOCIAL_SECURITY = "4441";
 	static final String INCOME_TAX_DUE = "4452";
 	static final String VAT_COLLECTED = "4455";
+	static final String VAT_DUE = "4456";
 	static final String CHEQUES_TO_CASH = "5111";
 	static final String BANK = "5141";
 	static final String CASH = "5161";
@@ -185,6 +187,23 @@ public class Bookkeeper {
 		post(new JournalEntry(Journal.BQ, day, label, cnss ? SourceType.VERS_CNSS : SourceType.VERS_IR, remittanceId)
 			.debit(cnss ? SOCIAL_SECURITY : INCOME_TAX_DUE, amount)
 			.credit(BANK, amount));
+	}
+
+	// Déclaration de TVA : la TVA collectée (4455) et récupérable (3455) de la période sont soldées, le crédit des
+	// déclarations précédentes (3456) est utilisé ; ce qui reste est dû à l'État (4456) ou devient un nouveau crédit (3456).
+	public void vatDeclared(Long declarationId, LocalDate day, String label, BigDecimal collected, BigDecimal deductible,
+			BigDecimal creditUsed, BigDecimal toPay, BigDecimal newCredit) {
+		post(new JournalEntry(Journal.OD, day, label, SourceType.DECL_TVA, declarationId)
+			.debit(VAT_COLLECTED, collected)
+			.debit(VAT_CREDIT, newCredit)
+			.credit(VAT_DEDUCTIBLE, deductible)
+			.credit(VAT_CREDIT, creditUsed)
+			.credit(VAT_DUE, toPay));
+	}
+
+	// Paiement de la TVA due, par la banque.
+	public void vatPaid(Long declarationId, LocalDate day, String label, BigDecimal amount) {
+		post(new JournalEntry(Journal.BQ, day, label, SourceType.PAIE_TVA, declarationId).debit(VAT_DUE, amount).credit(BANK, amount));
 	}
 
 	// Un document = une écriture, jamais deux (la contrainte UNIQUE de la base le garantit aussi).

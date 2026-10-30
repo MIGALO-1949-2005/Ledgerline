@@ -26,7 +26,7 @@ public class FinanceService {
 			String supplierDebts, String payrollDebts, String monthResult, String yearResult, List<Deadline> deadlines) {
 	}
 
-	// Une échéance à payer : kind = FOURNISSEUR, SALAIRES, CNSS ou IR ; late = date dépassée.
+	// Une échéance à payer : kind = FOURNISSEUR, SALAIRES, CNSS, IR ou TVA ; late = date dépassée.
 	public record Deadline(LocalDate dueOn, String kind, String label, String amount, boolean late) {
 	}
 
@@ -94,11 +94,22 @@ public class FinanceService {
 				all.add(deadline(m.plusMonths(1).atEndOfMonth(), "IR", "IR salaires " + label, rs.getBigDecimal("ir"), today));
 			}
 		});
+		// TVA déclarée pas encore payée : avant la fin du mois qui suit la période.
+		jdbc.query("SELECT period_from, period_to, to_pay FROM vat_declaration WHERE paid_on IS NULL AND to_pay > 0", rs -> {
+			YearMonth from = YearMonth.from(rs.getDate("period_from").toLocalDate());
+			YearMonth to = YearMonth.from(rs.getDate("period_to").toLocalDate());
+			String period = from.equals(to) ? month(to) : month(from) + " à " + month(to); // un mois, ou un trimestre
+			all.add(deadline(to.plusMonths(1).atEndOfMonth(), "TVA", "TVA " + period, rs.getBigDecimal("to_pay"), today));
+		});
 		return all.stream()
 			.filter(d -> !d.dueOn().isAfter(until))
 			.sorted(Comparator.comparing(Deadline::dueOn).thenComparing(Deadline::label))
 			.limit(MAX_DEADLINES)
 			.toList();
+	}
+
+	private static String month(YearMonth m) {
+		return "%02d/%d".formatted(m.getMonthValue(), m.getYear());
 	}
 
 	private static Deadline deadline(LocalDate dueOn, String kind, String label, BigDecimal amount, LocalDate today) {

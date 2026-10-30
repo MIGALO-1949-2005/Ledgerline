@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { signInAs } from '../testing';
 import { Vat } from './vat';
-import { VatReport, periodOf } from './vat.service';
+import { Declaration, VatReport, periodOf } from './vat.service';
 
 const REPORT: VatReport = {
   from: '2026-10-01',
@@ -76,4 +76,46 @@ describe('Vat', () => {
     expect(el.querySelector('table.collected tbody')?.textContent).toContain('Aucun encaissement');
     expect(el.querySelector('[role="status"]')?.textContent).toContain('TVA à payer : 0.00 DH');
   });
+
+  it('declares the chosen period after confirmation, then pays it', async () => {
+    const { fixture, el } = await setup();
+    http.expectOne((r) => r.url === '/api/vat').flush(REPORT);
+    http.expectOne('/api/vat/declarations').flush([]);
+    await fixture.whenStable();
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    [...el.querySelectorAll('button')].find((b) => b.textContent?.includes('Déclarer cette période'))!.click();
+    http.expectOne({ method: 'POST', url: '/api/vat/declarations?from=2026-10-01&to=2026-10-31' }).flush(DECLARED);
+    http.expectOne('/api/vat/declarations').flush([DECLARED]);
+    await fixture.whenStable();
+    expect([...el.querySelectorAll('[role="status"]')].map((s) => s.textContent).join()).toContain('Déclarée : 120.00 DH à payer.');
+    expect(el.textContent).toContain('Cette période est déjà déclarée.');
+
+    [...el.querySelectorAll('table.declarations button')][0].dispatchEvent(new Event('click'));
+    http.expectOne({ method: 'POST', url: '/api/vat/declarations/3/pay?date=2026-10-26' }).flush({ ...DECLARED, paidOn: '2026-10-26' });
+    http.expectOne('/api/vat/declarations').flush([{ ...DECLARED, paidOn: '2026-10-26' }]);
+    await fixture.whenStable();
+    expect(el.querySelector('table.declarations tbody')?.textContent).toContain('Payée le 26/10/2026');
+    confirm.mockRestore();
+  });
+
+  it('flags an unpaid declaration after its deadline', async () => {
+    const { fixture, el } = await setup();
+    http.expectOne((r) => r.url === '/api/vat').flush(REPORT);
+    http.expectOne('/api/vat/declarations').flush([{ ...DECLARED, from: '2026-08-01', to: '2026-08-31', dueOn: '2026-09-30' }]);
+    await fixture.whenStable();
+    expect(el.querySelector('table.declarations tbody')?.textContent).toContain('en retard');
+  });
 });
+
+const DECLARED: Declaration = {
+  id: 3,
+  from: '2026-10-01',
+  to: '2026-10-31',
+  collected: '257.92',
+  deductible: '137.92',
+  creditUsed: '0.00',
+  toPay: '120.00',
+  newCredit: '0.00',
+  dueOn: '2026-11-30',
+  paidOn: null,
+};
