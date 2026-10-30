@@ -20,7 +20,13 @@
         <td>{{ o.number }}</td>
         <td>{{ o.createdAt | date: 'dd/MM/yyyy' }}</td>
         <td>{{ o.partnerName }}</td>
-        <td><a [routerLink]="['/quotes', o.quoteId]">{{ o.quoteNumber }}</a></td>
+        <td>
+          @if (canBill) {
+            <a [routerLink]="['/quotes', o.quoteId]">{{ o.quoteNumber }}</a>
+          } @else {
+            {{ o.quoteNumber }}
+          }
+        </td>
         <td class="num">{{ o.totalExclVat }}</td>
         @if (o.margin !== null) {
           <td class="num">{{ o.costOfGoods }}</td>
@@ -36,7 +42,11 @@
         </td>
         <td>
           @for (inv of o.invoices; track inv.id) {
-            <a [routerLink]="['/invoices', inv.id]">{{ inv.number }}</a>{{ $last ? '' : ', ' }}
+            @if (canBill) {
+              <a [routerLink]="['/invoices', inv.id]">{{ inv.number }}</a>{{ $last ? '' : ', ' }}
+            } @else {
+              {{ inv.number }}{{ $last ? '' : ', ' }}
+            }
           }
           <!-- Sans BL : une seule facture. Avec des BL : on peut facturer chaque nouvelle livraison. -->
           @if (canBill && (!o.invoices.length || o.delivery !== 'AUCUNE')) {

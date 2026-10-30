@@ -68,20 +68,46 @@ export const routes: Routes = [
       { path: 'account', title: 'Mon compte', loadComponent: () => import('./account/account').then((m) => m.Account) },
       { path: 'products', title: 'Produits', loadComponent: () => import('./products/products').then((m) => m.Products) },
       { path: 'contacts', title: 'Contacts', loadComponent: () => import('./contacts/contacts').then((m) => m.Contacts) },
-      { path: 'quotes', title: 'Devis', loadComponent: () => import('./sales/quotes').then((m) => m.Quotes) },
-      { path: 'quotes/:id', title: 'Devis', loadComponent: () => import('./sales/quote-detail').then((m) => m.QuoteDetail) },
-      { path: 'invoices', title: 'Factures', loadComponent: () => import('./invoicing/invoices').then((m) => m.Invoices) },
-      { path: 'reminders', title: 'À relancer', loadComponent: () => import('./invoicing/reminders').then((m) => m.Reminders) },
-      { path: 'effects', title: 'Chèques et LCN', loadComponent: () => import('./invoicing/effects').then((m) => m.Effects) },
-      { path: 'invoices/:id', title: 'Facture', loadComponent: () => import('./invoicing/invoice-detail').then((m) => m.InvoiceDetail) },
-      { path: 'purchases', title: 'Achats', loadComponent: () => import('./purchasing/purchases').then((m) => m.Purchases) },
+      // Ventes facturées : pas pour le magasinier (même règle que SecurityConfig côté serveur).
       {
-        path: 'supplier-invoices',
-        title: 'Factures fournisseurs',
-        loadComponent: () => import('./purchasing/supplier-invoices').then((m) => m.SupplierInvoices),
+        path: '',
+        canActivateChild: [roleGuard('ADMIN', 'COMMERCIAL')],
+        children: [
+          { path: 'quotes', title: 'Devis', loadComponent: () => import('./sales/quotes').then((m) => m.Quotes) },
+          { path: 'quotes/:id', title: 'Devis', loadComponent: () => import('./sales/quote-detail').then((m) => m.QuoteDetail) },
+          { path: 'invoices', title: 'Factures', loadComponent: () => import('./invoicing/invoices').then((m) => m.Invoices) },
+          { path: 'reminders', title: 'À relancer', loadComponent: () => import('./invoicing/reminders').then((m) => m.Reminders) },
+          { path: 'effects', title: 'Chèques et LCN', loadComponent: () => import('./invoicing/effects').then((m) => m.Effects) },
+          {
+            path: 'invoices/:id',
+            title: 'Facture',
+            loadComponent: () => import('./invoicing/invoice-detail').then((m) => m.InvoiceDetail),
+          },
+        ],
       },
-      { path: 'purchases/:id', title: 'Achat', loadComponent: () => import('./purchasing/purchase-detail').then((m) => m.PurchaseDetail) },
-      { path: 'manufacturing', title: 'Fabrication', loadComponent: () => import('./manufacturing/manufacturing').then((m) => m.Manufacturing) },
+      // Achats et fabrication : pas pour le commercial.
+      {
+        path: '',
+        canActivateChild: [roleGuard('ADMIN', 'MAGASINIER')],
+        children: [
+          { path: 'purchases', title: 'Achats', loadComponent: () => import('./purchasing/purchases').then((m) => m.Purchases) },
+          {
+            path: 'supplier-invoices',
+            title: 'Factures fournisseurs',
+            loadComponent: () => import('./purchasing/supplier-invoices').then((m) => m.SupplierInvoices),
+          },
+          {
+            path: 'purchases/:id',
+            title: 'Achat',
+            loadComponent: () => import('./purchasing/purchase-detail').then((m) => m.PurchaseDetail),
+          },
+          {
+            path: 'manufacturing',
+            title: 'Fabrication',
+            loadComponent: () => import('./manufacturing/manufacturing').then((m) => m.Manufacturing),
+          },
+        ],
+      },
       { path: 'stock', title: 'Stock', loadComponent: () => import('./stock/stock').then((m) => m.Stock) },
       {
         path: 'inventory',

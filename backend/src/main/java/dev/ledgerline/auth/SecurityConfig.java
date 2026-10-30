@@ -90,6 +90,14 @@ public class SecurityConfig {
 				.requestMatchers(HttpMethod.POST, "/api/manufacturing", "/api/manufacturing/**").hasAnyRole("ADMIN", "MAGASINIER")
 				.requestMatchers(HttpMethod.POST, "/api/stock/**").hasAnyRole("ADMIN", "MAGASINIER")
 				.requestMatchers(HttpMethod.PUT, "/api/stock/**").hasAnyRole("ADMIN", "MAGASINIER")
+				// Lectures : chacun ne voit que ce dont son métier a besoin (moindre privilège).
+				// Les ventes facturées (montants dus par les clients) : pas le magasinier.
+				.requestMatchers(HttpMethod.GET, "/api/quotes", "/api/quotes/**", "/api/invoices", "/api/invoices/**",
+						"/api/reminders", "/api/effects", "/api/effects/**").hasAnyRole("ADMIN", "COMMERCIAL")
+				// Les achats (coûts, dettes fournisseurs) et la fabrication : pas le commercial.
+				.requestMatchers(HttpMethod.GET, "/api/purchases", "/api/purchases/**", "/api/supplier-invoices",
+						"/api/supplier-invoices/**", "/api/manufacturing", "/api/manufacturing/**").hasAnyRole("ADMIN", "MAGASINIER")
+				// Le reste (produits, stock, contacts, commandes et livraisons) : tout le monde, chacun en a besoin.
 				.requestMatchers(HttpMethod.GET, "/api/**").authenticated()
 				// Tout le reste est refusé : une nouvelle route d'écriture oubliée ici reste fermée par défaut.
 				.anyRequest().denyAll())

@@ -8,14 +8,20 @@
       }
       <a routerLink="/products" routerLinkActive="active" ariaCurrentWhenActive="page">Produits</a>
       <a routerLink="/contacts" routerLinkActive="active" ariaCurrentWhenActive="page">Contacts</a>
-      <a routerLink="/quotes" routerLinkActive="active" ariaCurrentWhenActive="page">Devis</a>
+      @if (auth.hasRole('ADMIN', 'COMMERCIAL')) {
+        <a routerLink="/quotes" routerLinkActive="active" ariaCurrentWhenActive="page">Devis</a>
+      }
       <a routerLink="/orders" routerLinkActive="active" ariaCurrentWhenActive="page">Commandes</a>
-      <a routerLink="/invoices" routerLinkActive="active" ariaCurrentWhenActive="page">Factures</a>
-      <a routerLink="/reminders" routerLinkActive="active" ariaCurrentWhenActive="page">À relancer</a>
-      <a routerLink="/effects" routerLinkActive="active" ariaCurrentWhenActive="page">Chèques et LCN</a>
-      <a routerLink="/purchases" routerLinkActive="active" ariaCurrentWhenActive="page">Achats</a>
-      <a routerLink="/supplier-invoices" routerLinkActive="active" ariaCurrentWhenActive="page">Factures fournisseurs</a>
-      <a routerLink="/manufacturing" routerLinkActive="active" ariaCurrentWhenActive="page">Fabrication</a>
+      @if (auth.hasRole('ADMIN', 'COMMERCIAL')) {
+        <a routerLink="/invoices" routerLinkActive="active" ariaCurrentWhenActive="page">Factures</a>
+        <a routerLink="/reminders" routerLinkActive="active" ariaCurrentWhenActive="page">À relancer</a>
+        <a routerLink="/effects" routerLinkActive="active" ariaCurrentWhenActive="page">Chèques et LCN</a>
+      }
+      @if (auth.hasRole('ADMIN', 'MAGASINIER')) {
+        <a routerLink="/purchases" routerLinkActive="active" ariaCurrentWhenActive="page">Achats</a>
+        <a routerLink="/supplier-invoices" routerLinkActive="active" ariaCurrentWhenActive="page">Factures fournisseurs</a>
+        <a routerLink="/manufacturing" routerLinkActive="active" ariaCurrentWhenActive="page">Fabrication</a>
+      }
       <a routerLink="/stock" routerLinkActive="active" ariaCurrentWhenActive="page">Stock</a>
       @if (auth.hasRole('ADMIN', 'MAGASINIER')) {
         <a routerLink="/inventory" routerLinkActive="active" ariaCurrentWhenActive="page">Inventaire</a>
