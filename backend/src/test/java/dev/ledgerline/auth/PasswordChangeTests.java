@@ -2,6 +2,7 @@ package dev.ledgerline.auth;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -11,13 +12,17 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.transaction.annotation.Transactional;
+
+import jakarta.persistence.EntityManager;
 
 import dev.ledgerline.user.AppUser;
 import dev.ledgerline.user.AppUserRepository;
@@ -48,6 +53,12 @@ class PasswordChangeTests {
 
 	@Autowired
 	private PasswordEncoder passwordEncoder;
+
+	@Autowired
+	private JdbcTemplate jdbc;
+
+	@Autowired
+	private EntityManager entityManager;
 
 	@BeforeEach
 	void aUser() {
@@ -93,6 +104,43 @@ class PasswordChangeTests {
 		mockMvc.perform(post("/api/auth/password").contentType(MediaType.APPLICATION_JSON)
 			.content("{\"currentPassword\":\"" + OLD + "\",\"newPassword\":\"nouveau-mot-de-passe-test\"}"))
 			.andExpect(status().isUnauthorized());
+	}
+
+	// Vrais jetons (pas de jwt() simulé) : le contrôle de session en base est dans le décodeur.
+	private String login() throws Exception {
+		return mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+			.content("{\"email\":\"" + EMAIL + "\",\"password\":\"" + OLD + "\"}"))
+			.andExpect(status().isOk()).andReturn().getResponse().getCookie(AuthCookie.NAME).getValue();
+	}
+
+	private ResultActions me(String token) throws Exception {
+		return mockMvc.perform(get("/api/auth/me").header(HttpHeaders.AUTHORIZATION, "Bearer " + token));
+	}
+
+	@Test
+	void changingThePasswordClosesTheOtherSessions() throws Exception {
+		String otherPc = login();
+		String here = login();
+		String fresh = mockMvc.perform(post("/api/auth/password").header(HttpHeaders.AUTHORIZATION, "Bearer " + here)
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"currentPassword\":\"" + OLD + "\",\"newPassword\":\"nouveau-mot-de-passe-test\"}"))
+			.andExpect(status().isNoContent()).andReturn().getResponse().getCookie(AuthCookie.NAME).getValue();
+		me(otherPc).andExpect(status().isUnauthorized());
+		me(here).andExpect(status().isUnauthorized());
+		me(fresh).andExpect(status().isOk()); // celui qui vient de changer reste connecté
+	}
+
+	@Test
+	void aDemotedOrDeletedUserLosesTheirSession() throws Exception {
+		String token = login();
+		me(token).andExpect(status().isOk());
+		jdbc.update("UPDATE app_user SET role = 'COMMERCIAL' WHERE email = ?", EMAIL);
+		entityManager.clear();
+		me(token).andExpect(status().isUnauthorized()); // le jeton dit encore MAGASINIER
+		String again = login();
+		jdbc.update("DELETE FROM app_user WHERE email = ?", EMAIL);
+		entityManager.clear();
+		me(again).andExpect(status().isUnauthorized());
 	}
 
 }
