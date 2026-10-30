@@ -51,7 +51,7 @@ jobs:
         working-directory: frontend
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '24'
           cache: npm
@@ -96,7 +96,7 @@ jobs:
           curl -sfI http://localhost:8088/ | grep -qi '^content-security-policy:'
           echo "OK : écran, API, connexion (cookie HttpOnly) et en-têtes de sécurité dans Docker"
       # Un vrai navigateur (Chromium) fait les parcours d'un utilisateur sur l'appli complète.
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '24'
           cache: npm
