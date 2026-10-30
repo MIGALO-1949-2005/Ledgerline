@@ -81,10 +81,9 @@ jobs:
       - name: L'appli répond de bout en bout
         run: |
           set -a; . ./.env; set +a
-          for i in $(seq 1 60); do
-            curl -sf http://localhost:8088/api/hello && break
-            sleep 2
-          done
+          # Le backend peut mettre plus de 2 minutes à démarrer sur la CI : on attend jusqu'à 5 minutes,
+          # et si ça ne répond toujours pas, l'étape échoue ICI (exit 124), avec un message clair.
+          timeout 300 bash -c 'until curl -sf http://localhost:8088/api/hello; do sleep 2; done'
           curl -sf http://localhost:8088/ | grep -q '<app-root'
           curl -sf http://localhost:8088/stock | grep -q '<app-root'
           # La connexion doit déposer le cookie HttpOnly, et ne PAS renvoyer le jeton dans le corps.
@@ -146,10 +145,9 @@ jobs:
       - name: HTTPS, HSTS et adresse IP non falsifiable
         run: |
           set -a; . ./.env; set +a
-          for i in $(seq 1 60); do
-            curl -sfk https://localhost/api/hello && break
-            sleep 2
-          done
+          # Le backend peut mettre plus de 2 minutes à démarrer sur la CI : on attend jusqu'à 5 minutes,
+          # et si ça ne répond toujours pas, l'étape échoue ICI (exit 124), avec un message clair.
+          timeout 300 bash -c 'until curl -sfk https://localhost/api/hello; do sleep 2; done'
           curl -sfk https://localhost/ | grep -q '<app-root'
           # http:// renvoie vers https://, et HSTS est envoyé.
           curl -sI http://localhost/ | grep -qi '^location: https://localhost/'
@@ -190,10 +188,9 @@ jobs:
           test "$(sql "SELECT count(*) FROM partner WHERE name = 'Client sauvegardé'")" = 1
           test "$(sql "SELECT count(*) FROM partner WHERE name = 'Client perdu'")" = 0
           # Java redémarre sur la base restaurée (Flyway la vérifie) et la connexion marche toujours.
-          for i in $(seq 1 60); do
-            curl -sfk https://localhost/api/hello && break
-            sleep 2
-          done
+          # Le backend peut mettre plus de 2 minutes à démarrer sur la CI : on attend jusqu'à 5 minutes,
+          # et si ça ne répond toujours pas, l'étape échoue ICI (exit 124), avec un message clair.
+          timeout 300 bash -c 'until curl -sfk https://localhost/api/hello; do sleep 2; done'
           # (Java a redémarré : les compteurs d'échecs de connexion sont repartis de zéro.)
           curl -sfk -o /dev/null -X POST https://localhost/api/auth/login -H 'Content-Type: application/json'             -d "{\"email\":\"$FIRST_ADMIN_EMAIL\",\"password\":\"$FIRST_ADMIN_PASSWORD\"}"
           echo "OK : sauvegarde, rétention et restauration"
