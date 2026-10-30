@@ -3,7 +3,7 @@
 # 2) « web » : nginx, un petit serveur web, sert ces fichiers et transmet /api/... au serveur Java.
 # L'image finale ne contient ni Node, ni node_modules : seulement le site compilé.
 
-FROM node:24-alpine AS build
+FROM node:25-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
