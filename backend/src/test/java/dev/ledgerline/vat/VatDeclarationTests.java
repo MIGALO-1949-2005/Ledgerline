@@ -73,6 +73,9 @@ class VatDeclarationTests {
 	@Autowired
 	private SalesOrderRepository orders;
 
+	@jakarta.persistence.PersistenceContext
+	private jakarta.persistence.EntityManager entityManager;
+
 	private long sourceId = -7_000_000;
 
 	@BeforeEach
@@ -95,7 +98,10 @@ class VatDeclarationTests {
 			.andReturn().getResponse().getContentAsString(), "$.summary.id")).longValue();
 		mockMvc.perform(post("/api/invoices/" + invoice + "/payments").with(ADMIN).contentType(MediaType.APPLICATION_JSON)
 			.content("{\"amount\":\"120.00\",\"method\":\"VIREMENT\"}")).andExpect(status().isCreated());
+		// Le paiement est daté d'hier en SQL ; Hibernate garde sinon l'ancienne date en mémoire (aujourd'hui).
+		entityManager.flush();
 		jdbc.update("UPDATE payment SET paid_on = ? WHERE invoice_id = ?", YESTERDAY, invoice);
+		entityManager.clear();
 	}
 
 	private ResultActions declare(LocalDate from, LocalDate to) throws Exception {
