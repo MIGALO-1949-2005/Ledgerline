@@ -103,3 +103,9 @@ button.link {
   font-weight: bold;
   border-top: 2px solid #999;
 }
+
+/* Balance âgée : dette de plus de 90 jours, à surveiller. */
+.loss {
+  color: #b00020;
+  font-weight: 600;
+}

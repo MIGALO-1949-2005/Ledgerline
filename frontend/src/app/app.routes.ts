@@ -48,6 +48,12 @@ export const routes: Routes = [
         loadComponent: () => import('./accounting/accounting').then((m) => m.Accounting),
       },
       {
+        path: 'aged-balance',
+        title: 'Balance âgée',
+        canActivate: [roleGuard('ADMIN')],
+        loadComponent: () => import('./accounting/aged-balance').then((m) => m.AgedBalancePage),
+      },
+      {
         path: 'bank',
         title: 'Banque',
         canActivate: [roleGuard('ADMIN')],

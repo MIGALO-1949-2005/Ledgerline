@@ -115,6 +115,25 @@ export interface Closings {
   next: number | null;
 }
 
+export type AgedSide = 'CLIENTS' | 'FOURNISSEURS';
+
+// Balance âgée (AgedBalanceService) : buckets dans l'ordre des labels (non échu, 1-30 j, … plus de 90 j).
+export interface AgedRow {
+  partner: string;
+  documents: number;
+  buckets: string[];
+  total: string;
+}
+
+export interface AgedBalance {
+  side: AgedSide;
+  at: string;
+  labels: string[];
+  rows: AgedRow[];
+  totals: string[];
+  total: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class AccountingService {
   private readonly http = inject(HttpClient);
@@ -169,6 +188,14 @@ export class AccountingService {
   // Irréversible : l'année ne reçoit plus aucune écriture ensuite.
   close(year: number) {
     return this.http.post<Closing>('/api/accounting/closings', null, { params: { year } });
+  }
+
+  agedBalance(side: AgedSide) {
+    return this.http.get<AgedBalance>('/api/accounting/aged-balance', { params: { side } });
+  }
+
+  agedBalanceCsv(side: AgedSide) {
+    return this.http.get('/api/accounting/aged-balance.csv', { params: { side }, responseType: 'blob' });
   }
 
   // Crée les écritures des documents d'avant la comptabilité. Sans danger si on le relance.
