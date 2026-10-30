@@ -95,6 +95,28 @@ jobs:
           # En-têtes de sécurité posés par nginx.
           curl -sfI http://localhost:8088/ | grep -qi '^content-security-policy:'
           echo "OK : écran, API, connexion (cookie HttpOnly) et en-têtes de sécurité dans Docker"
+      # Un vrai navigateur (Chromium) fait les parcours d'un utilisateur sur l'appli complète.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Tests de bout en bout (Playwright)
+        working-directory: frontend
+        run: |
+          set -a; . ../.env; set +a
+          npm ci
+          npx playwright install --with-deps chromium
+          E2E_BASE_URL=http://localhost:8088 E2E_EMAIL="$FIRST_ADMIN_EMAIL" E2E_PASSWORD="$FIRST_ADMIN_PASSWORD" npx playwright test
+      - name: Rapport Playwright en cas d'échec (captures et film pas à pas)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            frontend/playwright-report
+            frontend/test-results
+          retention-days: 7
       - name: Journaux en cas d'échec
         if: failure()
         run: docker compose logs --tail 80

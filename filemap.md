@@ -71,5 +71,6 @@
 - `.env.example` — modèle des secrets pour Docker ; le vrai `.env` est ignoré par Git
 - `backend/Dockerfile`, `frontend/Dockerfile` (+ `nginx.conf`) — construction des images (en 2 étapes : compiler, puis une image légère)
 - `.github/dependabot.yml` — chaque semaine, GitHub propose les mises à jour des dépendances (Maven, npm, Docker, Actions), surtout celles qui corrigent une faille
+- `frontend/e2e/` (+ `playwright.config.ts`) — tests de bout en bout Playwright : `auth.spec.ts` (connexion, page protégée, déconnexion), `sale.spec.ts` (client → facture payée) ; lancés par la CI sur l'appli Docker, identifiants dans `E2E_EMAIL` / `E2E_PASSWORD`
 - `.github/workflows/ci.yml` — CI GitHub Actions : tests Java (avec une base PostgreSQL jetable), tests + build Angular, appli complète dans Docker, et version en ligne avec Caddy (HTTPS, HSTS, fausse adresse IP ignorée, sauvegarde et restauration), à chaque push et pull request
 - `.claude/launch.json` — lancement du frontend dans l'aperçu de Claude
