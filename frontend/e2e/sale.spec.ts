@@ -13,7 +13,7 @@ test('de nouveau client à facture payée', async ({ page }) => {
   await page.getByLabel('Type').selectOption('CLIENT');
   await page.getByLabel('Nom', { exact: true }).fill(client);
   await page.getByRole('button', { name: 'Ajouter' }).click();
-  await expect(page.getByRole('cell', { name: client })).toBeVisible();
+  await expect(page.getByRole('cell', { name: client, exact: true })).toBeVisible();
 
   // 2. Un produit à 100 HT, TVA 20 %.
   await page.goto('/products');
@@ -22,7 +22,7 @@ test('de nouveau client à facture payée', async ({ page }) => {
   await page.getByLabel('Prix HT').fill('100.00');
   await page.getByLabel('TVA').selectOption('20');
   await page.getByRole('button', { name: 'Ajouter' }).click();
-  await expect(page.getByRole('cell', { name: reference })).toBeVisible();
+  await expect(page.getByRole('cell', { name: reference, exact: true })).toBeVisible();
 
   // 3. Un devis : 2 × 100 HT = 240 TTC. Les listes Angular ([ngValue]) ont des valeurs internes : on choisit par le texte.
   await page.goto('/quotes');
