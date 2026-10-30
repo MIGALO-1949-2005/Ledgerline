@@ -1,6 +1,8 @@
 package dev.ledgerline;
 
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -18,6 +20,17 @@ public final class Csv {
 			.map(row -> row.stream().map(Csv::cell).collect(Collectors.joining(";")))
 			.collect(Collectors.joining("\r\n", BOM, "\r\n"));
 		return text.getBytes(StandardCharsets.UTF_8);
+	}
+
+	private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+
+	// Excel en français attend une virgule décimale : 1020.50 → 1020,50.
+	public static String decimal(String amount) {
+		return amount.replace('.', ',');
+	}
+
+	public static String date(LocalDate day) {
+		return DATE.format(day);
 	}
 
 	static String cell(String value) {

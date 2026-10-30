@@ -119,6 +119,28 @@ public class AccountingController {
 			.body(body);
 	}
 
+	// Pour l'expert-comptable (CSV pour Excel). Ex. /api/accounting/journal.csv?from=2026-01-01&to=2026-12-31
+	@GetMapping("/journal.csv")
+	public ResponseEntity<byte[]> journalCsv(@RequestParam @DateTimeFormat(iso = ISO.DATE) LocalDate from,
+			@RequestParam @DateTimeFormat(iso = ISO.DATE) LocalDate to) {
+		check(from, to);
+		return csv("journal-" + from + "-" + to, service.journalCsv(from, to));
+	}
+
+	@GetMapping("/trial-balance.csv")
+	public ResponseEntity<byte[]> trialBalanceCsv(@RequestParam @DateTimeFormat(iso = ISO.DATE) LocalDate from,
+			@RequestParam @DateTimeFormat(iso = ISO.DATE) LocalDate to) {
+		check(from, to);
+		return csv("balance-" + from + "-" + to, service.trialBalanceCsv(from, to));
+	}
+
+	private static ResponseEntity<byte[]> csv(String name, byte[] body) {
+		return ResponseEntity.ok()
+			.contentType(new MediaType("text", "csv", java.nio.charset.StandardCharsets.UTF_8))
+			.header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(name + ".csv").build().toString())
+			.body(body);
+	}
+
 	// Le plan comptable de l'appli (comptes CGNC utilisés), pour choisir un compte à l'écran.
 	@GetMapping("/accounts")
 	public List<Account> accounts() {

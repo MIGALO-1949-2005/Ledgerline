@@ -213,6 +213,20 @@ describe('Accounting', () => {
     confirm.mockRestore();
   });
 
+  it('exports the journal of the shown period for the accountant', async () => {
+    const { el } = await setup();
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    const url = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:test');
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+    [...el.querySelectorAll('button')].find((b) => b.textContent?.includes('Exporter le journal (CSV)'))!.click();
+    const req = http.expectOne((r) => r.url === '/api/accounting/journal.csv');
+    expect([req.request.params.get('from'), req.request.params.get('to')]).toEqual(['2026-10-01', '2026-10-31']);
+    req.flush(new Blob(['Date;Journal']));
+    expect(url).toHaveBeenCalled();
+    expect(click).toHaveBeenCalled();
+    vi.restoreAllMocks();
+  });
+
   it('catches up the missing entries then reloads', async () => {
     const { fixture, el } = await setup();
     [...el.querySelectorAll('button')].find((b) => b.textContent?.includes('Rattraper'))!.click();

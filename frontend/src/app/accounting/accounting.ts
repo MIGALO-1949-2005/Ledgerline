@@ -132,6 +132,16 @@ export class Accounting {
     });
   }
 
+  // Export pour l'expert-comptable : le journal ou la balance de la période affichée.
+  protected exportCsv(kind: 'journal' | 'balance') {
+    const { from, to } = this.filters.getRawValue();
+    const request = kind === 'journal' ? this.accounting.journalCsv(from, to) : this.accounting.trialBalanceCsv(from, to);
+    request.subscribe({
+      next: (blob) => saveFile(blob, `${kind}-${from}-${to}.csv`),
+      error: () => this.error.set('Impossible de créer le fichier (période d’un an au plus).'),
+    });
+  }
+
   // Clôturer une année : irréversible, donc on demande confirmation.
   protected closeYear(year: number) {
     if (!confirm(`Clôturer l'exercice ${year} ? Plus aucune écriture ne sera possible dans cette année.`)) return;
