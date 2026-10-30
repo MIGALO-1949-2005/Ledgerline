@@ -1,0 +1,58 @@
+<h2>Balance âgée</h2>
+<p class="hint">
+  Ce qui reste dû sur chaque facture, rangé selon le retard par rapport à l'échéance. Plus c'est ancien, plus le risque
+  de ne jamais être payé (ou de payer des pénalités) est grand.
+</p>
+
+<nav class="tabs" aria-label="Côté de la balance">
+  <button type="button" [attr.aria-pressed]="side() === 'CLIENTS'" (click)="side.set('CLIENTS')">Clients</button>
+  <button type="button" [attr.aria-pressed]="side() === 'FOURNISSEURS'" (click)="side.set('FOURNISSEURS')">Fournisseurs</button>
+</nav>
+
+@if (error()) {
+  <p role="alert" class="error">{{ error() }}</p>
+}
+
+@if (balance(); as b) {
+  <p>
+    Au {{ b.at | date: 'dd/MM/yyyy' }}
+    <button type="button" (click)="exportCsv()">Exporter (CSV)</button>
+  </p>
+  <table class="aged">
+    <thead>
+      <tr>
+        <th scope="col">{{ b.side === 'CLIENTS' ? 'Client' : 'Fournisseur' }}</th>
+        <th scope="col" class="num">Factures</th>
+        @for (label of b.labels; track label) {
+          <th scope="col" class="num">{{ label }}</th>
+        }
+        <th scope="col" class="num">Total</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (r of b.rows; track r.partner) {
+        <tr>
+          <td>{{ r.partner }}</td>
+          <td class="num">{{ r.documents }}</td>
+          @for (amount of r.buckets; track $index) {
+            <td class="num" [class.loss]="late(amount, $index)">{{ amount === '0.00' ? '—' : amount }}</td>
+          }
+          <td class="num">{{ r.total }}</td>
+        </tr>
+      } @empty {
+        <tr>
+          <td [attr.colspan]="b.labels.length + 3">Rien n'est dû : toutes les factures sont soldées.</td>
+        </tr>
+      }
+    </tbody>
+    <tfoot>
+      <tr>
+        <th scope="row" colspan="2">Total</th>
+        @for (amount of b.totals; track $index) {
+          <td class="num">{{ amount }}</td>
+        }
+        <td class="num">{{ b.total }}</td>
+      </tr>
+    </tfoot>
+  </table>
+}
