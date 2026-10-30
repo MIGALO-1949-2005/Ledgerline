@@ -36,6 +36,12 @@ export const routes: Routes = [
         loadComponent: () => import('./vat/vat').then((m) => m.Vat),
       },
       {
+        path: 'fixed-assets',
+        title: 'Immobilisations',
+        canActivate: [roleGuard('ADMIN')],
+        loadComponent: () => import('./assets/assets').then((m) => m.Assets),
+      },
+      {
         path: 'accounting',
         title: 'Comptabilité',
         canActivate: [roleGuard('ADMIN')],

@@ -12,6 +12,8 @@ import java.util.TreeMap;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import dev.ledgerline.assets.FixedAsset;
+import dev.ledgerline.assets.FixedAssetRepository;
 import dev.ledgerline.invoicing.Invoice;
 import dev.ledgerline.invoicing.InvoiceRepository;
 import dev.ledgerline.invoicing.Payment;
@@ -47,9 +49,12 @@ public class VatService {
 
 	private final SupplierInvoiceRepository supplierInvoices;
 
-	public VatService(InvoiceRepository invoices, SupplierInvoiceRepository supplierInvoices) {
+	private final FixedAssetRepository fixedAssets;
+
+	public VatService(InvoiceRepository invoices, SupplierInvoiceRepository supplierInvoices, FixedAssetRepository fixedAssets) {
 		this.invoices = invoices;
 		this.supplierInvoices = supplierInvoices;
+		this.fixedAssets = fixedAssets;
 	}
 
 	@Transactional(readOnly = true)
@@ -61,6 +66,12 @@ public class VatService {
 		SortedMap<BigDecimal, VatLine> deductible = new TreeMap<>();
 		for (SupplierInvoice f : supplierInvoices.withPaymentsBetween(from, to)) {
 			deductibleOn(f, from, to).forEach((rate, line) -> add(deductible, rate, line));
+		}
+		// Une immobilisation est payée le jour de l'achat : toute sa TVA est récupérable ce jour-là.
+		for (FixedAsset a : fixedAssets.findByAcquiredOnBetween(from, to)) {
+			if (a.getVat().signum() > 0) {
+				add(deductible, a.getVatRate(), new VatLine(a.getCost(), a.getVat()));
+			}
 		}
 
 		BigDecimal totalCollected = sumVat(collected);
