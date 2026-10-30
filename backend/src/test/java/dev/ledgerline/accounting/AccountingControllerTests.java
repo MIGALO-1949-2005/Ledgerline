@@ -224,11 +224,11 @@ class AccountingControllerTests {
 		invoice();
 		byte[] sheet = mockMvc.perform(get("/api/accounting/balance-sheet/pdf").with(ADMIN).param("at", TODAY))
 			.andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
-		String text = new com.lowagie.text.pdf.parser.PdfTextExtractor(new com.lowagie.text.pdf.PdfReader(sheet)).getTextFromPage(1);
+		String text = new org.openpdf.text.pdf.parser.PdfTextExtractor(new org.openpdf.text.pdf.PdfReader(sheet)).getTextFromPage(1);
 		assertThat(text).contains("BILAN au").contains("TOTAL ACTIF").contains("TOTAL PASSIF");
 		byte[] cpc = mockMvc.perform(get("/api/accounting/income-statement/pdf").with(ADMIN).param("from", TODAY).param("to", TODAY))
 			.andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
-		text = new com.lowagie.text.pdf.parser.PdfTextExtractor(new com.lowagie.text.pdf.PdfReader(cpc)).getTextFromPage(1);
+		text = new org.openpdf.text.pdf.parser.PdfTextExtractor(new org.openpdf.text.pdf.PdfReader(cpc)).getTextFromPage(1);
 		assertThat(text).contains("RÉSULTAT D'EXPLOITATION").contains("RÉSULTAT NET");
 	}
 

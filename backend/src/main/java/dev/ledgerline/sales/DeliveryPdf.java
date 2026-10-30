@@ -8,8 +8,8 @@ import static dev.ledgerline.PdfLayout.right;
 
 import java.time.format.DateTimeFormatter;
 
-import com.lowagie.text.Paragraph;
-import com.lowagie.text.pdf.PdfPTable;
+import org.openpdf.text.Paragraph;
+import org.openpdf.text.pdf.PdfPTable;
 
 import dev.ledgerline.Company;
 import dev.ledgerline.PdfLayout;

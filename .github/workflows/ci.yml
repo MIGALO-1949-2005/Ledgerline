@@ -8,7 +8,7 @@ on:
 
 jobs:
   backend:
-    name: Backend (Java 21 + PostgreSQL)
+    name: Backend (Java 25 + PostgreSQL)
     runs-on: ubuntu-latest
     services:
       # Une base PostgreSQL jetable, créée pour ce test puis détruite. Mot de passe valable uniquement ici.
@@ -33,7 +33,7 @@ jobs:
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '25'
           cache: maven
       # Pas de application-local.properties en CI : Spring lit les mêmes réglages dans des variables d'environnement.
       - name: Secrets de test (générés à chaque exécution)

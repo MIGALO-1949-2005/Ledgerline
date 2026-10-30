@@ -170,7 +170,7 @@ class DeliveryControllerTests {
 		long noteId = ((Number) JsonPath.read(body, "$.notes[0].id")).longValue();
 		byte[] pdf = mockMvc.perform(get("/api/deliveries/" + noteId + "/pdf").with(COMMERCIAL))
 			.andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
-		String text = new com.lowagie.text.pdf.parser.PdfTextExtractor(new com.lowagie.text.pdf.PdfReader(pdf)).getTextFromPage(1);
+		String text = new org.openpdf.text.pdf.parser.PdfTextExtractor(new org.openpdf.text.pdf.PdfReader(pdf)).getTextFromPage(1);
 		assertThat(text).contains("BON DE LIVRAISON BL-").contains("Client BL Test").contains("Signature et cachet du client")
 			.doesNotContain("100.00");
 	}
