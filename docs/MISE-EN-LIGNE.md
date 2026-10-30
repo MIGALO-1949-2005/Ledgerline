@@ -120,6 +120,28 @@ scp -r utilisateur@ADRESSE_IP_DU_SERVEUR:Ledgerline/backups ./sauvegardes-ledger
 
 - [ ] Une première copie est sur ton PC.
 
+## Variante gratuite : Oracle Cloud « Always Free » + DuckDNS (ce qui a été fait le 30/10/2026)
+
+Le guide ci-dessus marche tel quel, avec ces différences :
+
+1. **Serveur** : compte Oracle Cloud (carte demandée pour vérifier l'identité), région d'accueil définitive (Casablanca).
+   Créer **d'abord le réseau** : Networking → Overview → « Create a VCN with internet connectivity ». Sinon, à la création du
+   serveur, l'interrupteur « adresse IPv4 publique » reste bloqué.
+2. **Instance** : Ubuntu 24.04, shape `VM.Standard.A1.Flex` (ARM) avec 2 OCPU et 12 Go (« Always Free-eligible »),
+   sous-réseau **public**, adresse IPv4 publique, clé SSH `.pub` collée. L'utilisateur SSH est `ubuntu`.
+   « Out of host capacity » = pas de machine libre : réessayer plus tard (la nuit ou tôt le matin).
+3. **Pare-feu Oracle** : dans la « Default Security List » du réseau, ajouter une règle d'entrée TCP `0.0.0.0/0`, ports `80,443`.
+   Sur le serveur, **ne pas activer `ufw`** : l'image Ubuntu d'Oracle a déjà son pare-feu (iptables) qui n'ouvre que SSH,
+   et Docker ouvre lui-même 80 et 443 pour Caddy.
+4. **Domaine** : sous-domaine gratuit sur duckdns.org (ex. `ledgerline-othmane.duckdns.org`) pointé sur l'IP du serveur.
+   Le jeton DuckDNS est un secret : il ne sert pas à Ledgerline.
+5. **Docker** : après `usermod -aG docker`, **se déconnecter et se reconnecter**, sinon `permission denied ... docker.sock`.
+6. **Code** : la Deploy key se crée sur le serveur (`ssh-keygen -f ~/.ssh/github_deploy -N ""`) et se déclare dans
+   `~/.ssh/config` (`Host github.com` / `IdentityFile ~/.ssh/github_deploy`).
+7. **`.env`** : on peut générer les secrets sans les afficher :
+   `sed -i "s|^JWT_SECRET=.*|JWT_SECRET=$(openssl rand -hex 32)|" .env` (même chose pour `DB_PASSWORD` et `FIRST_ADMIN_PASSWORD`).
+8. **`scp` des sauvegardes** : à lancer depuis **le PC**, pas depuis le serveur ; sous PowerShell, viser `"$HOME\sauvegardes-ledgerline"`.
+
 ## Ensuite : faire vivre l'appli
 
 | Quand | Quoi | Commande (sur le serveur, dans `Ledgerline/`) |

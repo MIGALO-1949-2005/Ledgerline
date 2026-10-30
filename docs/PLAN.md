@@ -36,7 +36,7 @@ Cocher chaque étape une fois faite ET comprise.
   - [x] **12c. Changer mon mot de passe** : page « Mon compte », ancien mot de passe obligatoire, mêmes règles qu'à la création. Concepts : ré-authentification, empreinte (hash) du mot de passe.
 - [x] **13. Stock à la livraison** : le stock sort au bon de livraison (comme Odoo), plus à la commande ; marge et valorisation suivent. Concepts : réservation vs sortie physique, migration d'un comportement.
 - [x] **14. Montant en toutes lettres** : « Arrêtée la présente facture à la somme de … dirhams et … centimes » sur la facture. Concepts : algorithme, récursivité, tests de cas limites.
-- [ ] **15. Mise en ligne** (dans cet ordre ; l'hébergeur, le domaine et les secrets du serveur sont choisis et créés par Othmane)
+- [x] **15. Mise en ligne** (dans cet ordre ; l'hébergeur, le domaine et les secrets du serveur sont choisis et créés par Othmane) — en ligne le 30/10/2026 sur un serveur gratuit Oracle Cloud « Always Free » (Casablanca) avec un sous-domaine DuckDNS
   - [x] **15a. Limiter les essais de connexion** : trop d'échecs pour un même email ou une même adresse IP → refus temporaire (429). Concepts : force brute, limitation de débit.
   - [x] **15b. HTTPS automatique** : Caddy devant nginx (certificat Let's Encrypt gratuit), HSTS, fichier `docker-compose.prod.yml` testé dans le CI (pas de Docker sur le PC). Concepts : proxy inverse, TLS.
   - [x] **15c. Sauvegardes** : sauvegarde quotidienne de la base, restauration testée, `.env.example` complet (identité de la société). Concepts : sauvegarde, restauration, rétention.
