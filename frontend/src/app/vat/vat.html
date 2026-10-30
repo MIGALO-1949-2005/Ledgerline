@@ -1,7 +1,7 @@
 <h2>TVA</h2>
 <p class="hint">
   Régime de l'encaissement : la TVA d'une vente est due quand le client paie, pas à la facture.
-  La TVA récupérable vient des achats réceptionnés dans la période.
+  La TVA récupérable vient des paiements faits aux fournisseurs dans la période.
 </p>
 
 <form class="row" [formGroup]="form" (submit)="$event.preventDefault()" aria-label="Période de la déclaration">
@@ -92,7 +92,7 @@
         </tr>
       } @empty {
         <tr>
-          <td colspan="3">Aucun achat réceptionné sur la période.</td>
+          <td colspan="3">Aucun paiement à un fournisseur sur la période.</td>
         </tr>
       }
     </tbody>
@@ -110,8 +110,66 @@
     } @else {
       <strong>TVA à payer : {{ r.toPay }} DH</strong>
     }
+    (sans le crédit des déclarations précédentes, déduit à la déclaration)
   </p>
+
+  @if (declared()) {
+    <p>Cette période est déjà déclarée.</p>
+  } @else {
+    <button type="button" (click)="declare()">Déclarer cette période</button>
+  }
 }
+
+@if (status()) {
+  <p role="status" class="ok">{{ status() }}</p>
+}
+
+<h3>Déclarations</h3>
+<label>
+  Payé le
+  <input type="date" [value]="payDay()" (change)="setPayDay($event)" />
+</label>
+<table class="declarations">
+  <thead>
+    <tr>
+      <th scope="col">Période</th>
+      <th scope="col" class="num">Collectée</th>
+      <th scope="col" class="num">Récupérable</th>
+      <th scope="col" class="num">Crédit utilisé</th>
+      <th scope="col" class="num">À payer</th>
+      <th scope="col" class="num">Crédit reporté</th>
+      <th scope="col">Paiement</th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (d of declarations(); track d.id) {
+      <tr>
+        <td>{{ d.from | date: 'dd/MM/yyyy' }} – {{ d.to | date: 'dd/MM/yyyy' }}</td>
+        <td class="num">{{ d.collected }}</td>
+        <td class="num">{{ d.deductible }}</td>
+        <td class="num">{{ d.creditUsed }}</td>
+        <td class="num"><strong>{{ d.toPay }}</strong></td>
+        <td class="num">{{ d.newCredit }}</td>
+        <td>
+          @if (d.toPay === '0.00') {
+            Rien à payer
+          } @else if (d.paidOn) {
+            Payée le {{ d.paidOn | date: 'dd/MM/yyyy' }}
+          } @else {
+            <button type="button" (click)="pay(d)">Payer (avant le {{ d.dueOn | date: 'dd/MM/yyyy' }})</button>
+          }
+          @if (late(d)) {
+            <strong class="error"> en retard</strong>
+          }
+        </td>
+      </tr>
+    } @empty {
+      <tr>
+        <td colspan="7">Aucune déclaration pour l'instant.</td>
+      </tr>
+    }
+  </tbody>
+</table>
 
 @if (error()) {
   <p role="alert" class="error">{{ error() }}</p>

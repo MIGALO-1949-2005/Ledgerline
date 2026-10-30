@@ -1,9 +1,10 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, formatDate } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { catchError, of, switchMap } from 'rxjs';
-import { PeriodKind, VatReport, VatService, periodOf } from './vat.service';
+import { Declaration, PeriodKind, VatReport, VatService, periodOf } from './vat.service';
 
 const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 
@@ -36,6 +37,13 @@ export class Vat {
 
   protected readonly report = signal<VatReport | null>(null);
   protected readonly error = signal('');
+  protected readonly status = signal('');
+  protected readonly declarations = signal<Declaration[]>([]);
+  protected readonly payDay = signal(formatDate(this.today, 'yyyy-MM-dd', 'en'));
+  // La période choisie est-elle déjà couverte par une déclaration ?
+  protected readonly declared = computed(() =>
+    this.declarations().some((d) => d.from <= this.period().to && d.to >= this.period().from),
+  );
 
   constructor() {
     // switchMap : en changeant vite de période, seule la dernière réponse s'affiche.
@@ -55,5 +63,49 @@ export class Vat {
         if (report) this.error.set('');
         this.report.set(report);
       });
+    this.loadDeclarations();
+  }
+
+  private loadDeclarations() {
+    this.vat.declarations().subscribe({ next: (list) => this.declarations.set(list) });
+  }
+
+  // Irréversible (une écriture comptable), donc on demande confirmation.
+  protected declare() {
+    const p = this.period();
+    if (!confirm(`Déclarer la TVA du ${p.from} au ${p.to} ? La déclaration ne se modifie plus ensuite.`)) return;
+    this.status.set('');
+    this.error.set('');
+    this.vat.declare(p.from, p.to).subscribe({
+      next: (d) => {
+        this.status.set(
+          d.toPay !== '0.00' ? `Déclarée : ${d.toPay} DH à payer.` : `Déclarée : crédit de TVA de ${d.newCredit} DH reporté.`,
+        );
+        this.loadDeclarations();
+      },
+      error: (e: HttpErrorResponse) => this.error.set(e.error?.message ?? 'Déclaration refusée.'),
+    });
+  }
+
+  protected setPayDay(event: Event) {
+    const value = (event.target as HTMLInputElement).value;
+    if (value) this.payDay.set(value);
+  }
+
+  protected pay(d: Declaration) {
+    this.status.set('');
+    this.error.set('');
+    this.vat.pay(d.id, this.payDay()).subscribe({
+      next: (paid) => {
+        this.status.set(`TVA payée : ${paid.toPay} DH.`);
+        this.loadDeclarations();
+      },
+      error: (e: HttpErrorResponse) => this.error.set(e.error?.message ?? 'Paiement refusé.'),
+    });
+  }
+
+  // Pas payée après la date limite : majorations possibles.
+  protected late(d: Declaration) {
+    return d.toPay !== '0.00' && (d.paidOn ?? formatDate(new Date(), 'yyyy-MM-dd', 'en')) > d.dueOn;
   }
 }
