@@ -282,8 +282,8 @@ class AccountingControllerTests {
 		mockMvc.perform(get("/api/accounting/accounts").with(ADMIN))
 			.andExpect(jsonPath("$[0].code").value("1161"))
 			.andExpect(jsonPath("$[0].name").value("Report à nouveau"))
-			.andExpect(jsonPath("$.length()").value(24))
-			.andExpect(jsonPath("$[23].code").value("7381"));
+			.andExpect(jsonPath("$.length()").value(30))
+			.andExpect(jsonPath("$[29].code").value("7381"));
 	}
 
 	@Test

@@ -1,0 +1,105 @@
+<h2>Immobilisations</h2>
+<p class="hint">
+  Un bien gardé plusieurs années n'est pas une charge le jour de l'achat : il va à l'actif du bilan.
+  Chaque année, une partie de son coût devient une charge : c'est l'amortissement (linéaire, au prorata des mois la
+  première année).
+</p>
+
+<h3>Nouvel achat (payé par la banque)</h3>
+<form class="row" [formGroup]="form" (submit)="$event.preventDefault(); create()" novalidate aria-label="Nouvelle immobilisation">
+  <label>Nom <input formControlName="name" maxlength="150" placeholder="Ordinateur portable" /></label>
+  <label>
+    Catégorie
+    <select formControlName="category">
+      @for (c of categories; track c.value) {
+        <option [value]="c.value">{{ c.label }}</option>
+      }
+    </select>
+  </label>
+  <label>Date d'achat <input type="date" formControlName="acquiredOn" [max]="maxDate" /></label>
+  <label>Coût HT <input formControlName="cost" inputmode="decimal" placeholder="9000.00" class="small" /></label>
+  <label>
+    TVA
+    <select formControlName="vatRate">
+      @for (r of ['20', '14', '10', '7', '0']; track r) {
+        <option [value]="r">{{ r }} %</option>
+      }
+    </select>
+  </label>
+  <label>Durée (ans) <input type="number" formControlName="usefulLifeYears" min="1" max="50" class="small" /></label>
+  <button type="submit" [disabled]="busy()">Enregistrer</button>
+</form>
+
+@if (error()) {
+  <p role="alert" class="error">{{ error() }}</p>
+}
+@if (status()) {
+  <p role="status" class="ok">{{ status() }}</p>
+}
+
+<h3>Dotations de l'année</h3>
+<p class="row">
+  <label>
+    Année
+    <select (change)="setYear($event)" aria-label="Année des dotations">
+      @for (y of years; track y) {
+        <option [value]="y" [selected]="y === year()">{{ y }}</option>
+      }
+    </select>
+  </label>
+  <button type="button" (click)="depreciate()">Passer les dotations</button>
+</p>
+
+<h3>Biens</h3>
+<table class="assets">
+  <thead>
+    <tr>
+      <th scope="col">Bien</th>
+      <th scope="col">Acheté le</th>
+      <th scope="col" class="num">Coût HT</th>
+      <th scope="col" class="num">Durée</th>
+      <th scope="col" class="num">Valeur nette</th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (a of assets(); track a.id) {
+      <tr>
+        <td>
+          <details>
+            <summary>{{ a.name }} <small>– {{ label(a.category) }}</small></summary>
+            <table class="plan">
+              <thead>
+                <tr>
+                  <th scope="col">Année</th>
+                  <th scope="col" class="num">Dotation</th>
+                  <th scope="col" class="num">Cumul</th>
+                  <th scope="col" class="num">Valeur nette</th>
+                  <th scope="col">Passée</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (p of a.plan; track p.year) {
+                  <tr>
+                    <td>{{ p.year }}</td>
+                    <td class="num">{{ p.amount }}</td>
+                    <td class="num">{{ p.accumulated }}</td>
+                    <td class="num">{{ p.netValue }}</td>
+                    <td>{{ p.booked ? 'oui' : '—' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </details>
+        </td>
+        <td>{{ a.acquiredOn | date: 'dd/MM/yyyy' }}</td>
+        <td class="num">{{ a.cost }}</td>
+        <td class="num">{{ a.usefulLifeYears }} ans</td>
+        <td class="num">{{ a.netBookValue }}</td>
+      </tr>
+    } @empty {
+      <tr>
+        <td colspan="5">Aucune immobilisation.</td>
+      </tr>
+    }
+  </tbody>
+</table>

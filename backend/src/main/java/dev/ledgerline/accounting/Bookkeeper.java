@@ -9,6 +9,8 @@ import org.springframework.stereotype.Service;
 import dev.ledgerline.BusinessRuleException;
 import dev.ledgerline.accounting.JournalEntry.Journal;
 import dev.ledgerline.accounting.JournalEntry.SourceType;
+import dev.ledgerline.assets.Depreciation;
+import dev.ledgerline.assets.FixedAsset;
 import dev.ledgerline.invoicing.CreditNote;
 import dev.ledgerline.invoicing.Invoice;
 import dev.ledgerline.invoicing.Payment;
@@ -44,6 +46,7 @@ public class Bookkeeper {
 	static final String STOCK_CHANGE = "6114";
 	static final String SALARIES = "6171";
 	static final String SOCIAL_CHARGES = "6174";
+	static final String DEPRECIATION_EXPENSE = "6193";
 	static final String SALES = "7111";
 
 	private final JournalEntryRepository entries;
@@ -216,6 +219,25 @@ public class Bookkeeper {
 	// Paiement de la TVA due, par la banque.
 	public void vatPaid(Long declarationId, LocalDate day, String label, BigDecimal amount) {
 		post(new JournalEntry(Journal.BQ, day, label, SourceType.PAIE_TVA, declarationId).debit(VAT_DUE, amount).credit(BANK, amount));
+	}
+
+	// Achat d'une immobilisation payé par la banque : le bien (HT) à l'actif (23xx), sa TVA récupérable (3455),
+	// la banque créditée du TTC. Ce n'est pas une charge : la charge viendra de l'amortissement.
+	public void assetAcquired(FixedAsset a) {
+		post(new JournalEntry(Journal.BQ, a.getAcquiredOn(), "Immobilisation – " + a.getName(), SourceType.IMMO, a.getId())
+			.debit(a.getCategory().assetAccount, a.getCost())
+			.debit(VAT_DEDUCTIBLE, a.getVat())
+			.credit(BANK, a.getCost().add(a.getVat())));
+	}
+
+	// Dotation de l'année au 31/12 : une charge (6193) et, en face, les amortissements cumulés (28xx), qui
+	// viennent en moins du bien à l'actif. Ce qui reste est la valeur nette comptable.
+	public void depreciationBooked(Depreciation d) {
+		FixedAsset a = d.getFixedAsset();
+		post(new JournalEntry(Journal.OD, LocalDate.of(d.getYear(), 12, 31), "Dotation %d – %s".formatted(d.getYear(), a.getName()),
+				SourceType.AMORT, d.getId())
+			.debit(DEPRECIATION_EXPENSE, d.getAmount())
+			.credit(a.getCategory().depreciationAccount, d.getAmount()));
 	}
 
 	// Un document = une écriture, jamais deux (la contrainte UNIQUE de la base le garantit aussi).
