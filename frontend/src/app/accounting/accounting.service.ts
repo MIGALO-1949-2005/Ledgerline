@@ -153,6 +153,15 @@ export class AccountingService {
     return this.http.get('/api/accounting/income-statement/pdf', { params: { from, to }, responseType: 'blob' });
   }
 
+  // Pour l'expert-comptable : fichiers CSV qu'Excel ouvre directement.
+  journalCsv(from: string, to: string) {
+    return this.http.get('/api/accounting/journal.csv', { params: { from, to }, responseType: 'blob' });
+  }
+
+  trialBalanceCsv(from: string, to: string) {
+    return this.http.get('/api/accounting/trial-balance.csv', { params: { from, to }, responseType: 'blob' });
+  }
+
   closings() {
     return this.http.get<Closings>('/api/accounting/closings');
   }

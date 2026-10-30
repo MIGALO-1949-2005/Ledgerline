@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import dev.ledgerline.Csv;
 import dev.ledgerline.accounting.JournalEntry.Journal;
 import dev.ledgerline.invoicing.Invoice;
 import dev.ledgerline.invoicing.InvoiceRepository;
@@ -173,6 +174,32 @@ public class AccountingService {
 		}, Date.valueOf(from), Date.valueOf(to));
 		return new TrialBalance(from, to, rows, sum(rows, TrialRow::debit), sum(rows, TrialRow::credit),
 				sum(rows, TrialRow::debitBalance), sum(rows, TrialRow::creditBalance));
+	}
+
+	// Pour l'expert-comptable : une ligne par mouvement, triées comme le journal (date, écriture, position).
+	@Transactional(readOnly = true)
+	public byte[] journalCsv(LocalDate from, LocalDate to) {
+		List<List<String>> rows = new ArrayList<>();
+		for (EntryResponse e : journal(null, from, to)) {
+			for (LineResponse l : e.lines()) {
+				rows.add(List.of(Csv.date(e.date()), e.journal().name(), String.valueOf(e.id()), e.label(), l.accountCode(),
+						l.accountName(), Csv.decimal(l.debit()), Csv.decimal(l.credit())));
+			}
+		}
+		return Csv.of(List.of("Date", "Journal", "Pièce", "Libellé", "Compte", "Intitulé", "Débit", "Crédit"), rows);
+	}
+
+	// La balance de la période, avec la ligne des totaux (débit = crédit : le contrôle de l'expert-comptable).
+	@Transactional(readOnly = true)
+	public byte[] trialBalanceCsv(LocalDate from, LocalDate to) {
+		TrialBalance b = trialBalance(from, to);
+		List<List<String>> rows = new ArrayList<>(b.rows().stream()
+			.map(r -> List.of(r.accountCode(), r.accountName(), Csv.decimal(r.debit()), Csv.decimal(r.credit()),
+					Csv.decimal(r.debitBalance()), Csv.decimal(r.creditBalance())))
+			.toList());
+		rows.add(List.of("", "Totaux", Csv.decimal(b.totalDebit()), Csv.decimal(b.totalCredit()),
+				Csv.decimal(b.totalDebitBalance()), Csv.decimal(b.totalCreditBalance())));
+		return Csv.of(List.of("Compte", "Intitulé", "Débit", "Crédit", "Solde débiteur", "Solde créditeur"), rows);
 	}
 
 	public List<Account> accounts() {

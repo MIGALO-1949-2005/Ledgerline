@@ -195,6 +195,31 @@ class AccountingControllerTests {
 	}
 
 	@Test
+	void theJournalAndTheTrialBalanceExportForExcel() throws Exception {
+		long id = invoice();
+		pay(id, "120", "VIREMENT");
+		var journal = mockMvc.perform(get("/api/accounting/journal.csv").with(ADMIN).param("from", TODAY).param("to", TODAY))
+			.andExpect(status().isOk()).andReturn().getResponse();
+		assertThat(journal.getContentType()).startsWith("text/csv");
+		assertThat(journal.getHeader("Content-Disposition")).contains("journal-" + TODAY + "-" + TODAY + ".csv");
+		String text = journal.getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+		assertThat(text).startsWith("﻿Date;Journal;Pièce;Libellé;Compte;Intitulé;Débit;Crédit\r\n");
+		// La facture de 120 TTC : client au débit, vente et TVA au crédit, montants à la française.
+		assertThat(text).contains(";3421;Clients;120,00;0,00\r\n").contains(";7111;Ventes de marchandises;0,00;100,00\r\n");
+
+		String balance = mockMvc.perform(get("/api/accounting/trial-balance.csv").with(ADMIN).param("from", TODAY).param("to", TODAY))
+			.andExpect(status().isOk()).andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+		String[] lines = balance.split("\r\n");
+		String[] totals = lines[lines.length - 1].split(";");
+		assertThat(totals[1]).isEqualTo("Totaux");
+		assertThat(totals[2]).isEqualTo(totals[3]); // total débit = total crédit
+		assertThat(totals[4]).isEqualTo(totals[5]);
+
+		mockMvc.perform(get("/api/accounting/journal.csv").with(jwt().authorities(new SimpleGrantedAuthority("ROLE_COMMERCIAL")))
+			.param("from", TODAY).param("to", TODAY)).andExpect(status().isForbidden());
+	}
+
+	@Test
 	void bothStatementsExistAsPdf() throws Exception {
 		invoice();
 		byte[] sheet = mockMvc.perform(get("/api/accounting/balance-sheet/pdf").with(ADMIN).param("at", TODAY))

@@ -2,7 +2,6 @@ package dev.ledgerline.invoicing;
 
 import java.time.Clock;
 import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 import org.springframework.data.domain.PageRequest;
@@ -67,19 +66,12 @@ public class InvoiceService {
 		LocalDate today = LocalDate.now(clock);
 		List<List<String>> rows = invoices.findAll(filter.toSpecification(), PageRequest.of(0, 10_000, sort)).stream()
 			.map(i -> InvoiceSummary.from(i, today))
-			.map(s -> List.of(s.number(), s.partnerName(), s.orderNumber(), CSV_DATE.format(s.issuedOn()),
-					CSV_DATE.format(s.dueOn()), decimal(s.totalInclVat()), decimal(s.paid()), decimal(s.remaining()),
+			.map(s -> List.of(s.number(), s.partnerName(), s.orderNumber(), Csv.date(s.issuedOn()),
+					Csv.date(s.dueOn()), Csv.decimal(s.totalInclVat()), Csv.decimal(s.paid()), Csv.decimal(s.remaining()),
 					s.status().name(), s.overdue() ? "oui" : "non"))
 			.toList();
 		return Csv.of(List.of("Numéro", "Client", "Commande", "Émise le", "Échéance", "Total TTC", "Payé", "Reste dû",
 				"Statut", "En retard"), rows);
-	}
-
-	private static final DateTimeFormatter CSV_DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-
-	// Excel en français attend une virgule décimale : 1020.50 → 1020,50.
-	private static String decimal(String amount) {
-		return amount.replace('.', ',');
 	}
 
 	@Transactional(readOnly = true)
