@@ -7,7 +7,7 @@ import { homeFor, roleGuard } from '../auth/auth.guard';
 import { AuthService, Role } from '../auth/auth.service';
 import { signInAs } from '../testing';
 import { Dashboard, monthLabel } from './dashboard';
-import { Dashboard as DashboardData, Finance } from './dashboard.service';
+import { Dashboard as DashboardData, Finance, Forecast } from './dashboard.service';
 
 const MONTHS = Array.from({ length: 12 }, (_, i) => {
   const m = String(i + 1).padStart(2, '0');
@@ -64,7 +64,20 @@ describe('Tableau de bord', () => {
 
   afterEach(() => sessionStorage.clear());
 
-  async function setup(role: Role = 'ADMIN', finance: Finance = FINANCE) {
+  // 3 semaines suffisent au test (le serveur en envoie 13) : la 2e passe dans le rouge.
+  const FORECAST: Forecast = {
+    at: '2026-10-30',
+    opening: '1000.00',
+    weeks: [
+      { from: '2026-10-30', to: '2026-11-05', inflow: '500.00', outflow: '300.00', balance: '1200.00', negative: false },
+      { from: '2026-11-06', to: '2026-11-12', inflow: '0.00', outflow: '2000.00', balance: '-800.00', negative: true },
+      { from: '2026-11-13', to: '2026-11-19', inflow: '1200.00', outflow: '0.00', balance: '400.00', negative: false },
+    ],
+    lowest: '-800.00',
+    lowestOn: '2026-11-12',
+  };
+
+  async function setup(role: Role = 'ADMIN', finance: Finance = FINANCE, forecast: Forecast = FORECAST) {
     configure(role);
     const fixture = TestBed.createComponent(Dashboard);
     const el = fixture.nativeElement as HTMLElement;
@@ -72,6 +85,7 @@ describe('Tableau de bord', () => {
     http.expectOne((r) => r.url === '/api/dashboard' && r.params.get('month') === thisMonth).flush(DATA);
     if (role === 'ADMIN') {
       http.expectOne((r) => r.url === '/api/dashboard/finance' && r.params.get('month') === thisMonth).flush(finance);
+      http.expectOne('/api/dashboard/forecast').flush(forecast);
     }
     await fixture.whenStable();
     return { fixture, el };
@@ -95,13 +109,13 @@ describe('Tableau de bord', () => {
 
   it('draws 12 bars, the tallest for the best month, the chosen month highlighted', async () => {
     const { el } = await setup();
-    const bars = [...el.querySelectorAll<SVGRectElement>('svg rect')];
+    const bars = [...el.querySelectorAll<SVGRectElement>('section[aria-labelledby="chart-title"] svg rect')];
     expect(bars.length).toBe(12);
     const heights = bars.map((b) => Number(b.getAttribute('height')));
     expect(Math.max(...heights)).toBe(heights[9]);
     expect(heights[0]).toBe(0);
     expect(bars[9].classList).toContain('current');
-    expect(el.querySelector('details tbody')?.textContent).toContain('3466.25');
+    expect(el.querySelector('section[aria-labelledby="chart-title"] details tbody')?.textContent).toContain('3466.25');
   });
 
   it('shows top products with proportional bars', async () => {
@@ -136,6 +150,21 @@ describe('Tableau de bord', () => {
     const { el } = await setup('COMMERCIAL');
     expect(el.querySelector('section[aria-labelledby="finance-title"]')).toBeNull();
     http.expectNone('/api/dashboard/finance');
+    http.expectNone('/api/dashboard/forecast');
+  });
+
+  it('forecasts the cash week by week and warns before it goes into the red', async () => {
+    const { el } = await setup();
+    const section = el.querySelector('section.forecast')!;
+    expect(section.querySelector('[role="status"]')?.textContent).toContain('Point le plus bas : -800.00 le 12/11/2026');
+    expect(section.querySelector('[role="status"]')?.textContent).toContain('dans le rouge');
+    const bars = [...section.querySelectorAll('svg rect')];
+    expect(bars).toHaveLength(3);
+    expect(bars.map((b) => b.classList.contains('negative'))).toEqual([false, true, false]);
+    // Zéro à 10 + 1200 / 2000 × 160 = 106 : la barre positive finit sur la ligne, la négative en part.
+    expect(Number(bars[0].getAttribute('y')) + Number(bars[0].getAttribute('height'))).toBeCloseTo(106);
+    expect(Number(bars[1].getAttribute('y'))).toBeCloseTo(106);
+    expect(section.querySelector('table.weeks tbody tr.late')?.textContent).toContain('-800.00');
   });
 
   it('sends each role to its own home page', () => {

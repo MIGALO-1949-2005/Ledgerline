@@ -111,6 +111,59 @@
     </section>
   }
 
+  @if (forecast(); as fc) {
+    <section aria-labelledby="forecast-title" class="forecast">
+      <h3 id="forecast-title">Trésorerie prévue sur 13 semaines</h3>
+      <p class="hint">
+        Banque + caisse aujourd'hui : <strong>{{ fc.opening }}</strong>. Entrées : factures clients à leur échéance ;
+        sorties : fournisseurs, salaires, CNSS, IR, TVA. Ce qui est déjà en retard compte dans la 1re semaine.
+      </p>
+      <p role="status" [class.late]="fc.lowest.startsWith('-')">
+        Point le plus bas : <strong>{{ fc.lowest }}</strong> le {{ fc.lowestOn | date: 'dd/MM/yyyy' }}
+        @if (fc.lowest.startsWith('-')) {
+          — le compte passerait dans le rouge : relancer les clients ou décaler une dépense.
+        }
+      </p>
+      <svg
+        class="chart"
+        [attr.viewBox]="'0 0 ' + chartWidth + ' 200'"
+        role="img"
+        aria-label="Solde de trésorerie prévu en fin de chaque semaine ; les montants exacts sont dans le tableau ci-dessous"
+      >
+        <line x1="0" [attr.y1]="forecastBars().zero" [attr.x2]="chartWidth" [attr.y2]="forecastBars().zero" class="axis" />
+        @for (b of forecastBars().bars; track b.from) {
+          <rect [attr.x]="b.x" [attr.y]="b.y" [attr.width]="b.width" [attr.height]="b.height" [class.negative]="b.negative">
+            <title>{{ b.label }} (au {{ b.to | date: 'dd/MM' }}) : {{ b.balance }}</title>
+          </rect>
+          <text [attr.x]="b.x + b.width / 2" y="196" text-anchor="middle">{{ b.label }}</text>
+        }
+      </svg>
+      <details>
+        <summary>Voir le détail par semaine</summary>
+        <table class="weeks">
+          <thead>
+            <tr>
+              <th scope="col">Semaine</th>
+              <th scope="col" class="num">Entrées</th>
+              <th scope="col" class="num">Sorties</th>
+              <th scope="col" class="num">Solde fin de semaine</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (w of fc.weeks; track w.from) {
+              <tr [class.late]="w.negative">
+                <td>{{ w.from | date: 'dd/MM' }} – {{ w.to | date: 'dd/MM' }}</td>
+                <td class="num">{{ w.inflow }}</td>
+                <td class="num">{{ w.outflow }}</td>
+                <td class="num">{{ w.balance }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </details>
+    </section>
+  }
+
   <section aria-labelledby="chart-title">
     <h3 id="chart-title">Chiffre d'affaires HT sur 12 mois</h3>
     <svg

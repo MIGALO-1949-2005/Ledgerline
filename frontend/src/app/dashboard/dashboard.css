@@ -153,3 +153,8 @@ td {
   color: #b00020;
   font-weight: bold;
 }
+
+/* Prévision de trésorerie : une semaine dans le rouge se voit tout de suite. */
+.chart rect.negative {
+  fill: #b00020;
+}

@@ -2,7 +2,7 @@ import { DatePipe, formatDate } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../auth/auth.service';
-import { Dashboard as DashboardData, DashboardService, Finance } from './dashboard.service';
+import { Dashboard as DashboardData, DashboardService, Finance, Forecast } from './dashboard.service';
 
 const MONTH_NAMES = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 
@@ -30,6 +30,7 @@ export class Dashboard {
   // Trésorerie, dettes, résultat et échéances : réservé à l'admin (le serveur refuse aussi les autres rôles).
   protected readonly isAdmin = inject(AuthService).hasRole('ADMIN');
   protected readonly finance = signal<Finance | null>(null);
+  protected readonly forecast = signal<Forecast | null>(null);
   protected readonly error = signal('');
   protected readonly monthLabel = monthLabel;
   protected readonly chartWidth = CHART_WIDTH;
@@ -59,8 +60,31 @@ export class Dashboard {
     return top.map((t) => ({ ...t, percent: max > 0 ? (Number(t.exclVat) / max) * 100 : 0 }));
   });
 
+  // Une barre par semaine : au-dessus de la ligne du zéro si le solde est positif, en dessous (en rouge) sinon.
+  protected readonly forecastBars = computed(() => {
+    const weeks = this.forecast()?.weeks ?? [];
+    const values = weeks.map((w) => Number(w.balance));
+    const top = Math.max(...values, 0);
+    const range = top - Math.min(...values, 0) || 1;
+    const zero = 10 + (top / range) * CHART_HEIGHT;
+    const slot = CHART_WIDTH / Math.max(weeks.length, 1);
+    return {
+      zero,
+      bars: weeks.map((w, i) => {
+        const height = (Math.abs(values[i]) / range) * CHART_HEIGHT;
+        return { ...w, x: i * slot + slot * 0.15, width: slot * 0.7, y: values[i] >= 0 ? zero - height : zero, height, label: `S${i + 1}` };
+      }),
+    };
+  });
+
   constructor() {
     this.load();
+    if (this.isAdmin) {
+      this.service.forecast().subscribe({
+        next: (f) => this.forecast.set(f),
+        error: () => this.error.set('Impossible de calculer la prévision de trésorerie.'),
+      });
+    }
   }
 
   protected changeMonth(event: Event) {

@@ -40,12 +40,34 @@ export interface Finance {
   deadlines: Deadline[];
 }
 
+// Prévision de trésorerie (CashForecastService) : 13 semaines, solde en fin de semaine.
+export interface ForecastWeek {
+  from: string;
+  to: string;
+  inflow: string;
+  outflow: string;
+  balance: string;
+  negative: boolean;
+}
+
+export interface Forecast {
+  at: string;
+  opening: string; // banque + caisse aujourd'hui
+  weeks: ForecastWeek[];
+  lowest: string; // le solde le plus bas prévu…
+  lowestOn: string; // …et à quelle date
+}
+
 @Injectable({ providedIn: 'root' })
 export class DashboardService {
   private readonly http = inject(HttpClient);
 
   dashboard(month: string) {
     return this.http.get<Dashboard>('/api/dashboard', { params: { month } });
+  }
+
+  forecast() {
+    return this.http.get<Forecast>('/api/dashboard/forecast');
   }
 
   finance(month: string) {
