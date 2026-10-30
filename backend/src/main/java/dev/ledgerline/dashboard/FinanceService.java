@@ -58,7 +58,12 @@ public class FinanceService {
 	}
 
 	List<Deadline> deadlines(LocalDate today) {
-		LocalDate until = today.plusDays(HORIZON_DAYS);
+		return payables(today, today.plusDays(HORIZON_DAYS)).stream().limit(MAX_DEADLINES).toList();
+	}
+
+	// Tout ce qu'il faudra payer jusqu'à « until » (et ce qui est déjà en retard), la plus proche échéance d'abord.
+	// Sert aussi à la prévision de trésorerie (CashForecastService).
+	List<Deadline> payables(LocalDate today, LocalDate until) {
 		List<Deadline> all = new ArrayList<>();
 		// Factures fournisseurs pas encore soldées.
 		jdbc.query("""
@@ -105,7 +110,6 @@ public class FinanceService {
 		return all.stream()
 			.filter(d -> !d.dueOn().isAfter(until))
 			.sorted(Comparator.comparing(Deadline::dueOn).thenComparing(Deadline::label))
-			.limit(MAX_DEADLINES)
 			.toList();
 	}
 
@@ -127,7 +131,7 @@ public class FinanceService {
 		return balance(at, accounts).negate().toPlainString();
 	}
 
-	private BigDecimal balance(LocalDate at, String... accounts) {
+	BigDecimal balance(LocalDate at, String... accounts) {
 		String in = String.join(",", java.util.Collections.nCopies(accounts.length, "?"));
 		Object[] args = new Object[accounts.length + 1];
 		System.arraycopy(accounts, 0, args, 0, accounts.length);
