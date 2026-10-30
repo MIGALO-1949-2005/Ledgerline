@@ -48,6 +48,36 @@ export interface SupplierInvoice {
   status: SupplierInvoiceStatus;
   overdue: boolean; // échéance dépassée et pas tout payé
   payments: SupplierPayment[];
+  credited: string; // retiré par les avoirs du fournisseur (TTC)
+  creditNotes: SupplierCreditNote[];
+  returnable: ReturnableLine[]; // lignes de l'achat : reçu et déjà retourné
+}
+
+export interface SupplierCreditNote {
+  id: number;
+  number: string;
+  supplierRef: string;
+  issuedOn: string;
+  reason: string;
+  totalExclVat: string;
+  totalVat: string;
+  totalInclVat: string;
+}
+
+export interface ReturnableLine {
+  position: number;
+  reference: string;
+  name: string;
+  unitCost: string;
+  received: string;
+  returned: string;
+}
+
+export interface NewSupplierCreditNote {
+  supplierRef: string;
+  issuedOn: string;
+  reason: string;
+  lines: { position: number; quantity: string }[];
 }
 
 export type SupplierInvoiceStatus = 'NON_PAYEE' | 'PARTIELLE' | 'PAYEE';
@@ -129,6 +159,11 @@ export class PurchasingService {
 
   advance(id: number, action: 'send' | 'receive') {
     return this.http.post<Purchase>(`/api/purchases/${id}/${action}`, null);
+  }
+
+  // Avoir du fournisseur : des quantités retournées ; le stock sort, le reste à payer baisse.
+  creditNote(supplierInvoiceId: number, note: NewSupplierCreditNote) {
+    return this.http.post<SupplierInvoice>(`/api/supplier-invoices/${supplierInvoiceId}/credit-notes`, note);
   }
 
   registerInvoice(purchaseId: number, invoice: NewSupplierInvoice) {

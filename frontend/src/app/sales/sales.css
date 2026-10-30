@@ -181,3 +181,9 @@ label.inline {
 .totals {
   gap: 1.5rem;
 }
+
+/* Petites cases de quantité (ex. articles retournés au fournisseur), chiffres à droite. */
+input.small {
+  width: 5.5rem;
+  text-align: right;
+}

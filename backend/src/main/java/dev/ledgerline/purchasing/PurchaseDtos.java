@@ -77,15 +77,55 @@ public final class PurchaseDtos {
 	public record SupplierInvoiceResponse(Long id, String number, String supplierRef, Long supplierId, String supplierName,
 			Long purchaseId, String purchaseNumber, LocalDate issuedOn, LocalDate dueOn, String totalExclVat, String totalVat,
 			String totalInclVat, String paid, String remaining, SupplierInvoice.Status status, boolean overdue,
-			List<SupplierPaymentResponse> payments) {
+			List<SupplierPaymentResponse> payments, String credited, List<CreditNoteResponse> creditNotes,
+			List<ReturnableLine> returnable) {
 
 		static SupplierInvoiceResponse from(SupplierInvoice f, LocalDate today) {
 			return new SupplierInvoiceResponse(f.getId(), f.number(), f.getSupplierRef(), f.getPartner().getId(),
 					f.getPartner().getName(), f.getPurchaseOrder().getId(), f.getPurchaseOrder().number(), f.getIssuedOn(),
 					f.getDueOn(), f.getTotalExclVat().toPlainString(), f.getTotalVat().toPlainString(),
 					f.getTotalInclVat().toPlainString(), f.paid().toPlainString(), f.remaining().toPlainString(), f.status(),
-					f.isOverdue(today), f.getPayments().stream().map(SupplierPaymentResponse::from).toList());
+					f.isOverdue(today), f.getPayments().stream().map(SupplierPaymentResponse::from).toList(),
+					f.credited().toPlainString(), f.getCreditNotes().stream().map(CreditNoteResponse::from).toList(),
+					f.getPurchaseOrder().getLines().stream().map(l -> new ReturnableLine(l.getPosition(),
+							l.getProduct().getReference(), l.getProduct().getName(), l.getUnitPrice().toPlainString(),
+							qty(l.getQuantity()), qty(f.returned(l)))).toList());
 		}
+	}
+
+	// Une ligne de l'achat : reçue, et déjà retournée (pour proposer ce qui peut encore l'être).
+	public record ReturnableLine(int position, String reference, String name, String unitCost, String received,
+			String returned) {
+	}
+
+	public record CreditNoteResponse(Long id, String number, String supplierRef, LocalDate issuedOn, String reason,
+			String totalExclVat, String totalVat, String totalInclVat) {
+
+		static CreditNoteResponse from(SupplierCreditNote c) {
+			return new CreditNoteResponse(c.getId(), c.number(), c.getSupplierRef(), c.getIssuedOn(), c.getReason(),
+					c.getTotalExclVat().toPlainString(), c.getTotalVat().toPlainString(), c.getTotalInclVat().toPlainString());
+		}
+	}
+
+	public record CreditLineRequest(
+			@NotNull(message = "La ligne est obligatoire.") Integer position,
+			@NotNull(message = "La quantité est obligatoire.")
+			@DecimalMin(value = "0", inclusive = false, message = "La quantité retournée doit être positive.")
+			@Digits(integer = 9, fraction = 3, message = "Quantité : 3 décimales au plus.")
+			BigDecimal quantity) {
+	}
+
+	public record SupplierCreditRequest(
+			@NotBlank(message = "Le n° de l'avoir du fournisseur est obligatoire.")
+			@Size(max = 50, message = "Le n° fait au plus 50 caractères.") String supplierRef,
+			@NotNull(message = "La date de l'avoir est obligatoire.") LocalDate issuedOn,
+			@NotBlank(message = "Le motif est obligatoire.")
+			@Size(max = 200, message = "Le motif fait au plus 200 caractères.") String reason,
+			@NotEmpty(message = "Retourne au moins une ligne.") List<@Valid @NotNull CreditLineRequest> lines) {
+	}
+
+	private static String qty(BigDecimal q) {
+		return q.signum() == 0 ? "0" : q.stripTrailingZeros().toPlainString();
 	}
 
 	public record SupplierPaymentResponse(Long id, String amount, LocalDate paidOn, SupplierPayment.Method method,

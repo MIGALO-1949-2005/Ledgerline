@@ -14,6 +14,7 @@ import dev.ledgerline.invoicing.Invoice;
 import dev.ledgerline.invoicing.Payment;
 import dev.ledgerline.payroll.Payslip;
 import dev.ledgerline.purchasing.PurchaseOrder;
+import dev.ledgerline.purchasing.SupplierCreditNote;
 import dev.ledgerline.purchasing.SupplierInvoice;
 import dev.ledgerline.purchasing.SupplierPayment;
 import dev.ledgerline.sales.Totals;
@@ -125,6 +126,17 @@ public class Bookkeeper {
 			.debit(PURCHASES, t.exclVat())
 			.debit(VAT_DEDUCTIBLE, t.vat())
 			.credit(SUPPLIERS, t.inclVat()));
+	}
+
+	// Avoir fournisseur : l'achat à l'envers pour ce qui est retourné. On doit moins au fournisseur (4411 au débit),
+	// la charge d'achat et la TVA à récupérer baissent d'autant.
+	public void supplierCredited(SupplierCreditNote c) {
+		SupplierInvoice f = c.getSupplierInvoice();
+		post(new JournalEntry(Journal.AC, c.getIssuedOn(), "Avoir fournisseur %s sur %s – %s".formatted(c.getSupplierRef(),
+				f.getSupplierRef(), f.getPartner().getName()), SourceType.AVOIR_FRS, c.getId())
+			.debit(SUPPLIERS, c.getTotalInclVat())
+			.credit(PURCHASES, c.getTotalExclVat())
+			.credit(VAT_DEDUCTIBLE, c.getTotalVat()));
 	}
 
 	// Règlement d'un fournisseur : notre dette (4411) diminue, l'argent sort de la banque ou de la caisse.

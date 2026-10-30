@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import dev.ledgerline.purchasing.PurchaseDtos.SupplierCreditRequest;
 import dev.ledgerline.purchasing.PurchaseDtos.SupplierInvoiceResponse;
 import dev.ledgerline.purchasing.PurchaseDtos.SupplierLedger;
 import dev.ledgerline.purchasing.PurchaseDtos.SupplierPaymentRequest;
@@ -29,6 +30,12 @@ public class SupplierInvoiceController {
 	}
 
 	// Payer un fournisseur : réservé à l'ADMIN (c'est de l'argent qui sort, cf. SecurityConfig).
+	@PostMapping("/api/supplier-invoices/{id}/credit-notes")
+	@ResponseStatus(HttpStatus.CREATED)
+	public SupplierInvoiceResponse creditNote(@PathVariable Long id, @Valid @RequestBody SupplierCreditRequest request) {
+		return service.creditNote(id, request);
+	}
+
 	@PostMapping("/api/supplier-invoices/{id}/payments")
 	@ResponseStatus(HttpStatus.CREATED)
 	public SupplierInvoiceResponse pay(@PathVariable Long id, @Valid @RequestBody SupplierPaymentRequest request) {

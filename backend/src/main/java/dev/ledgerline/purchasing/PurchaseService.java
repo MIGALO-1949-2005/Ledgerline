@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -16,9 +17,11 @@ import dev.ledgerline.partner.Partner;
 import dev.ledgerline.partner.PartnerRepository;
 import dev.ledgerline.product.Product;
 import dev.ledgerline.product.ProductRepository;
+import dev.ledgerline.purchasing.PurchaseDtos.CreditLineRequest;
 import dev.ledgerline.purchasing.PurchaseDtos.LineRequest;
 import dev.ledgerline.purchasing.PurchaseDtos.PurchaseRequest;
 import dev.ledgerline.purchasing.PurchaseDtos.PurchaseResponse;
+import dev.ledgerline.purchasing.PurchaseDtos.SupplierCreditRequest;
 import dev.ledgerline.purchasing.PurchaseDtos.SupplierInvoiceRequest;
 import dev.ledgerline.purchasing.PurchaseDtos.SupplierLedger;
 import dev.ledgerline.purchasing.PurchaseDtos.SupplierPaymentRequest;
@@ -135,6 +138,30 @@ public class PurchaseService {
 		SupplierPayment payment = f.pay(r.amount().setScale(2), paidOn, r.method(), reference);
 		supplierInvoices.flush(); // le paiement reçoit son id, dont l'écriture a besoin
 		bookkeeper.supplierPaid(payment);
+		return SupplierInvoiceResponse.from(f, LocalDate.now(clock));
+	}
+
+	// Saisir un avoir du fournisseur : les articles retournés sortent du stock, la dette baisse, l'écriture est passée.
+	// Verrou sur la facture : deux avoirs en même temps ne dépassent pas le reste à payer.
+	public SupplierInvoiceResponse creditNote(Long supplierInvoiceId, SupplierCreditRequest r) {
+		SupplierInvoice f = supplierInvoices.findByIdForUpdate(supplierInvoiceId)
+			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Facture fournisseur introuvable."));
+		String ref = r.supplierRef().trim();
+		if (f.getCreditNotes().stream().anyMatch(c -> c.getSupplierRef().equalsIgnoreCase(ref))) {
+			throw new BusinessRuleException("L'avoir n° %s est déjà saisi sur cette facture.".formatted(ref));
+		}
+		Map<Integer, BigDecimal> quantities = new java.util.TreeMap<>();
+		for (CreditLineRequest l : r.lines()) {
+			if (quantities.put(l.position(), l.quantity()) != null) {
+				throw new BusinessRuleException("Une ligne ne se retourne qu'une fois par avoir.");
+			}
+		}
+		SupplierCreditNote note = f.creditNote(ref, r.issuedOn(), r.reason().trim(), quantities);
+		Map<Product, BigDecimal> back = new java.util.HashMap<>();
+		note.getLines().forEach(l -> back.merge(l.getPurchaseLine().getProduct(), l.getQuantity(), BigDecimal::add));
+		stock.returnToSupplier(back, "Retour fournisseur %s (%s)".formatted(ref, f.getPurchaseOrder().number()));
+		supplierInvoices.flush(); // l'avoir reçoit son id, dont l'écriture a besoin
+		bookkeeper.supplierCredited(note);
 		return SupplierInvoiceResponse.from(f, LocalDate.now(clock));
 	}
 

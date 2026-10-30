@@ -43,6 +43,9 @@ const INVOICE: SupplierInvoice = {
   status: 'NON_PAYEE',
   overdue: false,
   payments: [],
+  credited: '0.00',
+  creditNotes: [],
+  returnable: [{ position: 1, reference: 'EX-TOLE-01', name: 'Tôle', unitCost: '52.00', received: '30', returned: '0' }],
 };
 
 describe('Achats', () => {
@@ -216,6 +219,50 @@ describe('Achats', () => {
       expect(el.querySelector('[role="status"]')?.textContent).toContain('il reste 872.00 à payer');
       expect(el.querySelector('table.supplier-payments tfoot')?.textContent).toContain('872.00');
       expect(el.querySelector<HTMLInputElement>('form.pay input[formControlName="amount"]')!.value).toBe('872.00');
+    });
+
+    it('records a supplier credit note for returned goods', async () => {
+      configure('MAGASINIER', PurchaseDetail);
+      const fixture = TestBed.createComponent(PurchaseDetail);
+      fixture.componentRef.setInput('id', 3);
+      fixture.detectChanges();
+      http.expectOne('/api/purchases/3').flush({ ...PURCHASE, status: 'RECUE', supplierInvoice: INVOICE });
+      await fixture.whenStable();
+      const el = fixture.nativeElement as HTMLElement;
+      const form = el.querySelector<HTMLFormElement>('form[aria-label="Avoir du fournisseur"]')!;
+      const set = (name: string, value: string) => ((form.elements.namedItem(name) as HTMLInputElement).value = value);
+      set('supplierRef', 'AV-2026-001');
+      set('reason', 'Tôles rayées');
+      set('qty-1', '2');
+      form.dispatchEvent(new Event('submit'));
+
+      const post = http.expectOne({ method: 'POST', url: '/api/supplier-invoices/1/credit-notes' });
+      expect(post.request.body).toMatchObject({ supplierRef: 'AV-2026-001', reason: 'Tôles rayées', lines: [{ position: 1, quantity: '2' }] });
+      post.flush({
+        ...INVOICE,
+        credited: '124.80',
+        remaining: '1747.20',
+        creditNotes: [{ id: 4, number: 'AVF-00004', supplierRef: 'AV-2026-001', issuedOn: '2026-10-27', reason: 'Tôles rayées', totalExclVat: '104.00', totalVat: '20.80', totalInclVat: '124.80' }],
+        returnable: [{ ...INVOICE.returnable[0], returned: '2' }],
+      });
+      await fixture.whenStable();
+      expect(el.querySelector('[role="status"]')?.textContent).toContain('Avoir enregistré : il reste 1747.20 à payer.');
+      expect(el.querySelector('table.credit-notes')?.textContent).toContain('AV-2026-001');
+      expect(el.querySelector('table.supplier-payments tfoot')?.textContent).toContain('124.80');
+    });
+
+    it('refuses a credit note without any returned quantity', async () => {
+      configure('ADMIN', PurchaseDetail);
+      const fixture = TestBed.createComponent(PurchaseDetail);
+      fixture.componentRef.setInput('id', 3);
+      fixture.detectChanges();
+      http.expectOne('/api/purchases/3').flush({ ...PURCHASE, status: 'RECUE', supplierInvoice: INVOICE });
+      await fixture.whenStable();
+      const el = fixture.nativeElement as HTMLElement;
+      el.querySelector('form[aria-label="Avoir du fournisseur"]')!.dispatchEvent(new Event('submit'));
+      await fixture.whenStable();
+      expect(el.querySelector('[role="alert"]')?.textContent).toContain('au moins une quantité retournée');
+      http.expectNone('/api/supplier-invoices/1/credit-notes');
     });
 
     it('lets only the admin pay a supplier', async () => {
