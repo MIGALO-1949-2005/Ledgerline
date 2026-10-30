@@ -4,9 +4,11 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import dev.ledgerline.BusinessRuleException;
 import dev.ledgerline.partner.Partner;
+import dev.ledgerline.sales.PricedLine;
 import dev.ledgerline.sales.Totals;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Entity;
@@ -54,6 +56,10 @@ public class SupplierInvoice {
 	@OrderBy("paidOn, id")
 	private List<SupplierPayment> payments = new ArrayList<>();
 
+	@OneToMany(mappedBy = "supplierInvoice", cascade = CascadeType.ALL)
+	@OrderBy("issuedOn, id")
+	private List<SupplierCreditNote> creditNotes = new ArrayList<>();
+
 	public enum Status { NON_PAYEE, PARTIELLE, PAYEE }
 
 	protected SupplierInvoice() {
@@ -83,8 +89,64 @@ public class SupplierInvoice {
 		return payments.stream().map(SupplierPayment::getAmount).reduce(BigDecimal.ZERO.setScale(2), BigDecimal::add);
 	}
 
+	// Ce que les avoirs du fournisseur ont retiré de la facture (TTC).
+	public BigDecimal credited() {
+		return creditNotes.stream().map(SupplierCreditNote::getTotalInclVat).reduce(BigDecimal.ZERO.setScale(2), BigDecimal::add);
+	}
+
 	public BigDecimal remaining() {
-		return totalInclVat.subtract(paid());
+		return totalInclVat.subtract(paid()).subtract(credited());
+	}
+
+	// Quantité d'une ligne de l'achat déjà retournée par des avoirs.
+	public BigDecimal returned(PurchaseLine line) {
+		return creditNotes.stream().flatMap(c -> c.getLines().stream())
+			.filter(l -> l.getPurchaseLine() == line)
+			.map(SupplierCreditLine::getQuantity)
+			.reduce(BigDecimal.ZERO, BigDecimal::add);
+	}
+
+	// La facture nette des retours, ligne par ligne : la base de la TVA récupérable.
+	public List<PricedLine> netLines() {
+		return purchaseOrder.getLines().stream()
+			.map(l -> (PricedLine) new NetLine(l.getQuantity().subtract(returned(l)), l.getUnitPrice(), l.getVatRate()))
+			.filter(l -> l.getQuantity().signum() > 0)
+			.toList();
+	}
+
+	record NetLine(BigDecimal getQuantity, BigDecimal getUnitPrice, BigDecimal getVatRate) implements PricedLine {
+	}
+
+	// Un avoir : des quantités retournées (par position de ligne). Jamais plus que ce qui a été reçu et pas encore
+	// retourné, ni plus que ce qui reste à payer.
+	// shortcut: le remboursement par le fournisseur (avoir sur une facture déjà payée) n'est pas géré ; à ajouter
+	// avec un « encaissement fournisseur » si le besoin vient.
+	SupplierCreditNote creditNote(String ref, LocalDate on, String reason, Map<Integer, BigDecimal> quantities) {
+		if (on.isBefore(issuedOn)) {
+			throw new BusinessRuleException("Un avoir ne peut pas être daté d'avant la facture du fournisseur.");
+		}
+		SupplierCreditNote note = new SupplierCreditNote(this, ref, on, reason);
+		for (Map.Entry<Integer, BigDecimal> e : quantities.entrySet()) {
+			PurchaseLine line = purchaseOrder.getLines().stream().filter(l -> l.getPosition() == e.getKey()).findFirst()
+				.orElseThrow(() -> new BusinessRuleException("Ligne %d introuvable sur l'achat.".formatted(e.getKey())));
+			BigDecimal left = line.getQuantity().subtract(returned(line));
+			if (e.getValue().compareTo(left) > 0) {
+				throw new BusinessRuleException("Ligne %d (%s) : %s au plus peut encore être retourné.".formatted(e.getKey(),
+						line.getProduct().getReference(), left.stripTrailingZeros().toPlainString()));
+			}
+			note.addLine(line, e.getValue());
+		}
+		note.computeTotals();
+		if (note.getTotalInclVat().compareTo(remaining()) > 0) {
+			throw new BusinessRuleException("Avoir trop élevé : %s TTC, mais il ne reste que %s à payer sur la facture %s."
+				.formatted(note.getTotalInclVat(), remaining(), supplierRef));
+		}
+		creditNotes.add(note);
+		return note;
+	}
+
+	public List<SupplierCreditNote> getCreditNotes() {
+		return creditNotes;
 	}
 
 	public Status status() {

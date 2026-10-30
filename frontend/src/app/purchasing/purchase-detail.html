@@ -89,6 +89,12 @@
           }
         </tbody>
         <tfoot>
+          @if (f.credited !== '0.00') {
+            <tr>
+              <th scope="row" colspan="3" class="num">Avoirs du fournisseur</th>
+              <td class="num">{{ f.credited }}</td>
+            </tr>
+          }
           <tr>
             <th scope="row" colspan="3" class="num">Reste à payer</th>
             <th class="num">{{ f.remaining }}</th>
@@ -119,6 +125,66 @@
             <input formControlName="reference" maxlength="100" placeholder="N° de virement, de chèque…" />
           </label>
           <button type="submit" [disabled]="busy()">Enregistrer le paiement</button>
+        </form>
+      }
+
+      @if (f.creditNotes.length) {
+        <h4>Avoirs du fournisseur</h4>
+        <table class="credit-notes">
+          <thead>
+            <tr>
+              <th scope="col">N° fournisseur</th>
+              <th scope="col">Date</th>
+              <th scope="col">Motif</th>
+              <th scope="col" class="num">TTC</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (c of f.creditNotes; track c.id) {
+              <tr>
+                <td>{{ c.supplierRef }} ({{ c.number }})</td>
+                <td>{{ c.issuedOn | date: 'dd/MM/yyyy' }}</td>
+                <td>{{ c.reason }}</td>
+                <td class="num">{{ c.totalInclVat }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+
+      @if (canEdit && f.status !== 'PAYEE') {
+        <h4>Saisir un avoir (articles retournés)</h4>
+        <form #creditForm class="credit" (submit)="$event.preventDefault(); createCreditNote(creditForm)" novalidate
+          aria-label="Avoir du fournisseur">
+          <div class="row">
+            <label>N° de l'avoir du fournisseur <input name="supplierRef" maxlength="50" placeholder="AV-2026-001" /></label>
+            <label>Date <input name="issuedOn" type="date" [value]="maxDate" [min]="f.issuedOn" [max]="maxDate" /></label>
+            <label>Motif <input name="reason" maxlength="200" placeholder="Articles abîmés, erreur de quantité…" /></label>
+          </div>
+          <table class="returnable">
+            <thead>
+              <tr>
+                <th scope="col">Produit</th>
+                <th scope="col" class="num">Reçu</th>
+                <th scope="col" class="num">Déjà retourné</th>
+                <th scope="col" class="num">À retourner</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (l of f.returnable; track l.position) {
+                <tr>
+                  <td>{{ l.reference }} – {{ l.name }}</td>
+                  <td class="num">{{ l.received }}</td>
+                  <td class="num">{{ l.returned }}</td>
+                  <td class="num">
+                    <input [name]="'qty-' + l.position" inputmode="decimal" [disabled]="left(l) <= 0"
+                      [attr.aria-label]="'Quantité retournée de ' + l.reference" class="small" />
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          <button type="submit" [disabled]="busy()">Enregistrer l'avoir</button>
         </form>
       }
     } @else if (canEdit) {

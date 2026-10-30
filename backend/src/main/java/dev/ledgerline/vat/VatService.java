@@ -86,7 +86,9 @@ public class VatService {
 			.sorted(Comparator.comparing(SupplierPayment::getPaidOn).thenComparing(SupplierPayment::getId, Comparator.nullsLast(Comparator.naturalOrder())))
 			.map(p -> new Settlement(p.getPaidOn(), p.getAmount()))
 			.toList();
-		return shareOf(f.getPurchaseOrder().getLines(), f.getTotalInclVat(), paid, from, to);
+		// Sur la facture nette des avoirs : les paiements finissent par en couvrir le TTC net, et donc sa TVA exacte.
+		// shortcut: un avoir sur une facture à plusieurs taux change un peu la répartition des paiements déjà faits.
+		return shareOf(f.netLines(), f.getTotalInclVat().subtract(f.credited()), paid, from, to);
 	}
 
 	// Chaque paiement « porte » la part de TVA de ce qu'il paie. Calcul cumulé pour ne perdre aucun centime :

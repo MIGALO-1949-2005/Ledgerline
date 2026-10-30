@@ -193,6 +193,18 @@ public class StockService {
 		return total;
 	}
 
+	// Appelé par PurchaseService DANS sa transaction : des articles rendus au fournisseur sortent du stock, au coût moyen.
+	// S'il en manque un seul, rien ne sort (et l'avoir est annulé avec).
+	public void returnToSupplier(Map<Product, BigDecimal> quantities, String reason) {
+		Map<Long, BigDecimal> needed = new TreeMap<>();
+		Map<Long, Product> byId = new TreeMap<>();
+		quantities.forEach((product, quantity) -> {
+			needed.merge(product.getId(), quantity, BigDecimal::add);
+			byId.putIfAbsent(product.getId(), product);
+		});
+		takeOut(needed, byId, (product, quantity) -> new StockMove(product, StockMove.Type.OUT, quantity, reason, null));
+	}
+
 	// Appelé par PurchaseService DANS sa transaction : une entrée par ligne d'achat, au coût d'achat de la ligne.
 	// Pas de contrôle de stock ici : une entrée ne peut jamais rendre le stock négatif.
 	// Verrou par produit (trié par id) : deux réceptions simultanées ne calculent pas le coût moyen en même temps.

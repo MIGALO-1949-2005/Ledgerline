@@ -13,6 +13,7 @@ import {
   SUPPLIER_STATUS_LABEL,
   SupplierInvoice,
   SupplierPaymentMethod,
+  ReturnableLine,
 } from './purchasing.service';
 
 const STEPS = ['BROUILLON', 'ENVOYEE', 'RECUE'] as const;
@@ -115,6 +116,44 @@ export class PurchaseDetail {
         this.error.set(err.message ?? err.supplierRef ?? err.issuedOn ?? 'Facture refusée par le serveur.');
       },
     });
+  }
+
+  // Ce qui peut encore être retourné sur une ligne (reçu − déjà retourné), pour borner la saisie.
+  protected left(line: ReturnableLine) {
+    return Number(line.received) - Number(line.returned);
+  }
+
+  // Les cases vides ou à 0 ne partent pas ; le serveur contrôle les quantités et le reste à payer.
+  protected createCreditNote(form: HTMLFormElement) {
+    const invoice = this.purchase()?.supplierInvoice;
+    if (!invoice || this.busy()) return;
+    const value = (name: string) => (form.elements.namedItem(name) as HTMLInputElement | null)?.value.trim() ?? '';
+    const lines = invoice.returnable
+      .map((l) => ({ position: l.position, quantity: value(`qty-${l.position}`) }))
+      .filter((l) => l.quantity !== '' && Number(l.quantity) > 0);
+    if (!value('supplierRef') || !value('reason') || lines.length === 0) {
+      this.error.set('N° de l’avoir, motif et au moins une quantité retournée sont obligatoires.');
+      return;
+    }
+    this.busy.set(true);
+    this.error.set('');
+    this.saved.set('');
+    this.purchasing
+      .creditNote(invoice.id, { supplierRef: value('supplierRef'), issuedOn: value('issuedOn'), reason: value('reason'), lines })
+      .subscribe({
+        next: (updated) => {
+          this.busy.set(false);
+          this.purchase.update((p) => (p ? { ...p, supplierInvoice: updated } : p));
+          this.resetPayForm(updated);
+          form.reset();
+          this.saved.set(`Avoir enregistré : il reste ${updated.remaining} à payer.`);
+        },
+        error: (e: HttpErrorResponse) => {
+          this.busy.set(false);
+          const err = e.error ?? {};
+          this.error.set(err.message ?? err.supplierRef ?? err.reason ?? err.lines ?? 'Avoir refusé par le serveur.');
+        },
+      });
   }
 
   private resetPayForm(invoice: SupplierInvoice) {

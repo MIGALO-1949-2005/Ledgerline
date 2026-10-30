@@ -63,7 +63,8 @@ public class FinanceService {
 		// Factures fournisseurs pas encore soldées.
 		jdbc.query("""
 				SELECT f.due_on, f.supplier_ref, p.name,
-				       f.total_incl_vat - coalesce((SELECT sum(amount) FROM supplier_payment s WHERE s.supplier_invoice_id = f.id), 0) AS remaining
+				       f.total_incl_vat - coalesce((SELECT sum(amount) FROM supplier_payment s WHERE s.supplier_invoice_id = f.id), 0)
+				         - coalesce((SELECT sum(total_incl_vat) FROM supplier_credit_note c WHERE c.supplier_invoice_id = f.id), 0) AS remaining
 				FROM supplier_invoice f JOIN partner p ON p.id = f.partner_id
 				WHERE f.due_on <= ?""", rs -> {
 			BigDecimal remaining = rs.getBigDecimal("remaining");
