@@ -164,11 +164,11 @@ class InvoiceControllerTests {
 	}
 
 	@Test
-	void magasinierCanReadButNotInvoiceOrCollect() throws Exception {
+	void magasinierNeitherReadsNorInvoicesNorCollects() throws Exception {
 		RequestPostProcessor magasinier = jwt().authorities(new SimpleGrantedAuthority("ROLE_MAGASINIER"));
 		invoice(magasinier).andExpect(status().isForbidden());
 		Long id = invoiceId();
-		mockMvc.perform(get("/api/invoices").with(magasinier)).andExpect(status().isOk());
+		mockMvc.perform(get("/api/invoices").with(magasinier)).andExpect(status().isForbidden());
 		mockMvc.perform(post("/api/invoices/" + id + "/payments").with(magasinier)
 			.contentType(MediaType.APPLICATION_JSON).content("{\"amount\":\"1\",\"method\":\"CARTE\"}"))
 			.andExpect(status().isForbidden());

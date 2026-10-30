@@ -204,7 +204,7 @@ describe('Ventes', () => {
     });
   });
 
-  it('lists orders with a link to their quote', async () => {
+  it('lists orders with their margin and delivery', async () => {
     signInAs('MAGASINIER');
     configure(Orders);
     const fixture = TestBed.createComponent(Orders);
@@ -266,8 +266,37 @@ describe('Ventes', () => {
     expect(rows[2].textContent).toContain('connue à la livraison'); // pas encore tout livré
     expect(rows[0].textContent).toContain('Livrée en partie');
     expect(rows[1].textContent).toContain('FAC-00007');
-    const link = (fixture.nativeElement as HTMLElement).querySelector('tbody a')!;
-    expect(link.textContent).toBe('DEV-00005');
-    expect(link.getAttribute('href')).toBe('/quotes/5');
+    // Le magasinier ne voit ni les devis ni les factures : leurs numéros sont du texte, pas des liens.
+    expect(rows[0].textContent).toContain('DEV-00005');
+    expect([...rows[0].querySelectorAll('a')].map((a) => a.textContent)).toEqual(['Livraisons']);
+    expect(rows[1].querySelector('a[href="/invoices/7"]')).toBeNull();
+  });
+
+  it('gives the commercial links to the quote and the invoice', async () => {
+    signInAs('COMMERCIAL');
+    configure(Orders);
+    const fixture = TestBed.createComponent(Orders);
+    http.expectOne('/api/orders').flush([
+      {
+        id: 2,
+        number: 'CMD-00002',
+        quoteId: 4,
+        quoteNumber: 'DEV-00004',
+        partnerName: 'Client Exemple Alpha',
+        createdAt: '2026-10-01T10:00:00+01:00',
+        totalInclVat: '120.00',
+        totalExclVat: '100.00',
+        costOfGoods: null,
+        margin: null,
+        marginRate: null,
+        invoices: [{ id: 7, number: 'FAC-00007' }],
+        delivery: 'AUCUNE',
+        stockAtDelivery: false,
+      },
+    ]);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('a[href="/quotes/4"]')?.textContent).toBe('DEV-00004');
+    expect(el.querySelector('a[href="/invoices/7"]')?.textContent).toBe('FAC-00007');
   });
 });

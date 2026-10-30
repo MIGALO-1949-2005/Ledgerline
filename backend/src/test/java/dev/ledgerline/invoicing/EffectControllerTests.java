@@ -157,10 +157,10 @@ class EffectControllerTests {
 	}
 
 	@Test
-	void aMagasinierCanReadThePortfolioButNotChangeIt() throws Exception {
+	void theMagasinierNeitherSeesNorChangesThePortfolio() throws Exception {
 		long id = pay("{\"amount\":\"120\",\"method\":\"CHEQUE\"}");
 		RequestPostProcessor magasinier = jwt().authorities(new SimpleGrantedAuthority("ROLE_MAGASINIER"));
-		mockMvc.perform(get("/api/effects").with(magasinier)).andExpect(status().isOk());
+		mockMvc.perform(get("/api/effects").with(magasinier)).andExpect(status().isForbidden());
 		mockMvc.perform(post("/api/effects/" + id + "/deposit").with(magasinier)).andExpect(status().isForbidden());
 	}
 

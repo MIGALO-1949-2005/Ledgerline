@@ -127,6 +127,26 @@ class SecurityTests {
 			.andExpect(status().isUnauthorized());
 	}
 
+	// Moindre privilège en lecture : chacun voit ce dont son métier a besoin, pas plus.
+	@Test
+	void eachRoleReadsOnlyWhatItsJobNeeds() throws Exception {
+		String commercial = "commercial.test@ledgerline.example", magasinier = "magasin.test@ledgerline.example";
+		for (String url : new String[] { "/api/quotes", "/api/invoices", "/api/reminders", "/api/effects" }) {
+			as(commercial, get(url)).andExpect(status().isOk());
+			as(magasinier, get(url)).andExpect(status().isForbidden());
+		}
+		for (String url : new String[] { "/api/purchases", "/api/supplier-invoices", "/api/manufacturing" }) {
+			as(magasinier, get(url)).andExpect(status().isOk());
+			as(commercial, get(url)).andExpect(status().isForbidden());
+		}
+		for (String url : new String[] { "/api/products", "/api/partners", "/api/orders", "/api/stock" }) {
+			as(commercial, get(url)).andExpect(status().isOk());
+			as(magasinier, get(url)).andExpect(status().isOk());
+		}
+		as(magasinier, get("/api/invoices/1/pdf")).andExpect(status().isForbidden());
+		as(commercial, get("/api/purchases/1")).andExpect(status().isForbidden());
+	}
+
 	@Test
 	void commercialAddsContactsButNotProducts() throws Exception {
 		as("commercial.test@ledgerline.example", postJson("/api/partners", PARTNER)).andExpect(status().isCreated());

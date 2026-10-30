@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { App } from './app';
+import { signInAs } from './testing';
 
 describe('App', () => {
   let http: HttpTestingController;
@@ -20,6 +21,30 @@ describe('App', () => {
     http.expectOne('/api/hello').flush({ message: 'Bonjour' });
     await fixture.whenStable();
     expect((fixture.nativeElement as HTMLElement).querySelector('p')?.textContent).toBe('Bonjour');
+  });
+
+  // Le menu suit les droits du serveur : on ne montre pas une page qui répondrait 403.
+  async function menuFor(role: 'COMMERCIAL' | 'MAGASINIER') {
+    signInAs(role);
+    const fixture = TestBed.createComponent(App);
+    http.expectOne('/api/hello').flush({ message: 'Bonjour' });
+    await fixture.whenStable();
+    sessionStorage.clear();
+    return [...(fixture.nativeElement as HTMLElement).querySelectorAll('nav a')].map((a) => a.textContent?.trim());
+  }
+
+  it('shows the commercial the sales, not the purchases', async () => {
+    const menu = await menuFor('COMMERCIAL');
+    expect(menu).toEqual(expect.arrayContaining(['Devis', 'Factures', 'Chèques et LCN', 'Commandes', 'Stock']));
+    expect(menu).not.toContain('Achats');
+    expect(menu).not.toContain('Fabrication');
+  });
+
+  it('shows the warehouse the purchases, not the invoices', async () => {
+    const menu = await menuFor('MAGASINIER');
+    expect(menu).toEqual(expect.arrayContaining(['Achats', 'Factures fournisseurs', 'Fabrication', 'Commandes', 'Stock']));
+    expect(menu).not.toContain('Devis');
+    expect(menu).not.toContain('Factures');
   });
 
   it('shows an error when the API is down', async () => {

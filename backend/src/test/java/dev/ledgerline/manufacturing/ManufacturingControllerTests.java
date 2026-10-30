@@ -161,11 +161,11 @@ class ManufacturingControllerTests {
 	}
 
 	@Test
-	void commercialCanReadButNotManufacture() throws Exception {
+	void commercialNeitherReadsNorManufactures() throws Exception {
 		RequestPostProcessor commercial = jwt().authorities(new SimpleGrantedAuthority("ROLE_COMMERCIAL"));
 		mockMvc.perform(put("/api/products/" + panel.getId() + "/bom").with(commercial)
 			.contentType(MediaType.APPLICATION_JSON).content("{\"lines\":[]}")).andExpect(status().isForbidden());
-		mockMvc.perform(get("/api/manufacturing").with(commercial)).andExpect(status().isOk());
+		mockMvc.perform(get("/api/manufacturing").with(commercial)).andExpect(status().isForbidden());
 	}
 
 }

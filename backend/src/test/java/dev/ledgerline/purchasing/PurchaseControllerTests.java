@@ -134,10 +134,10 @@ class PurchaseControllerTests {
 	}
 
 	@Test
-	void commercialCanReadButNotBuy() throws Exception {
+	void commercialNeitherReadsNorBuys() throws Exception {
 		RequestPostProcessor commercial = jwt().authorities(new SimpleGrantedAuthority("ROLE_COMMERCIAL"));
 		postAs(commercial, "/api/purchases", body(supplier.getId(), "1", "1")).andExpect(status().isForbidden());
-		mockMvc.perform(get("/api/purchases").with(commercial)).andExpect(status().isOk());
+		mockMvc.perform(get("/api/purchases").with(commercial)).andExpect(status().isForbidden());
 	}
 
 }
