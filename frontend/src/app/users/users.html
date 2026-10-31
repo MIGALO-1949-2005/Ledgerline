@@ -6,6 +6,7 @@
       <th scope="col">Nom</th>
       <th scope="col">Email</th>
       <th scope="col">Rôle</th>
+      <th scope="col">Actions</th>
     </tr>
   </thead>
   <tbody>
@@ -14,7 +15,31 @@
         <td>{{ u.name }}</td>
         <td>{{ u.email }}</td>
         <td>{{ roleLabel[u.role] }}</td>
+        <td>
+          @if (u.id !== me()?.id) {
+            <button type="button" (click)="openReset(u)">Réinitialiser le mot de passe</button>
+          }
+        </td>
       </tr>
+      @if (resetting()?.id === u.id) {
+        <tr>
+          <td colspan="4">
+            <form [formGroup]="resetForm" (ngSubmit)="resetPassword()" novalidate>
+              <label>
+                Nouveau mot de passe de {{ u.name }} (12 caractères min.)
+                <input formControlName="password" [type]="showResetPassword() ? 'text' : 'password'" autocomplete="new-password" [attr.aria-invalid]="!!resetError()" aria-describedby="err-reset" />
+                <span id="err-reset" class="error">{{ resetError() }}</span>
+              </label>
+              <label>
+                <input type="checkbox" [checked]="showResetPassword()" (change)="showResetPassword.set(!showResetPassword())" />
+                Afficher le mot de passe
+              </label>
+              <button type="submit">Enregistrer</button>
+              <button type="button" (click)="resetting.set(null)">Annuler</button>
+            </form>
+          </td>
+        </tr>
+      }
     }
   </tbody>
 </table>
