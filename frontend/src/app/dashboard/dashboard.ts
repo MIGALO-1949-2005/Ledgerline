@@ -2,6 +2,7 @@ import { DatePipe, formatDate } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../auth/auth.service';
+import { Icon } from '../icon';
 import { Dashboard as DashboardData, DashboardService, Finance, Forecast } from './dashboard.service';
 
 const MONTH_NAMES = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
@@ -18,7 +19,7 @@ export function monthLabel(month: string): string {
 
 @Component({
   selector: 'app-dashboard',
-  imports: [DatePipe, RouterLink],
+  imports: [DatePipe, Icon, RouterLink],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css',
 })
@@ -51,6 +52,31 @@ export class Dashboard {
         height,
         current: m.month === this.data()?.month,
       };
+    });
+  });
+
+  // Le mois survolé dans le graphique du CA : son montant s'affiche au-dessus de la barre.
+  protected readonly hovered = signal<number | null>(null);
+
+  // Évolution du CA par rapport au mois précédent, pour la pastille ↗ / ↘ (affichage seulement).
+  // null si le mois précédent est inconnu ou à zéro : pas de pourcentage inventé.
+  protected readonly revenueTrend = computed(() => {
+    const d = this.data();
+    const months = d?.revenueByMonth ?? [];
+    const i = months.findIndex((m) => m.month === d?.month);
+    const previous = i > 0 ? Number(months[i - 1].exclVat) : 0;
+    if (i <= 0 || previous === 0) return null;
+    const percent = ((Number(months[i].exclVat) - previous) / previous) * 100;
+    return { down: percent < 0, label: `${percent >= 0 ? '+' : '−'}${Math.abs(percent).toFixed(1).replace('.', ',')} %` };
+  });
+
+  // Mini-graphique de la carte « Chiffre d'affaires » : les 12 mois, en barres de 0 à 28 px.
+  protected readonly spark = computed(() => {
+    const months = this.data()?.revenueByMonth ?? [];
+    const max = Math.max(...months.map((m) => Number(m.exclVat)), 0);
+    return months.map((m, i) => {
+      const height = max > 0 ? Math.max((Number(m.exclVat) / max) * 28, 2) : 2;
+      return { x: i * 6, y: 30 - height, height, current: m.month === this.data()?.month };
     });
   });
 
