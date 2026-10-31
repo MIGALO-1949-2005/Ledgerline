@@ -37,7 +37,7 @@
   - `src/main/resources/db/migration/` — migrations Flyway (`V1` produits → `V34` immobilisations ; on ajoute, on ne modifie jamais)
   - `src/test/java/dev/ledgerline/` — tests JUnit
 - `frontend/` — écran Angular (lancer avec `npm start`, tests avec `npx ng test`)
-- `frontend/src/styles.css` (+ `.postcssrc.json`) — Tailwind CSS v4 : couleurs de l'appli dans `@theme`, style commun des formulaires, boutons et tableaux dans `@layer base`, classes partagées `.error` et `.hint`
+- `frontend/src/styles.css` (+ `.postcssrc.json`) — Tailwind CSS v4 : couleurs de l'appli dans `@theme`, style commun des formulaires, boutons et tableaux dans `@layer base`, classes partagées `.error` et `.hint` ; `app/icon.ts` + `app/icons.ts` — icônes Lucide en SVG (licence ISC)
   - `src/app/app.ts` / `app.html` — cadre de l'appli : titre, message de `/api/hello`, menu, `<router-outlet>`
   - `src/app/app.routes.ts` — adresses des pages (`/login`, `/dashboard`, `/account`, `/users`, `/products`, `/contacts`, `/quotes`, `/quotes/:id`, `/orders`, `/orders/:id/deliveries`, `/invoices`, `/invoices/:id`, `/reminders`, `/effects`, `/audit`, `/vat`, `/accounting`, `/purchases`, `/purchases/:id`, `/supplier-invoices`, `/manufacturing`, `/stock`, `/inventory`, `/bank`, `/emails`, `/payroll`), protégées par `authGuard` ; l'accueil dépend du rôle (tableau de bord ou stock)
   - `src/app/auth/` — connexion : `auth.service.ts` (utilisateur affiché ; le jeton reste dans le cookie HttpOnly), `auth.interceptor.ts` (gère 401), `auth.guard.ts` (`authGuard`, `roleGuard`, `homeFor`), page `login`
