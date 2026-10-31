@@ -79,3 +79,4 @@ Cocher chaque étape une fois faite ET comprise.
 - [x] **36. Afficher le mot de passe** : case « Afficher le mot de passe » sous les champs (connexion, Mon compte, création de compte), décochée par défaut. Concepts : liaison de propriété (`[type]`), signal, confort contre discrétion.
 - [ ] **37. Un vrai look (Tailwind CSS)**
   - [x] **37a. Installer Tailwind et poser les bases** : Tailwind v4 (PostCSS), couleurs dans `@theme`, style commun des formulaires, boutons et tableaux, doublons retirés des CSS des pages. Concepts : classes utilitaires, Preflight (remise à zéro), `@theme` et `@layer`.
+  - [x] **37b. Menu latéral** : barre à gauche en 4 groupes (Ventes, Achats et stock, Comptabilité, Administration) selon le rôle, utilisateur et déconnexion en bas ; l'état de l'API n'apparaît que s'il y a une panne. Concepts : grid, position sticky, regroupement.
