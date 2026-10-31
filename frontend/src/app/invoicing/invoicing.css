@@ -1,44 +1,14 @@
+/* Tableaux, badges d'état et messages : le style commun est dans styles.css. Ici, seulement la mise en page de la facturation. */
 table {
-  border-collapse: collapse;
   margin-bottom: 1.2rem;
-}
-
-th,
-td {
-  border-bottom: 1px solid #ddd;
-  padding: 0.4rem 0.8rem;
-  text-align: left;
 }
 
 .num {
   text-align: right;
 }
 
-.badge {
-  border-radius: 999px;
-  font-size: 0.8rem;
-  margin-right: 0.3rem;
-  padding: 0.1rem 0.6rem;
-  background: #eee;
-}
-
-.badge[data-status='PARTIELLE'] {
-  background: #fff2cc;
-  color: #6b4e00;
-}
-
-.badge[data-status='PAYEE'] {
-  background: #dff3e4;
-  color: #1d5c2c;
-}
-
-.badge.late {
-  background: #fde2e1;
-  color: #8a1c14;
-}
-
 .warn {
-  color: #8a1c14;
+  color: var(--color-danger-dark);
 }
 
 .row {
@@ -57,23 +27,15 @@ label {
 label.inline {
   display: inline-flex;
   flex-direction: row;
+  align-items: center;
   gap: 0.3rem;
   margin-left: 1rem;
 }
 
-.ok {
-  color: #1d5c2c;
-}
-
-.badge[data-status='ANNULEE'] {
-  background: #e9e9e9;
-  color: #555;
-  text-decoration: line-through;
-}
-
+/* Un avoir émis : encadré discret à gauche. */
 .credit {
-  background: #f4f4f4;
-  border-left: 4px solid #999;
+  background: #f1f5f9;
+  border-left: 4px solid #94a3b8;
   padding: 0.5rem 0.8rem;
 }
 
@@ -82,9 +44,13 @@ label.inline {
 }
 
 button.danger {
-  background: #b00020;
-  border: 1px solid #b00020;
+  background: var(--color-danger);
+  border-color: var(--color-danger);
   color: #fff;
+}
+
+button.danger:hover:not(:disabled) {
+  background: var(--color-danger-dark);
 }
 
 .sr-only {
@@ -99,10 +65,15 @@ button.danger {
 button.sort {
   background: none;
   border: 0;
+  color: inherit;
   cursor: pointer;
   font: inherit;
-  font-weight: bold;
   padding: 0;
+}
+
+button.sort:hover:not(:disabled) {
+  background: none;
+  color: var(--color-primary);
 }
 
 th[aria-sort='ascending'] button.sort::after {
@@ -111,20 +82,4 @@ th[aria-sort='ascending'] button.sort::after {
 
 th[aria-sort='descending'] button.sort::after {
   content: ' ▼';
-}
-
-.badge[data-effect='EN_PORTEFEUILLE'],
-.badge[data-effect='REMIS'] {
-  background: #fff2cc;
-  color: #6b4e00;
-}
-
-.badge[data-effect='ENCAISSE'] {
-  background: #dff3e4;
-  color: #1d5c2c;
-}
-
-.badge[data-effect='IMPAYE'] {
-  background: #fde2e1;
-  color: #8a1c14;
 }

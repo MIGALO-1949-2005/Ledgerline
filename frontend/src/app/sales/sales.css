@@ -1,39 +1,10 @@
+/* Tableaux, badges d'état et messages : le style commun est dans styles.css. Ici, seulement la mise en page des ventes. */
 table {
-  border-collapse: collapse;
   margin-bottom: 1.5rem;
-}
-
-th,
-td {
-  border-bottom: 1px solid #ddd;
-  padding: 0.4rem 0.8rem;
-  text-align: left;
 }
 
 .num {
   text-align: right;
-}
-
-.status {
-  border-radius: 999px;
-  font-size: 0.8rem;
-  padding: 0.1rem 0.6rem;
-  background: #eee;
-}
-
-.status[data-status='ENVOYE'],
-.status[data-status='ENVOYEE'] {
-  background: #e3ecff;
-}
-
-.status[data-status='ACCEPTE'] {
-  background: #fff2cc;
-}
-
-.status[data-status='COMMANDE'],
-.status[data-status='RECUE'],
-.status[data-status='TERMINE'] {
-  background: #dff3e4;
 }
 
 form,
@@ -45,7 +16,6 @@ fieldset {
 }
 
 fieldset {
-  border: 1px solid #ddd;
   padding: 0.8rem;
 }
 
@@ -69,29 +39,33 @@ label {
   margin: 1rem 0;
 }
 
+/* Les étapes d'un devis (brouillon → envoyé → accepté → commandé). */
 .steps {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.4rem;
   list-style: none;
   padding: 0;
 }
 
 .steps li {
-  border: 1px solid #ccc;
+  border: 1px solid var(--color-line);
   border-radius: 999px;
-  color: #666;
+  color: var(--color-muted);
   font-size: 0.85rem;
   padding: 0.2rem 0.8rem;
 }
 
 .steps li.done {
-  background: #dff3e4;
-  border-color: #8cc79a;
-  color: #1d5c2c;
+  background: var(--color-success-soft);
+  border-color: transparent;
+  color: var(--color-success);
 }
 
 .steps li[aria-current='step'] {
-  font-weight: bold;
+  border-color: var(--color-primary);
+  color: var(--color-primary-dark);
+  font-weight: 600;
 }
 
 .sr-only {
@@ -109,34 +83,22 @@ form.line {
 }
 
 .rate {
-  color: #666;
+  color: var(--color-muted);
   font-size: 0.8rem;
 }
 
 .loss {
-  color: #b00020;
+  color: var(--color-danger);
 }
 
 .unknown {
-  color: #999;
+  color: var(--color-muted);
   font-style: italic;
 }
 
-.status[data-delivery='PARTIELLE'] {
-  background: #fff2cc;
-}
-
-.status[data-delivery='COMPLETE'] {
-  background: #dff3e4;
-}
-
-.ok {
-  color: #1d5c2c;
-}
-
-/* Ligne entièrement livrée : le reste « 0 » s'efface un peu. */
+/* Ligne entièrement livrée : le reste « 0 » passe en vert. */
 td.done {
-  color: #1d5c2c;
+  color: var(--color-success);
 }
 
 /* Le badge de livraison et le lien « Livraisons » ne doivent pas se coller. */
@@ -152,20 +114,13 @@ td.done {
 }
 
 .warn {
-  color: #8a1c14;
-}
-
-.status[data-supplier='PARTIELLE'] {
-  background: #fff2cc;
-}
-
-.status[data-supplier='PAYEE'] {
-  background: #dff3e4;
+  color: var(--color-danger-dark);
 }
 
 label.inline {
   display: inline-flex;
   flex-direction: row;
+  align-items: center;
   gap: 0.3rem;
 }
 

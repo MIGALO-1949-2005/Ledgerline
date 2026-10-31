@@ -89,6 +89,8 @@
   }
   button[type="submit"]:hover:not(:disabled) { background: var(--color-primary-dark); }
   button:disabled { opacity: 0.6; cursor: not-allowed; }
+  /* Deux boutons côte à côte (ou un bouton et « Envoyer par e-mail ») ne se collent pas. */
+  :is(button, app-send-email) + :is(button, app-send-email) { margin-left: 0.5rem; }
 
   /* Focus visible au clavier sur tout ce qui est cliquable. */
   :focus-visible {
@@ -108,7 +110,9 @@
     text-align: left;
     white-space: nowrap; /* « FAC-00541 » ou un montant ne se coupent jamais en deux lignes */
   }
-  th { font-weight: 500; color: var(--color-muted); background: var(--color-page); font-size: 0.85rem; }
+  th { font-weight: 600; }
+  /* En-têtes de colonnes : discrets ; un total (tfoot) ou un titre de ligne garde la couleur du texte. */
+  thead th { font-weight: 500; color: var(--color-muted); background: var(--color-page); font-size: 0.85rem; }
   tbody tr { transition: background-color 150ms; }
   tbody tr:hover { background: var(--color-info-soft); }
 
@@ -118,7 +122,7 @@
 
   /* Écran étroit (le menu prend 240 px) : un tableau trop large défile sur le côté au lieu de dépasser. */
   @media (max-width: 1023px) {
-    table { display: block; max-width: 100%; overflow-x: auto; }
+    table { display: block; width: fit-content; max-width: 100%; overflow-x: auto; }
   }
 
   fieldset { border: 1px solid var(--color-line); border-radius: 0.375rem; padding: 0.5rem 0.75rem; }
@@ -131,6 +135,42 @@
   .error { color: var(--color-danger); }
   .ok { color: var(--color-success); }
   .hint { color: var(--color-muted); font-size: 0.85rem; }
+  /* Badges d'état (devis, factures, livraisons, effets, stock) : 4 sens seulement, partout les mêmes.
+     Neutre (gris) par défaut ; info = bleu ; à surveiller = ambre ; terminé = vert ; problème = rouge. */
+  :is(.badge, .status) {
+    display: inline-block;
+    margin-right: 0.3rem;
+    padding: 0.1rem 0.6rem;
+    border-radius: 999px;
+    background: #f1f5f9;
+    color: #334155;
+    font-size: 0.8rem;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  :is(.badge, .status):is([data-status='ENVOYE'], [data-status='ENVOYEE']) {
+    background: var(--color-primary-soft);
+    color: var(--color-primary-dark);
+  }
+  :is(.badge, .status):is([data-status='ACCEPTE'], [data-status='PARTIELLE'], [data-delivery='PARTIELLE'],
+      [data-supplier='PARTIELLE'], [data-effect='EN_PORTEFEUILLE'], [data-effect='REMIS'], .bas) {
+    background: var(--color-warning-soft);
+    color: var(--color-warning);
+  }
+  :is(.badge, .status):is([data-status='COMMANDE'], [data-status='RECUE'], [data-status='TERMINE'],
+      [data-status='PAYEE'], [data-delivery='COMPLETE'], [data-supplier='PAYEE'], [data-effect='ENCAISSE']) {
+    background: var(--color-success-soft);
+    color: var(--color-success);
+  }
+  :is(.badge, .status):is(.late, [data-effect='IMPAYE'], .rupture) {
+    background: var(--color-danger-soft);
+    color: var(--color-danger-dark);
+  }
+  :is(.badge, .status)[data-status='ANNULEE'] {
+    color: var(--color-muted);
+    text-decoration: line-through;
+  }
+
   /* Total d'un tableau ou d'un document : souligné d'un double trait, la convention des comptables. */
   .ledger-total { font-weight: 600; border-bottom: 3px double var(--color-ink); padding-bottom: 1px; }
 }
