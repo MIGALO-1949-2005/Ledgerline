@@ -153,6 +153,18 @@ class DashboardControllerTests {
 	}
 
 	@Test
+	void eachMonthAlsoGivesInvoicedCollectedAndOutstandingAtMonthEnd() throws Exception {
+		backdate(invoiced("5"), EMPTY_MONTH.minusMonths(3)); // 50.00 HT, 60.00 TTC, en décembre 2000
+
+		List<Map<String, String>> months = JsonPath.read(dashboard(EMPTY_MONTH), "$.revenueByMonth");
+		assertThat(months.get(7)).containsEntry("month", "2000-11").containsEntry("outstanding", "0.00");
+		assertThat(months.get(8)).containsEntry("inclVat", "60.00").containsEntry("collected", "0.00")
+			.containsEntry("outstanding", "60.00").containsEntry("margin", "0.00");
+		// Rien payé ensuite : le reste à encaisser se reporte de mois en mois.
+		assertThat(months.get(11)).containsEntry("inclVat", "0.00").containsEntry("outstanding", "60.00");
+	}
+
+	@Test
 	void topProductsOfTheMonth() throws Exception {
 		backdate(invoiced("2"), EMPTY_MONTH);
 		backdate(invoiced("4"), EMPTY_MONTH);

@@ -9,10 +9,25 @@ import { signInAs } from '../testing';
 import { Dashboard, monthLabel } from './dashboard';
 import { Dashboard as DashboardData, Finance, Forecast } from './dashboard.service';
 
+// Septembre (i = 8) puis octobre (i = 9), le mois affiché ; les autres mois sont vides.
 const MONTHS = Array.from({ length: 12 }, (_, i) => {
   const m = String(i + 1).padStart(2, '0');
-  return { month: `2026-${m}`, exclVat: i === 9 ? '3466.25' : i === 8 ? '1000.00' : '0.00' };
+  if (i === 9) return { month: `2026-${m}`, exclVat: '3466.25', inclVat: '4159.50', collected: '1547.50', outstanding: '2612.00', margin: '345.61' };
+  if (i === 8) return { month: `2026-${m}`, exclVat: '1000.00', inclVat: '1200.00', collected: '2500.00', outstanding: '1000.00', margin: '300.00' };
+  return { month: `2026-${m}`, exclVat: '0.00', inclVat: '0.00', collected: '0.00', outstanding: '0.00', margin: '0.00' };
 });
+
+// Les dernières factures (le tableau du bas).
+const RECENT = {
+  content: [
+    { id: 7, number: 'FAC-00007', orderId: 4, orderNumber: 'CMD-00004', partnerName: 'Client Exemple Gamma', issuedOn: '2026-10-25', dueOn: '2026-11-24', totalInclVat: '547.50', paid: '0.00', remaining: '547.50', status: 'NON_PAYEE', overdue: false },
+    { id: 6, number: 'FAC-00006', orderId: 38, orderNumber: 'CMD-00038', partnerName: 'Client Exemple Alpha', issuedOn: '2026-10-25', dueOn: '2026-11-24', totalInclVat: '3612.00', paid: '1100.00', remaining: '2512.00', status: 'PARTIELLE', overdue: false },
+  ],
+  page: 0,
+  size: 20,
+  totalElements: 2,
+  totalPages: 1,
+};
 
 const DATA: DashboardData = {
   month: '2026-10',
@@ -88,6 +103,8 @@ describe('Tableau de bord', () => {
       http.expectOne('/api/dashboard/forecast').flush(forecast);
     }
     await fixture.whenStable();
+    for (const r of http.match((r) => r.url === '/api/invoices')) r.flush(RECENT);
+    await fixture.whenStable();
     return { fixture, el };
   }
 
@@ -96,44 +113,70 @@ describe('Tableau de bord', () => {
     expect(monthLabel('2025-02')).toBe('févr. 25');
   });
 
-  it('shows the key figures exactly as the server sent them', async () => {
+  it('shows the 4 big figures and the activity strip exactly as the server sent them', async () => {
     const { el } = await setup();
-    const cards = el.querySelector('.cards')!.textContent!;
-    expect(cards).toContain('3466.25');
-    expect(cards).toContain('2612.00');
-    expect(cards).toContain('345.61');
-    expect(cards).toContain('sur 1 commande(s)');
-    expect(cards).toContain('4791.61');
+    const kpis = el.querySelector('.kpis')!.textContent!;
+    for (const v of ['3466.25', '1547.50', '2612.00', '345.61', 'sur 1 commande(s)']) expect(kpis).toContain(v);
+    expect(el.querySelector('.cards.strip')!.textContent).toContain('4791.61');
     expect(el.querySelectorAll('.card.alert').length).toBe(1); // 1 facture en retard, 0 alerte de stock
   });
 
-  it('draws 12 bars, the tallest for the best month, the chosen month highlighted', async () => {
+  it('gives each big figure its trend against the previous month, green only when it is good news', async () => {
     const { el } = await setup();
-    const bars = [...el.querySelectorAll<SVGRectElement>('section[aria-labelledby="chart-title"] svg rect')];
-    expect(bars.length).toBe(12);
-    const heights = bars.map((b) => Number(b.getAttribute('height')));
-    expect(Math.max(...heights)).toBe(heights[9]);
-    expect(heights[0]).toBe(0);
-    expect(bars[9].classList).toContain('current');
-    expect(el.querySelector('section[aria-labelledby="chart-title"] details tbody')?.textContent).toContain('3466.25');
+    const trends = [...el.querySelectorAll('.kpi')].map((k) => k.querySelector('.trend')!);
+    expect(trends.map((t) => t.textContent!.trim())).toEqual(['+246,6 %', '−38,1 %', '+161,2 %', '+15,2 %']);
+    // Encaissé en baisse : mauvais ; reste à encaisser en hausse : mauvais aussi (plus d'argent dû).
+    expect(trends.map((t) => t.classList.contains('bad'))).toEqual([false, true, true, false]);
+    const spark = [...el.querySelectorAll('.kpi')[0].querySelectorAll('.spark rect')];
+    expect(spark).toHaveLength(8); // les 8 derniers mois, comme la maquette
+    expect(spark.map((r) => r.classList.contains('current'))).toEqual([false, false, false, false, false, false, false, true]);
   });
 
-  it('shows the revenue trend against the previous month, with an arrow', async () => {
+  it('draws invoiced and collected for 12 months, on the same scale', async () => {
     const { el } = await setup();
-    const trend = el.querySelector('.trend')!;
-    expect(trend.textContent).toContain('+246,6 %'); // 1000.00 → 3466.25
-    expect(trend.classList).not.toContain('down');
-    expect(el.querySelectorAll('.spark rect').length).toBe(12);
+    const section = el.querySelector('section[aria-labelledby="chart-title"]')!;
+    const invoiced = [...section.querySelectorAll<SVGRectElement>('rect.invoiced')].map((b) => Number(b.getAttribute('height')));
+    const collected = [...section.querySelectorAll<SVGRectElement>('rect.collected')];
+    expect(invoiced).toHaveLength(12);
+    expect(collected).toHaveLength(12);
+    expect(Math.max(...invoiced)).toBe(invoiced[9]); // 4159.50 TTC, le plus grand montant
+    expect(Number(collected[8].getAttribute('height'))).toBeGreaterThan(Number(collected[9].getAttribute('height')));
+    expect(collected[9].classList).toContain('current');
+    const table = section.querySelector('details tbody')!.textContent!;
+    for (const v of ['3466.25', '4159.50', '1547.50']) expect(table).toContain(v);
   });
 
-  it('shows the amount above the hovered bar and dims the others', async () => {
+  it('shows the amounts of the hovered month and dims the others', async () => {
     const { fixture, el } = await setup();
-    const bars = [...el.querySelectorAll<SVGRectElement>('section[aria-labelledby="chart-title"] svg rect')];
-    bars[9].dispatchEvent(new MouseEvent('mouseenter'));
+    const section = el.querySelector('section[aria-labelledby="chart-title"]')!;
+    section.querySelectorAll('rect.hit')[9].dispatchEvent(new MouseEvent('mouseenter'));
     await fixture.whenStable();
-    expect(el.querySelector('.tip')?.textContent?.trim()).toBe('3466.25');
-    expect(bars[0].classList).toContain('dim');
-    expect(bars[9].classList).not.toContain('dim');
+    const tip = section.querySelector('.tip')!.textContent!;
+    expect(tip).toContain('facturé 4159.50');
+    expect(tip).toContain('encaissé 1547.50');
+    const months = section.querySelectorAll('g.month');
+    expect(months[0].classList).toContain('dim');
+    expect(months[9].classList).not.toContain('dim');
+  });
+
+  it('lists the latest invoices with their status and a link', async () => {
+    const { el } = await setup();
+    const rows = [...el.querySelectorAll('section.recent tbody tr')];
+    expect(rows).toHaveLength(2);
+    expect(rows[1].textContent).toContain('FAC-00006');
+    expect(rows[1].textContent).toContain('Partiellement payée');
+    expect(rows[1].textContent).toContain('2512.00');
+    expect(rows[1].querySelector('a')?.getAttribute('href')).toBe('/invoices/6');
+  });
+
+  it('searches the latest invoices from the top bar', async () => {
+    const { el } = await setup();
+    const input = el.querySelector<HTMLInputElement>('.topbar input[type="search"]')!;
+    input.value = 'Alpha';
+    input.dispatchEvent(new Event('input'));
+    await new Promise((r) => setTimeout(r, 350)); // attente avant d'interroger le serveur
+    const req = http.expectOne((r) => r.url === '/api/invoices' && r.params.get('q') === 'Alpha');
+    expect(req.request.params.get('sort')).toBe('issuedOn');
   });
 
   it('shows top products with proportional bars', async () => {
@@ -176,12 +219,17 @@ describe('Tableau de bord', () => {
     const section = el.querySelector('section.forecast')!;
     expect(section.querySelector('[role="status"]')?.textContent).toContain('Point le plus bas : -800.00 le 12/11/2026');
     expect(section.querySelector('[role="status"]')?.textContent).toContain('dans le rouge');
-    const bars = [...section.querySelectorAll('svg rect')];
-    expect(bars).toHaveLength(3);
-    expect(bars.map((b) => b.classList.contains('negative'))).toEqual([false, true, false]);
-    // Zéro à 10 + 1200 / 2000 × 160 = 106 : la barre positive finit sur la ligne, la négative en part.
-    expect(Number(bars[0].getAttribute('y')) + Number(bars[0].getAttribute('height'))).toBeCloseTo(106);
-    expect(Number(bars[1].getAttribute('y'))).toBeCloseTo(106);
+    const columns = [...section.querySelectorAll('g.col')];
+    expect(columns).toHaveLength(3);
+    expect(columns.map((c) => c.classList.contains('negative'))).toEqual([false, true, false]);
+    // Sans survol, la semaine la plus basse est mise en avant, avec son solde dans la pastille.
+    expect(columns.map((c) => c.classList.contains('highlighted'))).toEqual([false, true, false]);
+    expect(section.querySelector('.tip.pill')?.textContent?.trim()).toBe('-800.00');
+    // Zéro à 10 + 1200 / 2000 × 160 = 106 : les points d'un solde positif sont au-dessus, ceux d'un négatif en dessous.
+    const ys = (c: Element) => [...c.querySelectorAll('rect.pip')].map((r) => Number(r.getAttribute('y')));
+    expect(ys(columns[0]).every((y) => y < 106)).toBe(true);
+    expect(ys(columns[1]).every((y) => y > 106)).toBe(true);
+    expect(ys(columns[0]).length).toBeGreaterThan(ys(columns[2]).length); // 1200 > 400
     expect(section.querySelector('table.weeks tbody tr.late')?.textContent).toContain('-800.00');
   });
 
