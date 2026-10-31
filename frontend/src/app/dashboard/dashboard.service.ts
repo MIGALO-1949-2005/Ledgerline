@@ -1,6 +1,15 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 
+export interface MonthFigures {
+  month: string;
+  exclVat: string;
+  inclVat: string;
+  collected: string;
+  outstanding: string;
+  margin: string;
+}
+
 export interface Dashboard {
   month: string;
   revenueExclVat: string;
@@ -10,7 +19,8 @@ export interface Dashboard {
   orders: number;
   quotesWaiting: number;
   stockAlerts: number;
-  revenueByMonth: { month: string; exclVat: string }[];
+  // 12 mois : CA HT, facturé TTC, encaissé, reste à encaisser en fin de mois, marge brute (textes exacts du serveur).
+  revenueByMonth: MonthFigures[];
   topProducts: { reference: string; name: string; quantity: string; exclVat: string }[];
   grossMargin: string; // marge des commandes du mois dont le coût est connu
   marginOrders: number; // combien de commandes comptent dans cette marge
