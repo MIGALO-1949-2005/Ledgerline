@@ -18,7 +18,10 @@ describe('Users', () => {
     http = TestBed.inject(HttpTestingController);
     const fixture = TestBed.createComponent(Users);
     const el = fixture.nativeElement as HTMLElement;
-    http.expectOne('/api/users').flush([{ id: 1, name: 'Administrateur', email: 'admin@ledgerline.example', role: 'ADMIN' }]);
+    http.expectOne('/api/users').flush([
+      { id: 1, name: 'Administrateur', email: 'admin@ledgerline.example', role: 'ADMIN' },
+      { id: 2, name: 'Vendeur', email: 'vendeur@ledgerline.example', role: 'COMMERCIAL' },
+    ]);
     await fixture.whenStable();
     return { fixture, el };
   }
@@ -68,5 +71,27 @@ describe('Users', () => {
     http.expectOne({ method: 'POST', url: '/api/users' }).flush({ message: 'Cet email est déjà utilisé.' }, { status: 409, statusText: 'Conflict' });
     await fixture.whenStable();
     expect(el.querySelector('#err-email')?.textContent).toBe('Cet email est déjà utilisé.');
+  });
+
+  it('resets the password of another account, never of the connected one', async () => {
+    const { fixture, el } = await setup();
+    const buttons = [...el.querySelectorAll<HTMLButtonElement>('tbody button')];
+    expect(buttons.length).toBe(1); // l'admin connecté (id 1) n'a pas le bouton
+    buttons[0].click();
+    await fixture.whenStable();
+
+    const form = el.querySelector<HTMLFormElement>('tbody form')!;
+    const input = form.querySelector<HTMLInputElement>('[formControlName="password"]')!;
+    expect(input.type).toBe('password');
+    input.value = 'provisoire-mot-de-passe';
+    input.dispatchEvent(new Event('input'));
+    form.dispatchEvent(new Event('submit'));
+
+    const post = http.expectOne({ method: 'POST', url: '/api/users/2/password' });
+    expect(post.request.body).toEqual({ password: 'provisoire-mot-de-passe' });
+    post.flush(null, { status: 204, statusText: 'No Content' });
+    await fixture.whenStable();
+    expect(el.querySelector('tbody form')).toBeNull();
+    expect(el.querySelector('[role="status"]')?.textContent).toContain('Mot de passe de Vendeur changé');
   });
 });

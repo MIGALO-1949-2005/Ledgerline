@@ -75,6 +75,7 @@ class RealServerSecurityTests {
 	@Test
 	void aMissingRoleIsA403NotA401() throws Exception {
 		assertThat(post("/api/products", "Authorization", "Bearer " + token("COMMERCIAL")).statusCode()).isEqualTo(403);
+		assertThat(post("/api/users/1/password", "Authorization", "Bearer " + token("COMMERCIAL")).statusCode()).isEqualTo(403);
 	}
 
 	@Test

@@ -20,4 +20,8 @@ export class UsersService {
   create(user: NewUser) {
     return this.http.post<User>('/api/users', user);
   }
+
+  resetPassword(id: number, password: string) {
+    return this.http.post<void>(`/api/users/${id}/password`, { password });
+  }
 }
