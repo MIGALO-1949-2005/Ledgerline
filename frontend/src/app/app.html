@@ -4,10 +4,17 @@
 
 @if (auth.user(); as user) {
   <div class="min-h-screen md:grid md:grid-cols-[15rem_1fr]">
-    <aside class="flex flex-col border-line bg-surface md:sticky md:top-0 md:h-screen md:border-r">
-      <a routerLink="/" class="brand">Ledgerline</a>
+    <aside class="flex flex-col border-b border-line bg-surface md:sticky md:top-0 md:h-screen md:border-r md:border-b-0">
+      <div class="flex items-center justify-between pr-3">
+        <a routerLink="/" class="brand">Ledgerline</a>
+        <button type="button" class="md:hidden" aria-controls="menu" [attr.aria-expanded]="menuOpen()" (click)="menuOpen.set(!menuOpen())">
+          {{ menuOpen() ? 'Fermer' : 'Menu' }}
+        </button>
+      </div>
 
-      <nav aria-label="Modules" class="flex-1 overflow-y-auto px-2 pb-4">
+      <!-- Sur téléphone, le menu est replié ; il se referme après un clic sur un lien. -->
+      <div id="menu" class="flex min-h-0 flex-1 flex-col" [class.menu-closed]="!menuOpen()">
+      <nav aria-label="Modules" class="flex-1 overflow-y-auto px-2 pb-4" (click)="menuOpen.set(false)">
         <h2 class="nav-title">Ventes</h2>
         @if (auth.hasRole('ADMIN', 'COMMERCIAL')) {
           <a routerLink="/dashboard" routerLinkActive="active" ariaCurrentWhenActive="page">Tableau de bord</a>
@@ -52,6 +59,7 @@
       <div class="flex flex-col gap-2 border-t border-line p-3">
         <a class="who" routerLink="/account" routerLinkActive="active" ariaCurrentWhenActive="page">{{ user.name }} ({{ roleLabels[user.role] }})</a>
         <button type="button" (click)="auth.logout()">Se déconnecter</button>
+      </div>
       </div>
     </aside>
 

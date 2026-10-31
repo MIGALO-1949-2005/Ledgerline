@@ -50,6 +50,29 @@ describe('App', () => {
     expect(titles).toEqual(['Ventes', 'Achats et stock']);
   });
 
+  it('opens the phone menu with the Menu button and closes it after a link is clicked', async () => {
+    signInAs('ADMIN');
+    const fixture = TestBed.createComponent(App);
+    http.expectOne('/api/hello').flush({ message: 'Bonjour' });
+    await fixture.whenStable();
+    sessionStorage.clear();
+    const el = fixture.nativeElement as HTMLElement;
+    const toggle = el.querySelector<HTMLButtonElement>('button[aria-controls="menu"]')!;
+    const menu = el.querySelector('#menu')!;
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(menu.classList).toContain('menu-closed');
+
+    toggle.click();
+    await fixture.whenStable();
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(menu.classList).not.toContain('menu-closed');
+
+    // Un clic sur un lien remonte jusqu'au <nav>, qui referme le menu.
+    el.querySelector('nav')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await fixture.whenStable();
+    expect(menu.classList).toContain('menu-closed');
+  });
+
   it('shows the warehouse the purchases, not the invoices', async () => {
     const menu = await menuFor('MAGASINIER');
     expect(menu).toEqual(expect.arrayContaining(['Achats', 'Factures fournisseurs', 'Fabrication', 'Commandes', 'Stock']));

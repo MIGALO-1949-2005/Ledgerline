@@ -94,6 +94,11 @@
   th { font-weight: 600; background: var(--color-page); }
   tbody tr:nth-child(even) { background: #fafbfc; }
 
+  /* Téléphone : un tableau trop large défile sur le côté au lieu de dépasser de l'écran. */
+  @media (max-width: 767px) {
+    table { display: block; max-width: 100%; overflow-x: auto; }
+  }
+
   fieldset { border: 1px solid var(--color-line); border-radius: 0.375rem; padding: 0.5rem 0.75rem; }
 
   hr { border-color: var(--color-line); margin: 1rem 0; }

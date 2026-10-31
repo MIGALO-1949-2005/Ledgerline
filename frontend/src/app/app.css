@@ -38,6 +38,13 @@ nav a.active {
   font-weight: 600;
 }
 
+/* Téléphone (moins de 768 px, comme le préfixe md: de Tailwind) : menu replié tant qu'on n'a pas touché « Menu ». */
+@media (max-width: 767px) {
+  .menu-closed {
+    display: none;
+  }
+}
+
 .who {
   font-size: 0.9rem;
   color: var(--color-muted);
