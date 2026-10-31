@@ -83,17 +83,8 @@ fieldset.inline legend {
   clip: rect(0 0 0 0);
 }
 
-.error {
-  color: #b00020;
-}
-
 .ok {
   color: #1d5c2c;
-}
-
-.hint {
-  color: #666;
-  font-size: 0.85rem;
 }
 
 /* Inventaire : une case de saisie étroite, alignée à droite comme les nombres. */

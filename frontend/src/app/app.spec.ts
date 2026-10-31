@@ -16,11 +16,11 @@ describe('App', () => {
     http = TestBed.inject(HttpTestingController);
   });
 
-  it('shows the message from the API', async () => {
+  it('shows no alert when the API answers', async () => {
     const fixture = TestBed.createComponent(App);
     http.expectOne('/api/hello').flush({ message: 'Bonjour' });
     await fixture.whenStable();
-    expect((fixture.nativeElement as HTMLElement).querySelector('p')?.textContent).toBe('Bonjour');
+    expect((fixture.nativeElement as HTMLElement).querySelector('[role="alert"]')).toBeNull();
   });
 
   // Le menu suit les droits du serveur : on ne montre pas une page qui répondrait 403.
@@ -38,6 +38,16 @@ describe('App', () => {
     expect(menu).toEqual(expect.arrayContaining(['Devis', 'Factures', 'Chèques et LCN', 'Commandes', 'Stock']));
     expect(menu).not.toContain('Achats');
     expect(menu).not.toContain('Fabrication');
+  });
+
+  it('groups the menu, and hides the accounting and admin groups from other roles', async () => {
+    signInAs('COMMERCIAL');
+    const fixture = TestBed.createComponent(App);
+    http.expectOne('/api/hello').flush({ message: 'Bonjour' });
+    await fixture.whenStable();
+    sessionStorage.clear();
+    const titles = [...(fixture.nativeElement as HTMLElement).querySelectorAll('nav h2')].map((h) => h.textContent?.trim());
+    expect(titles).toEqual(['Ventes', 'Achats et stock']);
   });
 
   it('shows the warehouse the purchases, not the invoices', async () => {

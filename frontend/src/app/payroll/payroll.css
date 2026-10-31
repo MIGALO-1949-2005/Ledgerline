@@ -57,17 +57,8 @@ fieldset.inline legend {
   clip: rect(0 0 0 0);
 }
 
-.error {
-  color: #b00020;
-}
-
 .ok {
   color: #1d5c2c;
-}
-
-.hint {
-  color: #666;
-  font-size: 0.85rem;
 }
 
 /* La fiche salarié : les champs côte à côte, qui passent à la ligne sur un petit écran. */
