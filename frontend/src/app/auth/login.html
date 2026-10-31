@@ -7,7 +7,11 @@
   </label>
   <label>
     Mot de passe
-    <input formControlName="password" type="password" autocomplete="current-password" />
+    <input formControlName="password" [type]="showPassword() ? 'text' : 'password'" autocomplete="current-password" />
+  </label>
+  <label class="inline">
+    <input type="checkbox" [checked]="showPassword()" (change)="showPassword.set(!showPassword())" />
+    Afficher le mot de passe
   </label>
   <button type="submit" [disabled]="busy()">{{ busy() ? 'Connexion…' : 'Se connecter' }}</button>
 </form>

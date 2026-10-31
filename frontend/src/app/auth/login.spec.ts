@@ -33,6 +33,19 @@ describe('Login', () => {
     el.querySelector('form')!.dispatchEvent(new Event('submit'));
   }
 
+  it('hides the password until the checkbox is ticked, then hides it again', async () => {
+    const { fixture, el } = await setup(null);
+    const password = el.querySelector<HTMLInputElement>('[formControlName="password"]')!;
+    const show = el.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
+    expect(password.type).toBe('password');
+    show.click();
+    await fixture.whenStable();
+    expect(password.type).toBe('text');
+    show.click();
+    await fixture.whenStable();
+    expect(password.type).toBe('password');
+  });
+
   it('shows one message for a wrong email or password', async () => {
     const { fixture, el, http } = await setup(null);
     fillAndSubmit(el);

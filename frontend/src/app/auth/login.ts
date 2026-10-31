@@ -17,6 +17,7 @@ export class Login {
 
   protected readonly error = signal('');
   protected readonly busy = signal(false);
+  protected readonly showPassword = signal(false);
 
   protected readonly form = inject(NonNullableFormBuilder).group({
     email: ['', [Validators.required, Validators.email]],

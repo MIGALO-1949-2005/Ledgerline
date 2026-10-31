@@ -11,6 +11,12 @@ label {
   font-size: 0.9rem;
 }
 
+label.inline {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.3rem;
+}
+
 .error {
   color: #b00020;
 }

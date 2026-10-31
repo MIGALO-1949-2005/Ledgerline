@@ -29,6 +29,7 @@ export class Account {
     { validators: sameNewPassword },
   );
   protected readonly busy = signal(false);
+  protected readonly showPasswords = signal(false);
   protected readonly error = signal('');
   protected readonly saved = signal('');
 
