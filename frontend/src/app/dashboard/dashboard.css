@@ -129,10 +129,6 @@ td {
   font-size: 0.8rem;
 }
 
-.error {
-  color: #b00020;
-}
-
 /* Écran étroit (téléphone) : nom au-dessus, barre et montant en dessous. */
 @media (max-width: 40rem) {
   .top {

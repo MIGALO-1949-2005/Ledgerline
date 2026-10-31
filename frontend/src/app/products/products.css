@@ -26,7 +26,3 @@ label {
   flex-direction: column;
   font-size: 0.9rem;
 }
-
-.error {
-  color: #b00020;
-}
