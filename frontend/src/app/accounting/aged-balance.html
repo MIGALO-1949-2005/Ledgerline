@@ -16,7 +16,7 @@
 @if (balance(); as b) {
   <p>
     Au {{ b.at | date: 'dd/MM/yyyy' }}
-    <button type="button" (click)="exportCsv()">Exporter (CSV)</button>
+    <button type="button" (click)="exportCsv()"><app-icon name="download" [size]="16" />Exporter (CSV)</button>
   </p>
   <table class="aged">
     <thead>

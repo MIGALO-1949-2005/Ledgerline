@@ -3,12 +3,13 @@ import { Component, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { catchError, of, switchMap } from 'rxjs';
 import { saveFile } from '../download';
+import { Icon } from '../icon';
 import { AccountingService, AgedBalance, AgedSide } from './accounting.service';
 
 // Balance âgée : qui doit combien, et depuis combien de temps (clients) ; ce qu'on doit et à qui (fournisseurs).
 @Component({
   selector: 'app-aged-balance',
-  imports: [DatePipe],
+  imports: [DatePipe, Icon],
   templateUrl: './aged-balance.html',
   styleUrl: './accounting.css',
 })

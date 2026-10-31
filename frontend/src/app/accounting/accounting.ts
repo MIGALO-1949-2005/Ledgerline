@@ -6,6 +6,7 @@ import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Observable, catchError, map, of, switchMap } from 'rxjs';
 import { periodOf } from '../vat/vat.service';
 import { saveFile } from '../download';
+import { Icon } from '../icon';
 import {
   AccountingService,
   Account,
@@ -33,7 +34,7 @@ type View =
 // Comptabilité CGNC (admin) : les écritures se passent toutes seules ; cet écran sert à les lire.
 @Component({
   selector: 'app-accounting',
-  imports: [DatePipe, NgTemplateOutlet, ReactiveFormsModule],
+  imports: [DatePipe, Icon, NgTemplateOutlet, ReactiveFormsModule],
   templateUrl: './accounting.html',
   styleUrl: './accounting.css',
 })

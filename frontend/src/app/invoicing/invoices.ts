@@ -5,13 +5,14 @@ import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { catchError, debounceTime, map, of, switchMap, tap } from 'rxjs';
 import { saveFile } from '../download';
+import { Icon } from '../icon';
 import { Page, Pager } from '../pager';
 import { InvoiceQuery, InvoiceSort, InvoiceStatus, InvoiceSummary, InvoicingService, STATUS_LABEL } from './invoicing.service';
 
 // La liste ne trie et ne filtre rien elle-même : elle envoie ses choix au serveur et affiche la page reçue.
 @Component({
   selector: 'app-invoices',
-  imports: [DatePipe, ReactiveFormsModule, RouterLink, Pager],
+  imports: [DatePipe, Icon, ReactiveFormsModule, RouterLink, Pager],
   templateUrl: './invoices.html',
   styleUrl: './invoicing.css',
 })
