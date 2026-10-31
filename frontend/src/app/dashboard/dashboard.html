@@ -7,42 +7,94 @@
 </div>
 
 @if (data(); as d) {
+  <!-- Motif de lamelles horizontales des barres (comme la maquette) : un masque, défini une seule fois. -->
+  <svg class="defs" aria-hidden="true" focusable="false">
+    <defs>
+      <pattern id="ll-slats" width="8" height="6" patternUnits="userSpaceOnUse">
+        <rect width="8" height="4" fill="#fff" />
+      </pattern>
+      <mask id="ll-slats-mask" maskContentUnits="userSpaceOnUse">
+        <rect x="-10" y="-10" width="2000" height="2000" fill="url(#ll-slats)" />
+      </mask>
+    </defs>
+  </svg>
+
   <section class="cards" aria-label="Chiffres clés">
     <div class="card">
-      <span class="label">Chiffre d'affaires HT ({{ monthLabel(d.month) }})</span>
-      <span class="value">{{ d.revenueExclVat }}</span>
+      <span class="kpi-head">
+        <span class="chip"><app-icon name="receipt" /></span>
+        <span class="label">Chiffre d'affaires HT ({{ monthLabel(d.month) }})</span>
+      </span>
+      <span class="kpi-body">
+        <span class="value">{{ d.revenueExclVat }}</span>
+        <svg class="spark" viewBox="0 0 72 30" aria-hidden="true">
+          @for (b of spark(); track $index) {
+            <rect [attr.x]="b.x" [attr.y]="b.y" width="4" [attr.height]="b.height" rx="1" [class.current]="b.current" />
+          }
+        </svg>
+      </span>
+      @if (revenueTrend(); as t) {
+        <span class="note">
+          <span class="trend" [class.down]="t.down"><app-icon [name]="t.down ? 'arrow-down-right' : 'arrow-up-right'" [size]="14" />{{ t.label }}</span>
+          vs mois précédent
+        </span>
+      }
     </div>
     <div class="card">
-      <span class="label">Marge brute ({{ monthLabel(d.month) }})</span>
+      <span class="kpi-head">
+        <span class="chip"><app-icon name="percent" /></span>
+        <span class="label">Marge brute ({{ monthLabel(d.month) }})</span>
+      </span>
       <span class="value" [class.loss]="d.grossMargin.startsWith('-')">{{ d.grossMargin }}</span>
       <span class="note">sur {{ d.marginOrders }} commande(s) au coût connu</span>
     </div>
     <div class="card">
-      <span class="label">Encaissé ce mois</span>
+      <span class="kpi-head">
+        <span class="chip"><app-icon name="banknote" /></span>
+        <span class="label">Encaissé ce mois</span>
+      </span>
       <span class="value">{{ d.collected }}</span>
     </div>
     <div class="card">
-      <span class="label">Reste à encaisser (total)</span>
+      <span class="kpi-head">
+        <span class="chip"><app-icon name="hourglass" /></span>
+        <span class="label">Reste à encaisser (total)</span>
+      </span>
       <span class="value">{{ d.outstanding }}</span>
     </div>
     <a class="card" routerLink="/invoices" [class.alert]="d.overdueInvoices > 0">
-      <span class="label">Factures en retard</span>
+      <span class="kpi-head">
+        <span class="chip"><app-icon name="bell-ring" /></span>
+        <span class="label">Factures en retard</span>
+      </span>
       <span class="value">{{ d.overdueInvoices }}</span>
     </a>
     <a class="card" routerLink="/orders">
-      <span class="label">Commandes du mois</span>
+      <span class="kpi-head">
+        <span class="chip"><app-icon name="shopping-cart" /></span>
+        <span class="label">Commandes du mois</span>
+      </span>
       <span class="value">{{ d.orders }}</span>
     </a>
     <a class="card" routerLink="/quotes">
-      <span class="label">Devis envoyés en attente</span>
+      <span class="kpi-head">
+        <span class="chip"><app-icon name="file-text" /></span>
+        <span class="label">Devis envoyés en attente</span>
+      </span>
       <span class="value">{{ d.quotesWaiting }}</span>
     </a>
     <a class="card" routerLink="/stock">
-      <span class="label">Valeur du stock (au coût moyen)</span>
+      <span class="kpi-head">
+        <span class="chip"><app-icon name="warehouse" /></span>
+        <span class="label">Valeur du stock (au coût moyen)</span>
+      </span>
       <span class="value">{{ d.stockValue }}</span>
     </a>
     <a class="card" routerLink="/stock" [class.alert]="d.stockAlerts > 0">
-      <span class="label">Alertes de stock</span>
+      <span class="kpi-head">
+        <span class="chip"><app-icon name="triangle-alert" /></span>
+        <span class="label">Alertes de stock</span>
+      </span>
       <span class="value">{{ d.stockAlerts }}</span>
     </a>
   </section>
@@ -131,10 +183,17 @@
         aria-label="Solde de trésorerie prévu en fin de chaque semaine ; les montants exacts sont dans le tableau ci-dessous"
       >
         <line x1="0" [attr.y1]="forecastBars().zero" [attr.x2]="chartWidth" [attr.y2]="forecastBars().zero" class="axis" />
+        <g mask="url(#ll-slats-mask)">
+          @for (b of forecastBars().bars; track b.from; let i = $index) {
+            <rect
+              [attr.x]="b.x" [attr.y]="b.y" [attr.width]="b.width" [attr.height]="b.height"
+              class="grow" [class.negative]="b.negative" [style.animation-delay.ms]="i * 40"
+            >
+              <title>{{ b.label }} (au {{ b.to | date: 'dd/MM' }}) : {{ b.balance }}</title>
+            </rect>
+          }
+        </g>
         @for (b of forecastBars().bars; track b.from) {
-          <rect [attr.x]="b.x" [attr.y]="b.y" [attr.width]="b.width" [attr.height]="b.height" [class.negative]="b.negative">
-            <title>{{ b.label }} (au {{ b.to | date: 'dd/MM' }}) : {{ b.balance }}</title>
-          </rect>
           <text [attr.x]="b.x + b.width / 2" y="196" text-anchor="middle">{{ b.label }}</text>
         }
       </svg>
@@ -166,20 +225,37 @@
 
   <section aria-labelledby="chart-title">
     <h3 id="chart-title">Chiffre d'affaires HT sur 12 mois</h3>
-    <svg
-      class="chart"
-      [attr.viewBox]="'0 0 ' + chartWidth + ' 200'"
-      role="img"
-      aria-label="Graphique en barres du chiffre d'affaires HT par mois ; les montants exacts sont dans le tableau ci-dessous"
-    >
-      <line x1="0" y1="170" [attr.x2]="chartWidth" y2="170" class="axis" />
-      @for (b of bars(); track b.month) {
-        <rect [attr.x]="b.x" [attr.y]="b.y" [attr.width]="b.width" [attr.height]="b.height" [class.current]="b.current">
-          <title>{{ b.label }} : {{ b.exclVat }} HT</title>
-        </rect>
-        <text [attr.x]="b.x + b.width / 2" y="188" text-anchor="middle">{{ b.label }}</text>
+    <div class="chart-wrap" (mouseleave)="hovered.set(null)">
+      <svg
+        class="chart"
+        [attr.viewBox]="'0 0 ' + chartWidth + ' 200'"
+        role="img"
+        aria-label="Graphique en barres du chiffre d'affaires HT par mois ; les montants exacts sont dans le tableau ci-dessous"
+      >
+        <line x1="0" y1="170" [attr.x2]="chartWidth" y2="170" class="axis" />
+        <g mask="url(#ll-slats-mask)">
+          @for (b of bars(); track b.month; let i = $index) {
+            <rect
+              [attr.x]="b.x" [attr.y]="b.y" [attr.width]="b.width" [attr.height]="b.height"
+              class="grow" [style.animation-delay.ms]="i * 40"
+              [class.current]="b.current" [class.dim]="hovered() !== null && hovered() !== i"
+              (mouseenter)="hovered.set(i)"
+            >
+              <title>{{ b.label }} : {{ b.exclVat }} HT</title>
+            </rect>
+          }
+        </g>
+        @for (b of bars(); track b.month) {
+          <text [attr.x]="b.x + b.width / 2" y="188" text-anchor="middle">{{ b.label }}</text>
+        }
+      </svg>
+      @if (hovered() !== null) {
+        @let h = bars()[hovered()!];
+        <span class="tip" aria-hidden="true" [style.left.%]="((h.x + h.width / 2) / chartWidth) * 100" [style.top.%]="(h.y / 200) * 100">
+          {{ h.exclVat }}
+        </span>
       }
-    </svg>
+    </div>
     <details>
       <summary>Voir les montants</summary>
       <table>

@@ -118,6 +118,24 @@ describe('Tableau de bord', () => {
     expect(el.querySelector('section[aria-labelledby="chart-title"] details tbody')?.textContent).toContain('3466.25');
   });
 
+  it('shows the revenue trend against the previous month, with an arrow', async () => {
+    const { el } = await setup();
+    const trend = el.querySelector('.trend')!;
+    expect(trend.textContent).toContain('+246,6 %'); // 1000.00 → 3466.25
+    expect(trend.classList).not.toContain('down');
+    expect(el.querySelectorAll('.spark rect').length).toBe(12);
+  });
+
+  it('shows the amount above the hovered bar and dims the others', async () => {
+    const { fixture, el } = await setup();
+    const bars = [...el.querySelectorAll<SVGRectElement>('section[aria-labelledby="chart-title"] svg rect')];
+    bars[9].dispatchEvent(new MouseEvent('mouseenter'));
+    await fixture.whenStable();
+    expect(el.querySelector('.tip')?.textContent?.trim()).toBe('3466.25');
+    expect(bars[0].classList).toContain('dim');
+    expect(bars[9].classList).not.toContain('dim');
+  });
+
   it('shows top products with proportional bars', async () => {
     const { el } = await setup();
     const widths = [...el.querySelectorAll<HTMLElement>('.top .bar span')].map((s) => s.style.width);

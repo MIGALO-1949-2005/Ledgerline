@@ -74,13 +74,77 @@ a.card:hover {
   font-size: 0.85rem;
 }
 
+.kpi-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.35rem;
+}
+
+/* L'icône de chaque chiffre clé, dans un petit carré orange clair. */
+.chip {
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 0.5rem;
+  background: var(--color-primary-soft);
+  color: var(--color-accent);
+}
+
+.card.alert .chip {
+  background: #fff;
+  color: var(--color-warning);
+}
+
+.kpi-body {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.spark {
+  width: 72px;
+  height: 30px;
+  flex-shrink: 0;
+}
+
+.spark rect {
+  fill: #f4936b;
+}
+
+.spark rect.current {
+  fill: #c2410c;
+}
+
+/* Pastille d'évolution : vert si ça monte, rouge si ça baisse, avec une flèche (jamais la couleur seule). */
+.trend {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.1rem;
+  margin-right: 0.25rem;
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  background: var(--color-success-soft);
+  color: var(--color-success);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.trend.down {
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+
 .card .note {
   color: var(--color-muted);
   font-size: 0.8rem;
 }
 
 .card .value {
-  font-size: 1.45rem;
+  font-size: 1.6rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.01em;
@@ -99,32 +163,97 @@ h4 {
   font-weight: 600;
 }
 
-.chart {
-  display: block;
-  max-width: 100%;
-  width: 40rem;
+/* Le motif de lamelles est défini dans un petit SVG invisible, réutilisé par les deux graphiques. */
+.defs {
+  position: absolute;
+  width: 0;
+  height: 0;
 }
 
+.chart-wrap {
+  position: relative;
+  width: 40rem;
+  max-width: 100%;
+}
+
+.chart {
+  display: block;
+  width: 100%;
+}
+
+/* Couleurs validées par le script dataviz (contraste, daltonisme) : mois passés orange clair,
+   mois choisi orange foncé. Le tableau sous le graphique donne les montants exacts. */
 .chart rect {
-  fill: #c7d2fe;
+  fill: #f4936b;
+  transition: opacity 150ms ease;
 }
 
 .chart rect.current {
-  fill: var(--color-primary);
+  fill: #c2410c;
 }
 
-/* Prévision de trésorerie : une semaine dans le rouge se voit tout de suite. */
-.chart rect.negative {
-  fill: var(--color-danger);
+/* Survol : les autres mois s'effacent un peu, le montant du mois survolé s'affiche au-dessus. */
+.chart rect.dim {
+  opacity: 0.4;
+}
+
+/* Prévision de trésorerie : semaines positives en indigo, semaines dans le rouge en rouge. */
+.forecast .chart rect {
+  fill: #6366f1;
+}
+
+.forecast .chart rect.negative {
+  fill: #dc2626;
 }
 
 .chart .axis {
-  stroke: #94a3b8;
+  stroke: #d0d5dd;
 }
 
 .chart text {
   fill: var(--color-muted);
   font-size: 10px;
+}
+
+.tip {
+  position: absolute;
+  transform: translate(-50%, calc(-100% - 6px));
+  padding: 0.15rem 0.45rem;
+  border-radius: 6px;
+  background: var(--color-ink);
+  color: #fff;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+/* À l'arrivée des données, chaque barre se dévoile depuis la ligne du zéro, l'une après l'autre (40 ms).
+   clip-path plutôt qu'un agrandissement : la barre ne se déforme pas, le motif de lamelles reste en place. */
+.grow {
+  animation: ll-grow 260ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+
+.forecast .grow.negative {
+  animation-name: ll-grow-down;
+}
+
+@keyframes ll-grow {
+  from {
+    clip-path: inset(100% 0 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@keyframes ll-grow-down {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
 }
 
 details {
