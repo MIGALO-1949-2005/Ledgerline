@@ -195,13 +195,13 @@ h4 {
   flex-shrink: 0;
 }
 
-/* Couleurs validées par le script dataviz. */
+/* Comme la maquette : les mois passés en gris (le contexte), le mois choisi en orange (ce qu'on regarde). */
 .spark rect {
-  fill: #f4936b;
+  fill: #e4e7ec;
 }
 
 .spark rect.current {
-  fill: #c2410c;
+  fill: var(--color-accent);
 }
 
 .note {

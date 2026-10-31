@@ -46,7 +46,7 @@
           <span class="value" [class.loss]="k.value.startsWith('-')"><app-count-up [value]="k.value" /></span>
           <svg class="spark" viewBox="0 0 72 30" aria-hidden="true">
             @for (b of k.spark; track $index) {
-              <rect [attr.x]="b.x" [attr.y]="b.y" width="4" [attr.height]="b.height" rx="1" [class.current]="b.current" />
+              <rect [attr.x]="b.x" [attr.y]="b.y" width="5" [attr.height]="b.height" rx="1.5" [class.current]="b.current" />
             }
           </svg>
         </div>

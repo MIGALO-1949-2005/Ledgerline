@@ -127,7 +127,9 @@ describe('Tableau de bord', () => {
     expect(trends.map((t) => t.textContent!.trim())).toEqual(['+246,6 %', '−38,1 %', '+161,2 %', '+15,2 %']);
     // Encaissé en baisse : mauvais ; reste à encaisser en hausse : mauvais aussi (plus d'argent dû).
     expect(trends.map((t) => t.classList.contains('bad'))).toEqual([false, true, true, false]);
-    expect(el.querySelectorAll('.kpi')[0].querySelectorAll('.spark rect').length).toBe(12);
+    const spark = [...el.querySelectorAll('.kpi')[0].querySelectorAll('.spark rect')];
+    expect(spark).toHaveLength(8); // les 8 derniers mois, comme la maquette
+    expect(spark.map((r) => r.classList.contains('current'))).toEqual([false, false, false, false, false, false, false, true]);
   });
 
   it('draws invoiced and collected for 12 months, on the same scale', async () => {

@@ -84,13 +84,14 @@ export class Dashboard {
     return { up, good: up === upIsGood, label: `${up ? '+' : '−'}${Math.abs(percent).toFixed(1).replace('.', ',')} %` };
   }
 
-  // Mini-graphique : les 12 mois en barres de 2 à 28 px, le mois choisi en foncé.
+  // Mini-graphique, comme la maquette : les 8 derniers mois en barres grises, le mois choisi (le dernier) en orange.
+  // Un mois vide reste un petit trait gris : on n'invente pas de hauteur.
   private spark(key: Series) {
-    const values = this.months().map((m) => Math.max(Number(m[key]), 0));
+    const values = this.months().slice(-8).map((m) => Math.max(Number(m[key]), 0));
     const max = Math.max(...values, 0);
     return values.map((v, i) => {
-      const height = max > 0 ? Math.max((v / max) * 28, 2) : 2;
-      return { x: i * 6, y: 30 - height, height, current: i === this.current() };
+      const height = max > 0 ? Math.max((v / max) * 28, 4) : 4;
+      return { x: i * 9, y: 30 - height, height, current: i === values.length - 1 };
     });
   }
 
