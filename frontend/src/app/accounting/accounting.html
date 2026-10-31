@@ -50,10 +50,10 @@
     <button type="button" (click)="downloadPdf()">Télécharger le PDF</button>
   }
   @if (tab() === 'journal') {
-    <button type="button" (click)="exportCsv('journal')">Exporter le journal (CSV)</button>
+    <button type="button" (click)="exportCsv('journal')"><app-icon name="download" [size]="16" />Exporter le journal (CSV)</button>
   }
   @if (tab() === 'balance') {
-    <button type="button" (click)="exportCsv('balance')">Exporter la balance (CSV)</button>
+    <button type="button" (click)="exportCsv('balance')"><app-icon name="download" [size]="16" />Exporter la balance (CSV)</button>
   }
   <button type="button" (click)="catchUp()" [disabled]="busy()">
     {{ busy() ? 'Rattrapage…' : 'Rattraper les écritures manquantes' }}
