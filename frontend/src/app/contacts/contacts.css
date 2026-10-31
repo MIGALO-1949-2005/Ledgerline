@@ -1,13 +1,6 @@
+/* Tableaux, messages et sr-only : le style commun est dans styles.css. Sert aussi à la page Utilisateurs. */
 table {
-  border-collapse: collapse;
   margin-bottom: 1.5rem;
-}
-
-th,
-td {
-  border-bottom: 1px solid #ddd;
-  padding: 0.4rem 0.8rem;
-  text-align: left;
 }
 
 .search {
@@ -39,20 +32,9 @@ form button {
   margin-top: 1.1rem;
 }
 
+/* Message d'erreur sous un champ : petit, et la place est gardée pour que le formulaire ne saute pas. */
 .error {
-  color: #b00020;
+  color: var(--color-danger);
   font-size: 0.8rem;
   min-height: 1em;
-}
-
-.ok {
-  color: #1d5c2c;
-}
-
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
 }

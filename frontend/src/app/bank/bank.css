@@ -1,21 +1,15 @@
+/* Tableaux, messages et sr-only : le style commun est dans styles.css. */
 table {
-  border-collapse: collapse;
   margin-bottom: 1.2rem;
-}
-
-th,
-td {
-  border-bottom: 1px solid #ddd;
-  padding: 0.4rem 0.8rem;
-  text-align: left;
 }
 
 .num {
   text-align: right;
 }
 
+/* Opération du relevé qu'on est en train de pointer. */
 tr.selected {
-  background: #f3f6ff;
+  background: var(--color-info-soft);
 }
 
 .row {
@@ -34,6 +28,7 @@ label {
 label.inline {
   display: inline-flex;
   flex-direction: row;
+  align-items: center;
   gap: 0.3rem;
   margin-left: 1rem;
 }
@@ -49,21 +44,11 @@ fieldset.inline legend {
   font-size: 0.9rem;
 }
 
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-}
-
-.ok {
-  color: #1d5c2c;
-}
-
 /* L'opération qu'on pointe à la main, et la liste des écritures du même montant. */
 .picker {
-  border: 1px solid #ccc;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: 8px;
   padding: 0.5rem 0.8rem;
   margin-bottom: 1rem;
 }

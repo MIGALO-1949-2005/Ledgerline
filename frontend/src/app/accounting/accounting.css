@@ -1,13 +1,6 @@
+/* Tableaux et messages : le style commun est dans styles.css. Sert aussi à la balance âgée. */
 table {
-  border-collapse: collapse;
   margin-bottom: 1.2rem;
-}
-
-th,
-td {
-  border-bottom: 1px solid #ddd;
-  padding: 0.35rem 0.8rem;
-  text-align: left;
 }
 
 caption {
@@ -16,7 +9,6 @@ caption {
 }
 
 .num {
-  font-variant-numeric: tabular-nums;
   text-align: right;
 }
 
@@ -26,19 +18,38 @@ caption {
 }
 
 .opening td {
-  color: #666;
+  color: var(--color-muted);
   font-style: italic;
 }
 
+/* Onglets (Journal, Grand livre, Balance, Bilan, CPC) : l'onglet ouvert est surligné en bleu. */
 .tabs {
   display: flex;
-  gap: 0.4rem;
-  margin-bottom: 1rem;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-bottom: 1.25rem;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.tabs button {
+  margin: 0 0 -1px;
+  border: 1px solid transparent;
+  border-radius: 0.375rem 0.375rem 0 0;
+  background: transparent;
+  color: var(--color-muted);
+}
+
+.tabs button:hover:not(:disabled) {
+  background: var(--color-surface);
+  color: var(--color-ink);
 }
 
 .tabs button[aria-pressed='true'] {
-  font-weight: bold;
-  text-decoration: underline;
+  background: var(--color-surface);
+  border-color: var(--color-line);
+  border-bottom-color: var(--color-surface);
+  color: var(--color-primary-dark);
+  font-weight: 600;
 }
 
 .row {
@@ -55,18 +66,20 @@ label {
   font-size: 0.9rem;
 }
 
+/* Un bouton qui ressemble à un lien (ex. ouvrir le grand livre d'un compte). */
 button.link {
   background: none;
   border: 0;
-  color: #0645ad;
+  color: var(--color-primary);
   cursor: pointer;
   font: inherit;
   padding: 0;
   text-decoration: underline;
 }
 
-.ok {
-  color: #1d5c2c;
+button.link:hover:not(:disabled) {
+  background: none;
+  color: var(--color-primary-dark);
 }
 
 /* Bilan : actif et passif côte à côte sur grand écran, l'un sous l'autre sur téléphone. */
@@ -78,25 +91,36 @@ button.link {
 }
 
 .statement caption {
-  font-weight: bold;
+  font-weight: 600;
 }
 
 .statement .heading th {
-  background: #f3f3f3;
+  background: var(--color-page);
 }
 
 .statement .subtotal td {
-  color: #555;
+  color: var(--color-muted);
 }
 
+/* Résultats intermédiaires du CPC (exploitation, financier…) : en gras, un trait au-dessus. */
 .statement .result th,
-.statement .result td {
-  font-weight: bold;
-  border-top: 2px solid #999;
+.statement .result td,
+.statement tfoot th,
+.statement tfoot td {
+  font-weight: 600;
+  border-top: 1px solid var(--color-ink);
+}
+
+/* Totaux finaux (total actif, total passif, résultat net) : double trait en dessous, comme un comptable. */
+.statement tfoot th,
+.statement tfoot td,
+.statement tbody .result:last-child th,
+.statement tbody .result:last-child td {
+  border-bottom: 3px double var(--color-ink);
 }
 
 /* Balance âgée : dette de plus de 90 jours, à surveiller. */
 .loss {
-  color: #b00020;
+  color: var(--color-danger);
   font-weight: 600;
 }

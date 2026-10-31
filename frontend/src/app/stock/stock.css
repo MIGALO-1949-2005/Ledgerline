@@ -1,45 +1,26 @@
+/* Tableaux, badges (Rupture, À recommander), messages et sr-only : le style commun est dans styles.css. */
 table {
-  border-collapse: collapse;
   margin-bottom: 1.2rem;
-}
-
-th,
-td {
-  border-bottom: 1px solid #ddd;
-  padding: 0.4rem 0.8rem;
-  text-align: left;
 }
 
 .num {
   text-align: right;
 }
 
+/* Produit dont on regarde les mouvements. */
 tr.selected {
-  background: #f3f6ff;
-}
-
-.badge {
-  border-radius: 999px;
-  font-size: 0.8rem;
-  padding: 0.1rem 0.6rem;
-}
-
-.badge.rupture {
-  background: #fde2e1;
-  color: #8a1c14;
-}
-
-.badge.bas {
-  background: #fff2cc;
-  color: #6b4e00;
+  background: var(--color-info-soft);
 }
 
 .warn {
-  color: #8a1c14;
+  color: var(--color-danger-dark);
 }
 
+/* Bloc « Mouvements de … » : un cadre blanc discret. */
 .panel {
-  border: 1px solid #ddd;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: 8px;
   margin-bottom: 1.2rem;
   padding: 0 1rem 1rem;
 }
@@ -60,6 +41,7 @@ label {
 label.inline {
   display: inline-flex;
   flex-direction: row;
+  align-items: center;
   gap: 0.3rem;
   margin-left: 1rem;
 }
@@ -75,24 +57,8 @@ fieldset.inline legend {
   font-size: 0.9rem;
 }
 
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-}
-
-.ok {
-  color: #1d5c2c;
-}
-
 /* Inventaire : une case de saisie étroite, alignée à droite comme les nombres. */
 .count {
   width: 6rem;
   text-align: right;
-}
-
-.count[aria-invalid="true"] {
-  border-color: #b00020;
 }
