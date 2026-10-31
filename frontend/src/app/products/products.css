@@ -1,13 +1,6 @@
+/* Tableaux : le style commun est dans styles.css. */
 table {
-  border-collapse: collapse;
   margin-bottom: 1.5rem;
-}
-
-th,
-td {
-  border-bottom: 1px solid #ddd;
-  padding: 0.4rem 0.8rem;
-  text-align: left;
 }
 
 .num {
