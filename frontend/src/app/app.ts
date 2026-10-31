@@ -11,15 +11,13 @@ import { AuthService, ROLE_LABEL } from './auth/auth.service';
 })
 export class App {
   protected readonly auth = inject(AuthService);
-  protected readonly message = signal('Chargement…');
+  // On ne parle de l'API que si elle ne répond pas.
+  protected readonly apiDown = signal(false);
   protected readonly roleLabels = ROLE_LABEL;
 
   constructor() {
     inject(HttpClient)
       .get<{ message: string }>('/api/hello')
-      .subscribe({
-        next: (res) => this.message.set(res.message),
-        error: () => this.message.set('Le serveur ne répond pas.'),
-      });
+      .subscribe({ error: () => this.apiDown.set(true) });
   }
 }

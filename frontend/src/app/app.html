@@ -1,47 +1,69 @@
-<header>
-  <h1>Ledgerline</h1>
-  <p class="status">{{ message() }}</p>
-  @if (auth.user(); as user) {
-    <nav aria-label="Modules">
-      @if (auth.hasRole('ADMIN', 'COMMERCIAL')) {
-        <a routerLink="/dashboard" routerLinkActive="active" ariaCurrentWhenActive="page">Tableau de bord</a>
-      }
-      <a routerLink="/products" routerLinkActive="active" ariaCurrentWhenActive="page">Produits</a>
-      <a routerLink="/contacts" routerLinkActive="active" ariaCurrentWhenActive="page">Contacts</a>
-      @if (auth.hasRole('ADMIN', 'COMMERCIAL')) {
-        <a routerLink="/quotes" routerLinkActive="active" ariaCurrentWhenActive="page">Devis</a>
-      }
-      <a routerLink="/orders" routerLinkActive="active" ariaCurrentWhenActive="page">Commandes</a>
-      @if (auth.hasRole('ADMIN', 'COMMERCIAL')) {
-        <a routerLink="/invoices" routerLinkActive="active" ariaCurrentWhenActive="page">Factures</a>
-        <a routerLink="/reminders" routerLinkActive="active" ariaCurrentWhenActive="page">À relancer</a>
-        <a routerLink="/effects" routerLinkActive="active" ariaCurrentWhenActive="page">Chèques et LCN</a>
-      }
-      @if (auth.hasRole('ADMIN', 'MAGASINIER')) {
-        <a routerLink="/purchases" routerLinkActive="active" ariaCurrentWhenActive="page">Achats</a>
-        <a routerLink="/supplier-invoices" routerLinkActive="active" ariaCurrentWhenActive="page">Factures fournisseurs</a>
-        <a routerLink="/manufacturing" routerLinkActive="active" ariaCurrentWhenActive="page">Fabrication</a>
-      }
-      <a routerLink="/stock" routerLinkActive="active" ariaCurrentWhenActive="page">Stock</a>
-      @if (auth.hasRole('ADMIN', 'MAGASINIER')) {
-        <a routerLink="/inventory" routerLinkActive="active" ariaCurrentWhenActive="page">Inventaire</a>
-      }
-      @if (auth.hasRole('ADMIN')) {
-        <a routerLink="/users" routerLinkActive="active" ariaCurrentWhenActive="page">Utilisateurs</a>
-        <a routerLink="/audit" routerLinkActive="active" ariaCurrentWhenActive="page">Journal</a>
-        <a routerLink="/vat" routerLinkActive="active" ariaCurrentWhenActive="page">TVA</a>
-        <a routerLink="/accounting" routerLinkActive="active" ariaCurrentWhenActive="page">Comptabilité</a>
-        <a routerLink="/aged-balance" routerLinkActive="active" ariaCurrentWhenActive="page">Balance âgée</a>
-        <a routerLink="/bank" routerLinkActive="active" ariaCurrentWhenActive="page">Banque</a>
-        <a routerLink="/fixed-assets" routerLinkActive="active" ariaCurrentWhenActive="page">Immobilisations</a>
-        <a routerLink="/emails" routerLinkActive="active" ariaCurrentWhenActive="page">E-mails</a>
-        <a routerLink="/payroll" routerLinkActive="active" ariaCurrentWhenActive="page">Paie</a>
-      }
-      <a class="who" routerLink="/account" routerLinkActive="active" ariaCurrentWhenActive="page">{{ user.name }} ({{ roleLabels[user.role] }})</a>
-      <button type="button" (click)="auth.logout()">Se déconnecter</button>
-    </nav>
-  }
-</header>
-<main>
-  <router-outlet />
-</main>
+@if (apiDown()) {
+  <p role="alert" class="bg-danger-soft px-4 py-2 text-danger">Le serveur ne répond pas.</p>
+}
+
+@if (auth.user(); as user) {
+  <div class="min-h-screen md:grid md:grid-cols-[15rem_1fr]">
+    <aside class="flex flex-col border-line bg-surface md:sticky md:top-0 md:h-screen md:border-r">
+      <a routerLink="/" class="brand">Ledgerline</a>
+
+      <nav aria-label="Modules" class="flex-1 overflow-y-auto px-2 pb-4">
+        <h2 class="nav-title">Ventes</h2>
+        @if (auth.hasRole('ADMIN', 'COMMERCIAL')) {
+          <a routerLink="/dashboard" routerLinkActive="active" ariaCurrentWhenActive="page">Tableau de bord</a>
+          <a routerLink="/quotes" routerLinkActive="active" ariaCurrentWhenActive="page">Devis</a>
+        }
+        <a routerLink="/orders" routerLinkActive="active" ariaCurrentWhenActive="page">Commandes</a>
+        @if (auth.hasRole('ADMIN', 'COMMERCIAL')) {
+          <a routerLink="/invoices" routerLinkActive="active" ariaCurrentWhenActive="page">Factures</a>
+          <a routerLink="/reminders" routerLinkActive="active" ariaCurrentWhenActive="page">À relancer</a>
+          <a routerLink="/effects" routerLinkActive="active" ariaCurrentWhenActive="page">Chèques et LCN</a>
+        }
+
+        <h2 class="nav-title">Achats et stock</h2>
+        <a routerLink="/products" routerLinkActive="active" ariaCurrentWhenActive="page">Produits</a>
+        <a routerLink="/contacts" routerLinkActive="active" ariaCurrentWhenActive="page">Contacts</a>
+        @if (auth.hasRole('ADMIN', 'MAGASINIER')) {
+          <a routerLink="/purchases" routerLinkActive="active" ariaCurrentWhenActive="page">Achats</a>
+          <a routerLink="/supplier-invoices" routerLinkActive="active" ariaCurrentWhenActive="page">Factures fournisseurs</a>
+          <a routerLink="/manufacturing" routerLinkActive="active" ariaCurrentWhenActive="page">Fabrication</a>
+        }
+        <a routerLink="/stock" routerLinkActive="active" ariaCurrentWhenActive="page">Stock</a>
+        @if (auth.hasRole('ADMIN', 'MAGASINIER')) {
+          <a routerLink="/inventory" routerLinkActive="active" ariaCurrentWhenActive="page">Inventaire</a>
+        }
+
+        @if (auth.hasRole('ADMIN')) {
+          <h2 class="nav-title">Comptabilité</h2>
+          <a routerLink="/accounting" routerLinkActive="active" ariaCurrentWhenActive="page">Comptabilité</a>
+          <a routerLink="/vat" routerLinkActive="active" ariaCurrentWhenActive="page">TVA</a>
+          <a routerLink="/aged-balance" routerLinkActive="active" ariaCurrentWhenActive="page">Balance âgée</a>
+          <a routerLink="/bank" routerLinkActive="active" ariaCurrentWhenActive="page">Banque</a>
+          <a routerLink="/fixed-assets" routerLinkActive="active" ariaCurrentWhenActive="page">Immobilisations</a>
+          <a routerLink="/payroll" routerLinkActive="active" ariaCurrentWhenActive="page">Paie</a>
+
+          <h2 class="nav-title">Administration</h2>
+          <a routerLink="/users" routerLinkActive="active" ariaCurrentWhenActive="page">Utilisateurs</a>
+          <a routerLink="/audit" routerLinkActive="active" ariaCurrentWhenActive="page">Journal</a>
+          <a routerLink="/emails" routerLinkActive="active" ariaCurrentWhenActive="page">E-mails</a>
+        }
+      </nav>
+
+      <div class="flex flex-col gap-2 border-t border-line p-3">
+        <a class="who" routerLink="/account" routerLinkActive="active" ariaCurrentWhenActive="page">{{ user.name }} ({{ roleLabels[user.role] }})</a>
+        <button type="button" (click)="auth.logout()">Se déconnecter</button>
+      </div>
+    </aside>
+
+    <main class="min-w-0 p-4 md:p-6">
+      <router-outlet />
+    </main>
+  </div>
+} @else {
+  <header class="border-b border-line bg-surface px-4 py-3">
+    <span class="brand-text">Ledgerline</span>
+  </header>
+  <main class="p-4">
+    <router-outlet />
+  </main>
+}
