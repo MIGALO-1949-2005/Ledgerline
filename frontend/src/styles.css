@@ -102,5 +102,6 @@
 /* Classes partagées par plusieurs pages. */
 @layer components {
   .error { color: var(--color-danger); }
+  .ok { color: var(--color-success); }
   .hint { color: var(--color-muted); font-size: 0.85rem; }
 }

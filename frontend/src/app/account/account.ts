@@ -13,7 +13,7 @@ function sameNewPassword(group: AbstractControl): ValidationErrors | null {
   selector: 'app-account',
   imports: [ReactiveFormsModule],
   templateUrl: './account.html',
-  styleUrl: '../contacts/contacts.css',
+  styleUrl: '../auth/login.css',
 })
 export class Account {
   protected readonly auth = inject(AuthService);

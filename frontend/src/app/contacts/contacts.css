@@ -27,6 +27,14 @@ label {
   font-size: 0.9rem;
 }
 
+/* Case à cocher et son texte sur une ligne, alignée avec le bas des champs. */
+label.inline {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.3rem;
+  margin-top: 1.1rem;
+}
+
 form button {
   margin-top: 1.1rem;
 }
