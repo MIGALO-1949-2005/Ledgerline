@@ -18,6 +18,7 @@ export class Users {
   protected readonly users = signal<User[]>([]);
   protected readonly serverErrors = signal<Record<string, string>>({});
   protected readonly saved = signal('');
+  protected readonly showPassword = signal(false);
 
   // Mêmes règles que UserRequest.java : l'écran prévient, le serveur décide.
   protected readonly form = inject(NonNullableFormBuilder).group({

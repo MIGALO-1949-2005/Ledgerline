@@ -4,7 +4,7 @@ import { adminAccount, login } from './login';
 test('un mauvais mot de passe est refusé, sans dire si c’est l’email ou le mot de passe', async ({ page }) => {
   await page.goto('/login');
   await page.getByLabel('Email').fill(adminAccount().email);
-  await page.getByLabel('Mot de passe').fill('pas-le-bon-mot-de-passe');
+  await page.getByLabel('Mot de passe', { exact: true }).fill('pas-le-bon-mot-de-passe');
   await page.getByRole('button', { name: 'Se connecter' }).click();
   await expect(page.getByRole('alert')).toContainText('Email ou mot de passe incorrect.');
   await expect(page).toHaveURL(/\/login/);

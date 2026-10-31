@@ -27,6 +27,15 @@ describe('Account', () => {
     }
   }
 
+  it('shows the three passwords together when the checkbox is ticked', async () => {
+    const { fixture, el } = await setup();
+    const types = () => [...el.querySelectorAll<HTMLInputElement>('[formControlName]')].map((i) => i.type);
+    expect(types()).toEqual(['password', 'password', 'password']);
+    el.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click();
+    await fixture.whenStable();
+    expect(types()).toEqual(['text', 'text', 'text']);
+  });
+
   it('changes the password, then clears the fields', async () => {
     const { fixture, el } = await setup();
     fill(el, { currentPassword: 'ancien-mot-de-passe', newPassword: 'nouveau-mot-de-passe', confirm: 'nouveau-mot-de-passe' });

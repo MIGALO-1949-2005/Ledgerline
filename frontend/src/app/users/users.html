@@ -33,8 +33,12 @@
   </label>
   <label>
     Mot de passe (12 caractères min.)
-    <input formControlName="password" type="password" autocomplete="new-password" [attr.aria-invalid]="!!fieldError('password')" aria-describedby="err-password" />
+    <input formControlName="password" [type]="showPassword() ? 'text' : 'password'" autocomplete="new-password" [attr.aria-invalid]="!!fieldError('password')" aria-describedby="err-password" />
     <span id="err-password" class="error">{{ fieldError('password') }}</span>
+  </label>
+  <label>
+    <input type="checkbox" [checked]="showPassword()" (change)="showPassword.set(!showPassword())" />
+    Afficher le mot de passe
   </label>
   <label>
     Rôle

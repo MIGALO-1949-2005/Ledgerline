@@ -1,14 +1,15 @@
 package dev.ledgerline.user;
 
+import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.ApplicationArguments;
-import org.springframework.boot.ApplicationRunner;
 import org.springframework.stereotype.Component;
 
 // Au démarrage, si aucun utilisateur n'existe, crée le premier ADMIN à partir de application-local.properties.
 // Sans lui, personne ne pourrait se connecter pour créer les autres comptes.
+// SmartInitializingSingleton (et pas ApplicationRunner) : l'admin existe AVANT que le serveur web réponde,
+// sinon une connexion juste après le démarrage pouvait recevoir 401.
 @Component
-public class FirstAdmin implements ApplicationRunner {
+public class FirstAdmin implements SmartInitializingSingleton {
 
 	private final AppUserRepository users;
 
@@ -28,7 +29,7 @@ public class FirstAdmin implements ApplicationRunner {
 	}
 
 	@Override
-	public void run(ApplicationArguments args) {
+	public void afterSingletonsInstantiated() {
 		if (users.count() == 0 && !email.isBlank() && !password.isBlank()) {
 			userService.create(new UserRequest("Administrateur", email, password, AppUser.Role.ADMIN));
 		}
