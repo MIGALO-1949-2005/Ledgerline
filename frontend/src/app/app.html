@@ -3,10 +3,10 @@
 }
 
 @if (auth.user(); as user) {
-  <div class="min-h-screen md:grid md:grid-cols-[15rem_1fr]">
-    <aside class="sidebar flex flex-col md:sticky md:top-0 md:h-screen">
+  <div class="shell min-h-screen md:grid md:grid-cols-[16rem_1fr] md:gap-4 md:p-4">
+    <aside class="sidebar flex flex-col md:sticky md:top-4 md:h-[calc(100vh-2rem)]">
       <div class="flex items-center justify-between pr-3">
-        <a routerLink="/" class="brand">Ledgerline</a>
+        <a routerLink="/" class="brand"><span class="logo" aria-hidden="true">L</span>Ledgerline</a>
         <button type="button" class="menu-toggle" aria-controls="menu" [attr.aria-expanded]="menuOpen()" (click)="menuOpen.set(!menuOpen())">
           <app-icon [name]="menuOpen() ? 'x' : 'menu'" />
           {{ menuOpen() ? 'Fermer' : 'Menu' }}
@@ -57,20 +57,29 @@
           }
         </nav>
 
-        <div class="account flex flex-col gap-1 p-2">
-          <a routerLink="/account" routerLinkActive="active" ariaCurrentWhenActive="page"><app-icon name="circle-user" />{{ user.name }} ({{ roleLabels[user.role] }})</a>
+        <div class="account p-2">
+          <a class="who" routerLink="/account" routerLinkActive="active" ariaCurrentWhenActive="page">
+            <span class="avatar" aria-hidden="true">{{ user.name.charAt(0) }}</span>
+            <span class="flex min-w-0 flex-col">
+              <span class="truncate font-medium">{{ user.name }}</span>
+              <span class="truncate text-xs text-muted">{{ roleLabels[user.role] }}</span>
+            </span>
+          </a>
           <button type="button" class="logout" (click)="auth.logout()"><app-icon name="log-out" />Se déconnecter</button>
         </div>
       </div>
     </aside>
 
-    <main class="min-w-0 p-4 md:px-8 md:py-6">
-      <router-outlet />
+    <main class="min-w-0 p-4 md:p-0">
+      <!-- Chaque page dans une carte blanche (sauf le tableau de bord, qui a ses propres cartes). -->
+      <div class="page">
+        <router-outlet />
+      </div>
     </main>
   </div>
 } @else {
-  <header class="border-b border-line bg-surface px-4 py-3">
-    <span class="brand-text">Ledgerline</span>
+  <header class="px-4 py-4">
+    <span class="brand-text"><span class="logo" aria-hidden="true">L</span>Ledgerline</span>
   </header>
   <main class="p-4">
     <router-outlet />

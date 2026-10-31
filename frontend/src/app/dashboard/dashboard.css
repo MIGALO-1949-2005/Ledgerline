@@ -13,8 +13,22 @@ label {
   color: var(--color-muted);
 }
 
+/* Le tableau de bord : un bandeau de titre et des cartes blanches séparées sur le fond gris. */
+.head,
 section {
-  margin-top: 2rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: 16px;
+  box-shadow: 0 1px 2px rgb(16 24 40 / 0.04);
+  padding: 1.1rem 1.4rem;
+}
+
+.head h2 {
+  margin: 0;
+}
+
+section {
+  margin-top: 1rem;
 }
 
 /* Les chiffres clés : une seule bande, coupée par de fins traits (pas une pile de cartes).
@@ -23,8 +37,9 @@ section {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
   margin: 1rem 0 0;
+  padding: 0;
   border: 1px solid var(--color-line);
-  border-radius: 8px;
+  border-radius: 16px;
   background: var(--color-surface);
   overflow: hidden;
 }
