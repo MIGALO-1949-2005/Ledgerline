@@ -1,41 +1,103 @@
+.sidebar {
+  background: var(--color-sidebar);
+  color: var(--color-sidebar-text);
+}
+
 .brand,
 .brand-text {
   display: block;
-  font-size: 1.25rem;
-  font-weight: 700;
-  color: var(--color-primary);
+  font-size: 1.2rem;
+  font-weight: 600;
   text-decoration: none;
 }
 
 .brand {
-  padding: 1rem 1rem 0.5rem;
+  color: #fff;
+  padding: 1rem 1rem 0.75rem;
 }
 
+.brand:hover {
+  color: #fff;
+}
+
+.brand-text {
+  color: var(--color-sidebar);
+}
+
+/* Les titres de groupes restent discrets : ils rangent, ils ne crient pas. */
 .nav-title {
-  margin: 1rem 0.5rem 0.25rem;
-  font-size: 0.7rem;
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--color-muted);
+  margin: 1rem 0.6rem 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--color-sidebar-muted);
 }
 
-nav a {
-  display: block;
-  padding: 0.3rem 0.5rem;
+nav a,
+.account a,
+.logout {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.4rem 0.6rem;
+  border: 0;
   border-radius: 0.375rem;
-  color: var(--color-ink);
+  background: transparent;
+  color: var(--color-sidebar-text);
+  font-size: 0.95rem;
+  text-align: left;
   text-decoration: none;
+  transition: background-color 150ms, color 150ms;
 }
 
-nav a:hover {
-  background: var(--color-page);
+nav a:hover,
+.account a:hover,
+.logout:hover:not(:disabled) {
+  background: var(--color-sidebar-active);
+  color: #fff;
 }
 
-nav a.active {
-  background: var(--color-primary-soft);
-  color: var(--color-primary);
-  font-weight: 600;
+/* Page ouverte : fond plus clair et un trait bleu à gauche. */
+nav a.active,
+.account a.active {
+  background: var(--color-sidebar-active);
+  color: #fff;
+  box-shadow: inset 3px 0 0 #6b7cf0;
+}
+
+nav a :is(app-icon),
+.account :is(app-icon) {
+  opacity: 0.85;
+}
+
+.account {
+  border-top: 1px solid var(--color-sidebar-active);
+}
+
+.menu-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: transparent;
+  border-color: var(--color-sidebar-muted);
+  color: #fff;
+}
+
+.menu-toggle:hover:not(:disabled) {
+  background: var(--color-sidebar-active);
+}
+
+/* Ordinateur : le menu est toujours visible, le bouton ne sert à rien.
+   (Ici et pas avec md:hidden : une règle hors couche, comme celle du dessus, bat une classe Tailwind.) */
+@media (min-width: 768px) {
+  .menu-toggle {
+    display: none;
+  }
+}
+
+/* Le focus clavier doit se voir aussi sur le fond sombre. */
+.sidebar :focus-visible {
+  outline-color: #fff;
 }
 
 /* Téléphone (moins de 768 px, comme le préfixe md: de Tailwind) : menu replié tant qu'on n'a pas touché « Menu ». */
@@ -43,9 +105,4 @@ nav a.active {
   .menu-closed {
     display: none;
   }
-}
-
-.who {
-  font-size: 0.9rem;
-  color: var(--color-muted);
 }
