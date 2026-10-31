@@ -3,7 +3,7 @@
 # 2) « runtime » : une image légère avec seulement le JRE, qui reçoit juste ce .jar.
 # L'image finale ne contient ni le code source, ni Maven, ni les outils de compilation.
 
-FROM eclipse-temurin:21-jdk AS build
+FROM eclipse-temurin:25-jdk AS build
 WORKDIR /app
 # D'abord le pom et le wrapper seuls : tant qu'ils ne changent pas, Docker réutilise les dépendances déjà téléchargées.
 COPY mvnw pom.xml ./
@@ -13,7 +13,7 @@ COPY src src
 # Les tests ont besoin d'une base PostgreSQL : ils tournent dans le CI, pas pendant la construction de l'image.
 RUN ./mvnw -B -q package -DskipTests
 
-FROM eclipse-temurin:21-jre
+FROM eclipse-temurin:25-jre
 WORKDIR /app
 # Ne jamais lancer une appli en « root » dans un conteneur : on crée un utilisateur sans droits particuliers.
 RUN useradd --system --uid 1001 ledgerline

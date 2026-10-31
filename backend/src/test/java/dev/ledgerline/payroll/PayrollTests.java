@@ -179,7 +179,7 @@ class PayrollTests {
 
 		long slip = ((Number) slipOf(id).get("id")).longValue();
 		byte[] pdf = mockMvc.perform(get("/api/payroll/" + slip + "/pdf").with(ADMIN)).andReturn().getResponse().getContentAsByteArray();
-		String text = new com.lowagie.text.pdf.parser.PdfTextExtractor(new com.lowagie.text.pdf.PdfReader(pdf)).getTextFromPage(1);
+		String text = new org.openpdf.text.pdf.parser.PdfTextExtractor(new org.openpdf.text.pdf.PdfReader(pdf)).getTextFromPage(1);
 		assertThat(text).contains("Absences non payées (2 j)").contains("Heures supplémentaires (10 h)").contains("Prime")
 			.contains("10385.22");
 	}
@@ -209,7 +209,7 @@ class PayrollTests {
 		long slip = ((Number) slipOf(id).get("id")).longValue();
 		byte[] pdf = mockMvc.perform(get("/api/payroll/" + slip + "/pdf").with(ADMIN))
 			.andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
-		String text = new com.lowagie.text.pdf.parser.PdfTextExtractor(new com.lowagie.text.pdf.PdfReader(pdf)).getTextFromPage(1);
+		String text = new org.openpdf.text.pdf.parser.PdfTextExtractor(new org.openpdf.text.pdf.PdfReader(pdf)).getTextFromPage(1);
 		assertThat(text).contains("BULLETIN DE PAIE").contains("Salarié Exemple PDF").contains("NET À PAYER").contains("8979.00")
 			.contains("11772.60");
 	}

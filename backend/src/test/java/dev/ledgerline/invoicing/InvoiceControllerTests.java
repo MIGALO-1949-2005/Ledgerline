@@ -187,7 +187,7 @@ class InvoiceControllerTests {
 			.andExpect(jsonPath("$.totalInWords").value("Deux cent cinquante-cinq dirhams"));
 		byte[] pdf = mockMvc.perform(get("/api/invoices/" + id + "/pdf").with(ADMIN))
 			.andReturn().getResponse().getContentAsByteArray();
-		String text = new com.lowagie.text.pdf.parser.PdfTextExtractor(new com.lowagie.text.pdf.PdfReader(pdf))
+		String text = new org.openpdf.text.pdf.parser.PdfTextExtractor(new org.openpdf.text.pdf.PdfReader(pdf))
 			.getTextFromPage(1);
 		assertThat(text)
 			.contains("Ledgerline SARL (société d'exemple)") // vendeur
