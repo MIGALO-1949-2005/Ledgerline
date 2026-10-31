@@ -20,7 +20,7 @@
     Nouveau mot de passe, encore une fois
     <input formControlName="confirm" [type]="showPasswords() ? 'text' : 'password'" autocomplete="new-password" maxlength="72" />
   </label>
-  <label>
+  <label class="inline">
     <input type="checkbox" [checked]="showPasswords()" (change)="showPasswords.set(!showPasswords())" />
     Afficher les mots de passe
   </label>

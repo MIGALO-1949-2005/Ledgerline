@@ -30,7 +30,7 @@
                 <input formControlName="password" [type]="showResetPassword() ? 'text' : 'password'" autocomplete="new-password" [attr.aria-invalid]="!!resetError()" aria-describedby="err-reset" />
                 <span id="err-reset" class="error">{{ resetError() }}</span>
               </label>
-              <label>
+              <label class="inline">
                 <input type="checkbox" [checked]="showResetPassword()" (change)="showResetPassword.set(!showResetPassword())" />
                 Afficher le mot de passe
               </label>
@@ -61,7 +61,7 @@
     <input formControlName="password" [type]="showPassword() ? 'text' : 'password'" autocomplete="new-password" [attr.aria-invalid]="!!fieldError('password')" aria-describedby="err-password" />
     <span id="err-password" class="error">{{ fieldError('password') }}</span>
   </label>
-  <label>
+  <label class="inline">
     <input type="checkbox" [checked]="showPassword()" (change)="showPassword.set(!showPassword())" />
     Afficher le mot de passe
   </label>
