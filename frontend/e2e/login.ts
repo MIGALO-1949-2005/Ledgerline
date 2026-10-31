@@ -14,7 +14,7 @@ export async function login(page: Page) {
   const { email, password } = adminAccount();
   await page.goto('/login');
   await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Mot de passe').fill(password);
+  await page.getByLabel('Mot de passe', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Se connecter' }).click();
   await expect(page.getByRole('button', { name: 'Se déconnecter' })).toBeVisible();
 }
