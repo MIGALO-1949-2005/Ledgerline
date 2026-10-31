@@ -14,6 +14,7 @@ export class App {
   // On ne parle de l'API que si elle ne répond pas.
   protected readonly apiDown = signal(false);
   protected readonly roleLabels = ROLE_LABEL;
+  protected readonly menuOpen = signal(false);
 
   constructor() {
     inject(HttpClient)
