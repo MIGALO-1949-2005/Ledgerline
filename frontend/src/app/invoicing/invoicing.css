@@ -61,10 +61,6 @@ label.inline {
   margin-left: 1rem;
 }
 
-.error {
-  color: #b00020;
-}
-
 .ok {
   color: #1d5c2c;
 }
@@ -83,11 +79,6 @@ label.inline {
 
 .reminders {
   padding-left: 1.2rem;
-}
-
-.hint {
-  color: #666;
-  font-size: 0.85rem;
 }
 
 button.danger {

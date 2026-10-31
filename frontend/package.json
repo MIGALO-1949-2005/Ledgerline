@@ -25,8 +25,11 @@
     "@angular/cli": "^22.2.4",
     "@angular/compiler-cli": "^22.2.0",
     "@playwright/test": "1.64.1",
+    "@tailwindcss/postcss": "4.3.3",
     "jsdom": "^30.0.0",
+    "postcss": "8.5.30",
     "prettier": "^3.8.1",
+    "tailwindcss": "4.3.3",
     "typescript": "~6.0.2",
     "vitest": "^5.0.0"
   }

@@ -69,10 +69,6 @@ label {
   margin: 1rem 0;
 }
 
-.error {
-  color: #b00020;
-}
-
 .steps {
   display: flex;
   gap: 0.4rem;
@@ -136,11 +132,6 @@ form.line {
 
 .ok {
   color: #1d5c2c;
-}
-
-.hint {
-  color: #666;
-  font-size: 0.85rem;
 }
 
 /* Ligne entièrement livrée : le reste « 0 » s'efface un peu. */

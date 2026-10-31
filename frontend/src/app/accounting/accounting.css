@@ -65,17 +65,8 @@ button.link {
   text-decoration: underline;
 }
 
-.hint {
-  color: #666;
-  font-size: 0.85rem;
-}
-
 .ok {
   color: #1d5c2c;
-}
-
-.error {
-  color: #b00020;
 }
 
 /* Bilan : actif et passif côte à côte sur grand écran, l'un sous l'autre sur téléphone. */

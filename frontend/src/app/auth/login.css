@@ -16,7 +16,3 @@ label.inline {
   align-items: center;
   gap: 0.3rem;
 }
-
-.error {
-  color: #b00020;
-}
