@@ -13,21 +13,23 @@ import { Icon } from './icon';
     <p class="hint"><ng-content /></p>
   `,
   styles: `
+    /* Aligné à gauche, pas centré : dans un tableau large qui défile sur le côté,
+       le centre du tableau peut être hors de vue. */
     :host {
-      display: flex;
-      flex-direction: column;
+      display: grid;
+      grid-template-columns: auto 1fr;
+      column-gap: 0.875rem;
       align-items: center;
-      gap: 0.25rem;
-      padding: 2rem 1rem;
-      text-align: center;
+      padding: 1.25rem 0;
       white-space: normal; /* les cellules de tableau ne passent pas à la ligne ; ici, si */
+      max-width: min(30rem, calc(100vw - 4rem)); /* sur téléphone, le texte reste dans la partie visible */
     }
     .mark {
+      grid-row: span 2;
       display: grid;
       place-items: center;
       width: 2.75rem;
       height: 2.75rem;
-      margin-bottom: 0.5rem;
       border-radius: 0.75rem;
       background: var(--color-primary-soft);
       color: var(--color-primary);
@@ -37,13 +39,21 @@ import { Icon } from './icon';
       color: var(--color-success);
     }
     .heading {
+      align-self: end;
       margin: 0;
       font-weight: 600;
       color: var(--color-ink);
     }
+    :host(:has(.hint:empty)) .heading {
+      grid-row: span 2;
+      align-self: center;
+    }
+    .hint {
+      align-self: start;
+    }
     .hint {
       margin: 0;
-      max-width: 40ch;
+      max-width: 36ch;
       font-size: 0.875rem;
       color: var(--color-muted);
     }

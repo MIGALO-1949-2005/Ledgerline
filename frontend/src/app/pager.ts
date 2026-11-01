@@ -10,15 +10,18 @@ export interface Page<T> {
 }
 
 // « ← Précédente · Page 2 sur 7 (134 résultats) · Suivante → ». Le parent recharge la page demandée.
+// Rien quand il n'y a aucun résultat : la liste affiche déjà son état vide.
 @Component({
   selector: 'app-pager',
   template: `
     @if (page(); as p) {
-      <nav class="pager" aria-label="Pages">
-        <button type="button" (click)="go.emit(p.page - 1)" [disabled]="p.page === 0">← Précédente</button>
-        <span>Page {{ p.totalPages ? p.page + 1 : 0 }} sur {{ p.totalPages }} ({{ p.totalElements }} résultat(s))</span>
-        <button type="button" (click)="go.emit(p.page + 1)" [disabled]="p.page + 1 >= p.totalPages">Suivante →</button>
-      </nav>
+      @if (p.totalElements) {
+        <nav class="pager" aria-label="Pages">
+          <button type="button" (click)="go.emit(p.page - 1)" [disabled]="p.page === 0">← Précédente</button>
+          <span>Page {{ p.page + 1 }} sur {{ p.totalPages }} ({{ p.totalElements }} résultat(s))</span>
+          <button type="button" (click)="go.emit(p.page + 1)" [disabled]="p.page + 1 >= p.totalPages">Suivante →</button>
+        </nav>
+      }
     }
   `,
   styles: `
