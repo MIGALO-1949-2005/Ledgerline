@@ -10,6 +10,16 @@ test('un mauvais mot de passe est refusé, sans dire si c’est l’email ou le 
   await expect(page).toHaveURL(/\/login/);
 });
 
+// Le style complet (classes Tailwind) doit s'appliquer sur la vraie appli, avec la vraie politique de sécurité (CSP).
+// Un jour, la feuille de style restait « pour l'impression » en ligne : la page n'avait plus que les couleurs.
+test('la page de connexion est vraiment mise en forme (carte centrée)', async ({ page }) => {
+  await page.goto('/login');
+  const card = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Connexion' }) });
+  await expect(card).toHaveCSS('padding-top', '24px'); // p-6
+  await expect(card).toHaveCSS('border-top-left-radius', '8px'); // rounded-lg
+  await expect(page.locator('link[rel="stylesheet"]').first()).not.toHaveAttribute('media', 'print');
+});
+
 test('sans connexion, une page protégée renvoie à la connexion', async ({ page }) => {
   await page.goto('/invoices');
   await expect(page).toHaveURL(/\/login\?returnUrl=%2Finvoices/);
