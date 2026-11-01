@@ -123,7 +123,10 @@ describe('PayrollPage', () => {
       input.dispatchEvent(new Event('input'));
     };
     set('name', 'Salarié Exemple Deux');
-    set('hiredOn', '2024-02-01');
+    const hired = el.querySelector<HTMLInputElement>('app-date-field[formControlName="hiredOn"] input[type="text"]')!;
+    hired.value = '01/02/2024';
+    hired.dispatchEvent(new Event('input'));
+    hired.dispatchEvent(new Event('blur'));
     set('baseSalary', '4000,50');
     el.querySelector('form[aria-label="Fiche salarié"]')!.dispatchEvent(new Event('submit'));
     await fixture.whenStable();
@@ -155,9 +158,10 @@ describe('PayrollPage', () => {
     expect(el.querySelector('section[aria-label="Déclarations et paiements du mois"]')?.textContent).toMatch(
       /8979\.00 à payer.*avant le 10\/10\/2026.*2278\.80.*avant le 31\/10\/2026.*514\.80/s,
     );
-    const day = el.querySelector<HTMLInputElement>('section input[type="date"]')!;
-    day.value = '2026-10-01';
-    day.dispatchEvent(new Event('change'));
+    const day = el.querySelector<HTMLInputElement>('section app-date-field input[type="text"]')!;
+    day.value = '01/10/2026';
+    day.dispatchEvent(new Event('input'));
+    day.dispatchEvent(new Event('blur'));
 
     button('Payer les salaires').click();
     http.expectOne({ method: 'POST', url: '/api/payroll/pay?period=2026-09&date=2026-10-01' }).flush({ paid: 1, amount: '8979.00' });

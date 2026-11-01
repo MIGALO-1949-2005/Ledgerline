@@ -18,12 +18,12 @@
   @if (tab() !== 'sheet') {
     <label>
       Du
-      <input formControlName="from" type="date" />
+      <app-date-field formControlName="from" />
     </label>
   }
   <label>
     {{ tab() === 'sheet' ? 'Bilan au' : 'Au' }}
-    <input formControlName="to" type="date" />
+    <app-date-field formControlName="to" />
   </label>
   @if (tab() === 'journal') {
     <label>

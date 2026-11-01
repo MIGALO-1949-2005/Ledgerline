@@ -188,9 +188,10 @@ describe('Tableau de bord', () => {
 
   it('reloads when another month is chosen', async () => {
     const { el } = await setup();
-    const input = el.querySelector<HTMLInputElement>('input[type="month"]')!;
-    input.value = '2026-09';
-    input.dispatchEvent(new Event('change'));
+    const input = el.querySelector<HTMLInputElement>('.topbar app-date-field input[type="text"]')!;
+    input.value = '09/2026';
+    input.dispatchEvent(new Event('input'));
+    input.dispatchEvent(new Event('blur'));
     http.expectOne((r) => r.url === '/api/dashboard' && r.params.get('month') === '2026-09').flush({ ...DATA, month: '2026-09', topProducts: [] });
     http.expectOne((r) => r.url === '/api/dashboard/finance' && r.params.get('month') === '2026-09').flush(FINANCE);
   });

@@ -1,5 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
+import { DateField } from '../date-field/date-field';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -12,7 +13,7 @@ import { InvoiceQuery, InvoiceSort, InvoiceStatus, InvoiceSummary, InvoicingServ
 // La liste ne trie et ne filtre rien elle-même : elle envoie ses choix au serveur et affiche la page reçue.
 @Component({
   selector: 'app-invoices',
-  imports: [DatePipe, Icon, ReactiveFormsModule, RouterLink, Pager],
+  imports: [DateField, DatePipe, Icon, ReactiveFormsModule, RouterLink, Pager],
   templateUrl: './invoices.html',
   styleUrl: './invoicing.css',
 })

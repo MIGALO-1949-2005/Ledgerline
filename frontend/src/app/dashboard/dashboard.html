@@ -5,7 +5,7 @@
   <div class="tools">
     <label class="month">
       <span class="sr-only">Mois</span>
-      <input type="month" [value]="month()" (change)="changeMonth($event)" />
+      <app-date-field mode="month" [value]="month()" (valueChange)="changeMonth($event)" />
     </label>
     <label class="find">
       <span class="sr-only">Rechercher une facture</span>

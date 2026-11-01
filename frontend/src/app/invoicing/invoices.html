@@ -26,11 +26,11 @@
   </label>
   <label>
     Émise du
-    <input formControlName="from" type="date" />
+    <app-date-field formControlName="from" clearable />
   </label>
   <label>
     au
-    <input formControlName="to" type="date" />
+    <app-date-field formControlName="to" clearable />
   </label>
   <button type="button" class="ml-auto" (click)="exportCsv()"><app-icon name="download" [size]="16" />Exporter en CSV</button>
 </form>

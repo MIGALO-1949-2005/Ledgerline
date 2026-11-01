@@ -127,7 +127,7 @@
 <h3>Déclarations</h3>
 <label>
   Payé le
-  <input type="date" [value]="payDay()" (change)="setPayDay($event)" />
+  <app-date-field [value]="payDay()" (valueChange)="setPayDay($event)" />
 </label>
 <table class="declarations">
   <thead>

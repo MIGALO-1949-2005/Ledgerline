@@ -1,6 +1,7 @@
 import { DatePipe, formatDate } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
+import { DateField } from '../date-field/date-field';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { catchError, of, switchMap } from 'rxjs';
@@ -11,7 +12,7 @@ const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet'
 // État de TVA d'un mois ou d'un trimestre (au Maroc : déclaration mensuelle ou trimestrielle selon le chiffre d'affaires).
 @Component({
   selector: 'app-vat',
-  imports: [DatePipe, ReactiveFormsModule],
+  imports: [DateField, DatePipe, ReactiveFormsModule],
   templateUrl: './vat.html',
   styleUrl: '../invoicing/invoicing.css',
 })
@@ -87,8 +88,7 @@ export class Vat {
     });
   }
 
-  protected setPayDay(event: Event) {
-    const value = (event.target as HTMLInputElement).value;
+  protected setPayDay(value: string) {
     if (value) this.payDay.set(value);
   }
 

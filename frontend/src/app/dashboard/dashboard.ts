@@ -7,6 +7,7 @@ import { AuthService } from '../auth/auth.service';
 import { saveFile } from '../download';
 import { Icon } from '../icon';
 import { InvoiceQuery, InvoicingService, STATUS_LABEL } from '../invoicing/invoicing.service';
+import { DateField } from '../date-field/date-field';
 import { CountUp } from './count-up';
 import { Dashboard as DashboardData, DashboardService, Finance, Forecast, MonthFigures } from './dashboard.service';
 
@@ -36,7 +37,7 @@ const KPIS: { key: Series; label: string; icon: string; upIsGood: boolean }[] = 
 
 @Component({
   selector: 'app-dashboard',
-  imports: [CountUp, DatePipe, Icon, NgTemplateOutlet, RouterLink],
+  imports: [CountUp, DateField, DatePipe, Icon, NgTemplateOutlet, RouterLink],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css',
 })
@@ -178,8 +179,7 @@ export class Dashboard {
     }
   }
 
-  protected changeMonth(event: Event) {
-    const value = (event.target as HTMLInputElement).value;
+  protected changeMonth(value: string) {
     if (!/^\d{4}-\d{2}$/.test(value)) return;
     this.month.set(value);
     this.load();

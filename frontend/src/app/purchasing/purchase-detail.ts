@@ -1,6 +1,7 @@
 import { DatePipe, formatDate } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, input, numberAttribute, signal } from '@angular/core';
+import { DateField } from '../date-field/date-field';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../auth/auth.service';
@@ -21,7 +22,7 @@ const AMOUNT = /^\d+(\.\d{1,2})?$/;
 
 @Component({
   selector: 'app-purchase-detail',
-  imports: [DatePipe, ReactiveFormsModule, RouterLink],
+  imports: [DateField, DatePipe, ReactiveFormsModule, RouterLink],
   templateUrl: './purchase-detail.html',
   styleUrl: '../sales/sales.css',
 })

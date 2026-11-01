@@ -169,7 +169,7 @@
       </label>
       <label>
         Date
-        <input formControlName="paidOn" type="date" [max]="maxDate" />
+        <app-date-field formControlName="paidOn" [max]="maxDate" />
       </label>
       <label>
         Mode
@@ -186,7 +186,7 @@
       @if (isEffect()) {
         <label>
           Échéance{{ form.controls.method.value === 'LCN' ? '' : ' (facultatif)' }}
-          <input formControlName="dueOn" type="date" [min]="form.controls.paidOn.value" />
+          <app-date-field formControlName="dueOn" [min]="form.controls.paidOn.value" />
         </label>
       }
       <button type="submit" [disabled]="busy()">Enregistrer le paiement</button>
