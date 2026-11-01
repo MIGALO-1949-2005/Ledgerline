@@ -6,6 +6,7 @@ import { Subject, catchError, debounceTime, merge, of, startWith, switchMap } fr
 import { Partner, PartnerService, PartnerType } from './partner.service';
 import { AuthService } from '../auth/auth.service';
 import { EmptyState } from '../empty';
+import { Skeleton } from '../skeleton';
 
 // Mêmes règles et mêmes messages que PartnerRequest.java : l'écran prévient, le serveur décide.
 const PHONE = /^[+0-9 ()-]{6,30}$/;
@@ -20,7 +21,7 @@ const MESSAGES: Record<string, string> = {
 
 @Component({
   selector: 'app-contacts',
-  imports: [EmptyState, ReactiveFormsModule],
+  imports: [Skeleton, EmptyState, ReactiveFormsModule],
   templateUrl: './contacts.html',
   styleUrl: './contacts.css',
 })
@@ -30,7 +31,7 @@ export class Contacts {
   private readonly service = inject(PartnerService);
   private readonly reload = new Subject<void>();
 
-  protected readonly partners = signal<Partner[]>([]);
+  protected readonly partners = signal<Partner[] | null>(null);
   protected readonly loadError = signal('');
   protected readonly serverErrors = signal<Record<string, string>>({});
   // Le contact en cours de modification ; null = le formulaire sert à en ajouter un nouveau.

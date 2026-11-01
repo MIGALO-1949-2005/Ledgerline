@@ -6,6 +6,7 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { saveFile } from '../download';
 import { Employee, MonthSummary, Payslip, PayrollService, Variables } from './payroll.service';
 import { EmptyState } from '../empty';
+import { Skeleton } from '../skeleton';
 
 const AMOUNT = /^\d+(\.\d{1,2})?$/;
 
@@ -20,14 +21,14 @@ function lastMonth(): string {
 // Paie (admin) : les fiches salariés, la paie d'un mois, les bulletins et leur PDF. Données d'exemple uniquement.
 @Component({
   selector: 'app-payroll',
-  imports: [EmptyState, DateField, DatePipe, ReactiveFormsModule],
+  imports: [Skeleton, EmptyState, DateField, DatePipe, ReactiveFormsModule],
   templateUrl: './payroll.html',
   styleUrl: './payroll.css',
 })
 export class PayrollPage {
   private readonly payroll = inject(PayrollService);
 
-  protected readonly employees = signal<Employee[]>([]);
+  protected readonly employees = signal<Employee[] | null>(null);
   protected readonly editing = signal<Employee | 'new' | null>(null);
   protected readonly period = signal(lastMonth());
   protected readonly payslips = signal<Payslip[]>([]);

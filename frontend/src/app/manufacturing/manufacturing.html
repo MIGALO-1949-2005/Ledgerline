@@ -87,7 +87,7 @@
       </tr>
     </thead>
     <tbody>
-      @for (o of orders(); track o.id) {
+      @for (o of orders() ?? []; track o.id) {
         <tr>
           <td>{{ o.number }}</td>
           <td>{{ o.reference }} – {{ o.name }}</td>
@@ -113,9 +113,13 @@
       } @empty {
         <tr>
           <td colspan="6">
-            <app-empty icon="factory" heading="Aucun ordre de fabrication">
-              @if (canEdit) { Planifie le premier avec le formulaire ci-dessous. }
-            </app-empty>
+            @if (orders()) {
+              <app-empty icon="factory" heading="Aucun ordre de fabrication">
+                @if (canEdit) { Planifie le premier avec le formulaire ci-dessous. }
+              </app-empty>
+            } @else {
+              <app-skeleton />
+            }
           </td>
         </tr>
       }

@@ -142,7 +142,7 @@
     </tr>
   </thead>
   <tbody>
-    @for (d of declarations(); track d.id) {
+    @for (d of declarations() ?? []; track d.id) {
       <tr>
         <td>{{ d.from | date: 'dd/MM/yyyy' }} – {{ d.to | date: 'dd/MM/yyyy' }}</td>
         <td class="num">{{ d.collected }}</td>
@@ -166,9 +166,13 @@
     } @empty {
       <tr>
         <td colspan="7">
-          <app-empty icon="percent" heading="Aucune déclaration pour l'instant">
-            Choisis une période en haut de la page, puis « Déclarer cette période ».
-          </app-empty>
+          @if (declarations()) {
+            <app-empty icon="percent" heading="Aucune déclaration pour l'instant">
+              Choisis une période en haut de la page, puis « Déclarer cette période ».
+            </app-empty>
+          } @else {
+            <app-skeleton />
+          }
         </td>
       </tr>
     }

@@ -6,11 +6,12 @@ import { catchError, debounceTime, of, switchMap, tap } from 'rxjs';
 import { Page, Pager } from '../pager';
 import { AuditEvent, AuditService } from './audit.service';
 import { EmptyState } from '../empty';
+import { Skeleton } from '../skeleton';
 
 // Qui a fait quoi et quand : lecture seule, réservée à l'admin (garde ici, vraie règle dans SecurityConfig).
 @Component({
   selector: 'app-audit',
-  imports: [EmptyState, DatePipe, ReactiveFormsModule, Pager],
+  imports: [Skeleton, EmptyState, DatePipe, ReactiveFormsModule, Pager],
   templateUrl: './audit.html',
   styleUrl: '../invoicing/invoicing.css',
 })

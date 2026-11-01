@@ -11,7 +11,7 @@
     </tr>
   </thead>
   <tbody>
-    @for (q of quotes(); track q.id) {
+    @for (q of quotes() ?? []; track q.id) {
       <tr>
         <td><a [routerLink]="['/quotes', q.id]">{{ q.number }}</a></td>
         <td>{{ q.partnerName }}</td>
@@ -22,9 +22,13 @@
     } @empty {
       <tr>
         <td colspan="5">
-          <app-empty icon="file-text" heading="Aucun devis pour l'instant">
-            @if (canEdit) { Crée le premier avec le formulaire ci-dessous. }
-          </app-empty>
+          @if (quotes()) {
+            <app-empty icon="file-text" heading="Aucun devis pour l'instant">
+              @if (canEdit) { Crée le premier avec le formulaire ci-dessous. }
+            </app-empty>
+          } @else {
+            <app-skeleton />
+          }
         </td>
       </tr>
     }

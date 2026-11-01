@@ -9,13 +9,14 @@ import { Product, ProductService } from '../products/product.service';
 import { StockService } from '../stock/stock.service';
 import { Purchase, PurchasingService, STATUS_LABEL } from './purchasing.service';
 import { EmptyState } from '../empty';
+import { Skeleton } from '../skeleton';
 
 const QUANTITY = /^\d+(\.\d{1,3})?$/;
 const AMOUNT = /^\d+(\.\d{1,2})?$/;
 
 @Component({
   selector: 'app-purchases',
-  imports: [EmptyState, DatePipe, ReactiveFormsModule, RouterLink],
+  imports: [Skeleton, EmptyState, DatePipe, ReactiveFormsModule, RouterLink],
   templateUrl: './purchases.html',
   styleUrl: '../sales/sales.css',
 })
@@ -27,7 +28,7 @@ export class Purchases {
 
   protected readonly canEdit = inject(AuthService).hasRole('ADMIN', 'MAGASINIER');
   protected readonly statusLabel = STATUS_LABEL;
-  protected readonly purchases = signal<Purchase[]>([]);
+  protected readonly purchases = signal<Purchase[] | null>(null);
   private readonly partners = signal<Partner[]>([]);
   protected readonly suppliers = computed(() => this.partners().filter((p) => p.type === 'SUPPLIER'));
   protected readonly products = signal<Product[]>([]);

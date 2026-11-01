@@ -11,7 +11,7 @@
     </tr>
   </thead>
   <tbody>
-    @for (p of purchases(); track p.id) {
+    @for (p of purchases() ?? []; track p.id) {
       <tr>
         <td><a [routerLink]="['/purchases', p.id]">{{ p.number }}</a></td>
         <td>{{ p.supplierName }}</td>
@@ -22,9 +22,13 @@
     } @empty {
       <tr>
         <td colspan="5">
-          <app-empty icon="truck" heading="Aucun achat pour l'instant">
-            @if (canEdit) { Crée le premier avec le formulaire ci-dessous. }
-          </app-empty>
+          @if (purchases()) {
+            <app-empty icon="truck" heading="Aucun achat pour l'instant">
+              @if (canEdit) { Crée le premier avec le formulaire ci-dessous. }
+            </app-empty>
+          } @else {
+            <app-skeleton />
+          }
         </td>
       </tr>
     }

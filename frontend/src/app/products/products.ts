@@ -3,6 +3,7 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { Product, ProductService } from './product.service';
 import { AuthService } from '../auth/auth.service';
 import { EmptyState } from '../empty';
+import { Skeleton } from '../skeleton';
 
 const AMOUNT = /^\d+(\.\d{1,2})?$/;
 
@@ -17,7 +18,7 @@ const VAT_RATES = [
 
 @Component({
   selector: 'app-products',
-  imports: [EmptyState, ReactiveFormsModule],
+  imports: [Skeleton, EmptyState, ReactiveFormsModule],
   templateUrl: './products.html',
   styleUrl: './products.css',
 })
@@ -27,7 +28,7 @@ export class Products {
   private readonly service = inject(ProductService);
 
   protected readonly vatRates = VAT_RATES;
-  protected readonly products = signal<Product[]>([]);
+  protected readonly products = signal<Product[] | null>(null);
   protected readonly error = signal('');
 
   protected readonly form = inject(NonNullableFormBuilder).group({

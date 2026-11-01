@@ -11,7 +11,7 @@
     </tr>
   </thead>
   <tbody>
-    @for (p of products(); track p.id) {
+    @for (p of products() ?? []; track p.id) {
       <tr>
         <td>{{ p.reference }}</td>
         <td>{{ p.name }}</td>
@@ -22,9 +22,13 @@
     } @empty {
       <tr>
         <td colspan="5">
-          <app-empty icon="package" heading="Aucun produit pour l'instant">
-            @if (canAdd) { Ajoute le premier avec le formulaire ci-dessous. }
-          </app-empty>
+          @if (products()) {
+            <app-empty icon="package" heading="Aucun produit pour l'instant">
+              @if (canAdd) { Ajoute le premier avec le formulaire ci-dessous. }
+            </app-empty>
+          } @else {
+            <app-skeleton />
+          }
         </td>
       </tr>
     }

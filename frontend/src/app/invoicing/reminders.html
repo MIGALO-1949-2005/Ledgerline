@@ -14,7 +14,7 @@
     </tr>
   </thead>
   <tbody>
-    @for (r of overdue(); track r.invoiceId) {
+    @for (r of overdue() ?? []; track r.invoiceId) {
       <tr>
         <td><a [routerLink]="['/invoices', r.invoiceId]">{{ r.number }}</a></td>
         <td>{{ r.partnerName }}</td>
@@ -41,9 +41,13 @@
     } @empty {
       <tr>
         <td colspan="7">
-          <app-empty icon="circle-check" tone="ok" heading="Aucune facture en retard">
-            Tous les clients sont à jour de leurs paiements.
-          </app-empty>
+          @if (overdue()) {
+            <app-empty icon="circle-check" tone="ok" heading="Aucune facture en retard">
+              Tous les clients sont à jour de leurs paiements.
+            </app-empty>
+          } @else {
+            <app-skeleton />
+          }
         </td>
       </tr>
     }

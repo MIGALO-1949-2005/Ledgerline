@@ -8,13 +8,14 @@ import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { catchError, of, switchMap } from 'rxjs';
 import { Declaration, PeriodKind, VatReport, VatService, periodOf } from './vat.service';
 import { EmptyState } from '../empty';
+import { Skeleton } from '../skeleton';
 
 const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 
 // État de TVA d'un mois ou d'un trimestre (au Maroc : déclaration mensuelle ou trimestrielle selon le chiffre d'affaires).
 @Component({
   selector: 'app-vat',
-  imports: [EmptyState, DateField, DatePipe, ReactiveFormsModule],
+  imports: [Skeleton, EmptyState, DateField, DatePipe, ReactiveFormsModule],
   templateUrl: './vat.html',
   styleUrl: '../invoicing/invoicing.css',
 })
@@ -42,11 +43,11 @@ export class Vat {
   protected readonly report = signal<VatReport | null>(null);
   protected readonly error = signal('');
   protected readonly status = signal('');
-  protected readonly declarations = signal<Declaration[]>([]);
+  protected readonly declarations = signal<Declaration[] | null>(null);
   protected readonly payDay = signal(formatDate(this.today, 'yyyy-MM-dd', 'en'));
   // La période choisie est-elle déjà couverte par une déclaration ?
   protected readonly declared = computed(() =>
-    this.declarations().some((d) => d.from <= this.period().to && d.to >= this.period().from),
+    (this.declarations() ?? []).some((d) => d.from <= this.period().to && d.to >= this.period().from),
   );
 
   constructor() {
