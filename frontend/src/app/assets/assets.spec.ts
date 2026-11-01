@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { ConfirmService } from '../confirm/confirm.service';
 import { signInAs } from '../testing';
 import { Assets } from './assets';
 import { FixedAsset } from './assets.service';
@@ -78,15 +79,17 @@ describe('Assets', () => {
 
   it('books the year after confirmation and shows a refusal', async () => {
     const { fixture, el } = await setup();
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    vi.spyOn(TestBed.inject(ConfirmService), 'ask').mockResolvedValue(true);
     const button = [...el.querySelectorAll('button')].find((b) => b.textContent?.includes('Passer les dotations'))!;
     button.click();
+    await fixture.whenStable();
     http.expectOne({ method: 'POST', url: '/api/fixed-assets/depreciation?year=2026' }).flush({ year: 2026, assets: 1, total: '3000.00' });
     http.expectOne('/api/fixed-assets').flush([LAPTOP]);
     await fixture.whenStable();
     expect(el.querySelector('[role="status"]')?.textContent).toContain('Dotations 2026 passées : 1 bien(s), 3000.00 DH');
 
     button.click();
+    await fixture.whenStable();
     http
       .expectOne('/api/fixed-assets/depreciation?year=2026')
       .flush({ message: 'Aucune dotation à passer pour 2026.' }, { status: 409, statusText: 'Conflict' });

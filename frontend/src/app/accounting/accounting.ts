@@ -6,6 +6,7 @@ import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Observable, catchError, map, of, switchMap } from 'rxjs';
 import { periodOf } from '../vat/vat.service';
 import { saveFile } from '../download';
+import { ConfirmService } from '../confirm/confirm.service';
 import { DateField } from '../date-field/date-field';
 import { Icon } from '../icon';
 import {
@@ -41,6 +42,7 @@ type View =
 })
 export class Accounting {
   private readonly accounting = inject(AccountingService);
+  private readonly confirm = inject(ConfirmService);
   private readonly today = new Date();
 
   protected readonly journalLabel = JOURNAL_LABEL;
@@ -145,8 +147,13 @@ export class Accounting {
   }
 
   // Clôturer une année : irréversible, donc on demande confirmation.
-  protected closeYear(year: number) {
-    if (!confirm(`Clôturer l'exercice ${year} ? Plus aucune écriture ne sera possible dans cette année.`)) return;
+  protected async closeYear(year: number) {
+    const ok = await this.confirm.ask({
+      title: `Clôturer l'exercice ${year} ?`,
+      message: `Plus aucune écriture ne sera possible en ${year}. On ne peut pas revenir en arrière.`,
+      confirm: `Clôturer ${year}`,
+    });
+    if (!ok) return;
     this.status.set('');
     this.error.set('');
     this.accounting.close(year).subscribe({

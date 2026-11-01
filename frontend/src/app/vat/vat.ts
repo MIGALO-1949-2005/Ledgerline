@@ -1,7 +1,8 @@
 import { DatePipe, formatDate } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
-import { DateField } from '../date-field/date-field';
+import { ConfirmService } from '../confirm/confirm.service';
+import { DateField, formatFrench } from '../date-field/date-field';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { catchError, of, switchMap } from 'rxjs';
@@ -18,6 +19,7 @@ const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet'
 })
 export class Vat {
   private readonly vat = inject(VatService);
+  private readonly confirm = inject(ConfirmService);
   private readonly today = new Date();
 
   protected readonly months = MONTHS;
@@ -72,9 +74,14 @@ export class Vat {
   }
 
   // Irréversible (une écriture comptable), donc on demande confirmation.
-  protected declare() {
+  protected async declare() {
     const p = this.period();
-    if (!confirm(`Déclarer la TVA du ${p.from} au ${p.to} ? La déclaration ne se modifie plus ensuite.`)) return;
+    const ok = await this.confirm.ask({
+      title: 'Déclarer la TVA de cette période ?',
+      message: `Du ${formatFrench(p.from, 'date')} au ${formatFrench(p.to, 'date')}. La déclaration ne se modifie plus ensuite.`,
+      confirm: 'Déclarer la TVA',
+    });
+    if (!ok) return;
     this.status.set('');
     this.error.set('');
     this.vat.declare(p.from, p.to).subscribe({

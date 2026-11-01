@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { ConfirmService } from '../confirm/confirm.service';
 import { signInAs } from '../testing';
 import { Vat } from './vat';
 import { Declaration, VatReport, periodOf } from './vat.service';
@@ -82,8 +83,10 @@ describe('Vat', () => {
     http.expectOne((r) => r.url === '/api/vat').flush(REPORT);
     http.expectOne('/api/vat/declarations').flush([]);
     await fixture.whenStable();
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const ask = vi.spyOn(TestBed.inject(ConfirmService), 'ask').mockResolvedValue(true);
     [...el.querySelectorAll('button')].find((b) => b.textContent?.includes('Déclarer cette période'))!.click();
+    await fixture.whenStable();
+    expect(ask.mock.calls[0][0].message).toContain('Du 01/10/2026 au 31/10/2026.');
     http.expectOne({ method: 'POST', url: '/api/vat/declarations?from=2026-10-01&to=2026-10-31' }).flush(DECLARED);
     http.expectOne('/api/vat/declarations').flush([DECLARED]);
     await fixture.whenStable();
@@ -95,7 +98,6 @@ describe('Vat', () => {
     http.expectOne('/api/vat/declarations').flush([{ ...DECLARED, paidOn: '2026-10-26' }]);
     await fixture.whenStable();
     expect(el.querySelector('table.declarations tbody')?.textContent).toContain('Payée le 26/10/2026');
-    confirm.mockRestore();
   });
 
   it('flags an unpaid declaration after its deadline', async () => {

@@ -1,0 +1,11 @@
+<dialog #dialog aria-labelledby="confirm-title" aria-describedby="confirm-message" (close)="closed()">
+  @if (confirm.request(); as r) {
+    <h2 id="confirm-title">{{ r.title }}</h2>
+    <p id="confirm-message">{{ r.message }}</p>
+    <div class="actions">
+      <!-- Le focus part sur « Annuler » : un Entrée réflexe ne lance pas une action définitive. -->
+      <button type="button" autofocus (click)="confirm.answer(false)">Annuler</button>
+      <button type="button" class="danger" (click)="confirm.answer(true)">{{ r.confirm }}</button>
+    </div>
+  }
+</dialog>

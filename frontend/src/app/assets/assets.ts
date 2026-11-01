@@ -1,6 +1,7 @@
 import { DatePipe, formatDate } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
+import { ConfirmService } from '../confirm/confirm.service';
 import { DateField } from '../date-field/date-field';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { AssetsService, CATEGORIES, Category, FixedAsset } from './assets.service';
@@ -14,6 +15,7 @@ import { AssetsService, CATEGORIES, Category, FixedAsset } from './assets.servic
 })
 export class Assets {
   private readonly service = inject(AssetsService);
+  private readonly confirm = inject(ConfirmService);
   private readonly today = new Date();
 
   protected readonly categories = CATEGORIES;
@@ -76,9 +78,14 @@ export class Assets {
   }
 
   // Une écriture par bien, qui ne se défait pas : on demande confirmation.
-  protected depreciate() {
+  protected async depreciate() {
     const year = this.year();
-    if (!confirm(`Passer les dotations aux amortissements de ${year} (écritures au 31/12/${year}) ?`)) return;
+    const ok = await this.confirm.ask({
+      title: `Passer les dotations de ${year} ?`,
+      message: `Une écriture d'amortissement par bien, datée du 31/12/${year}. Elle ne se défait pas.`,
+      confirm: 'Passer les dotations',
+    });
+    if (!ok) return;
     this.error.set('');
     this.status.set('');
     this.service.depreciate(year).subscribe({

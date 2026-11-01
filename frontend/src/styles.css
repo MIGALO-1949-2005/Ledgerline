@@ -123,6 +123,9 @@
     color: #fff;
   }
   button[type="submit"]:hover:not(:disabled) { background: var(--color-primary-dark); }
+  /* Action définitive (avoir, impayé, clôture…) : en rouge. */
+  button.danger { background: var(--color-danger); border-color: var(--color-danger); color: #fff; }
+  button.danger:hover:not(:disabled) { background: var(--color-danger-dark); }
   button:disabled { opacity: 0.6; cursor: not-allowed; }
   /* Bouton avec une icône (ex. « Exporter ») : icône et texte alignés. */
   button:has(> app-icon) { display: inline-flex; align-items: center; gap: 0.4rem; }
