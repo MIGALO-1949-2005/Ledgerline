@@ -49,7 +49,7 @@
     <label>Nom <input formControlName="name" /></label>
     <label>Poste <input formControlName="jobTitle" /></label>
     <label>N° CNSS <input formControlName="cnssNumber" /></label>
-    <label>Date d'embauche <input type="date" formControlName="hiredOn" /></label>
+    <label>Date d'embauche <app-date-field formControlName="hiredOn" /></label>
     <label>Salaire de base (DH) <input formControlName="baseSalary" inputmode="decimal" /></label>
     <label>Personnes à charge <input type="number" min="0" max="12" formControlName="dependents" /></label>
     <label class="inline"><input type="checkbox" formControlName="active" /> Actif</label>
@@ -64,7 +64,7 @@
 <div class="row">
   <label>
     Mois
-    <input type="month" [value]="period()" (change)="setPeriod($event)" />
+    <app-date-field mode="month" [value]="period()" (valueChange)="setPeriod($event)" />
   </label>
 </div>
 
@@ -174,7 +174,7 @@
     <section class="panel" aria-label="Déclarations et paiements du mois">
       <label>
         Payé le
-        <input type="date" [value]="payDay()" (change)="setPayDay($event)" />
+        <app-date-field [value]="payDay()" (valueChange)="setPayDay($event)" />
       </label>
       <table class="summary">
         <tbody>

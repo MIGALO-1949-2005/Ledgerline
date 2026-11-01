@@ -155,7 +155,7 @@ describe('Accounting', () => {
     expect(liabilities.textContent).toContain('Résultat net');
     expect(liabilities.querySelector('tfoot')?.textContent).toContain('3612.00');
     expect(el.querySelector('.ok')?.textContent).toContain('Bilan équilibré');
-    expect(el.querySelector('input[formControlName="from"]')).toBeNull(); // le bilan n'a qu'une date
+    expect(el.querySelector('[formControlName="from"]')).toBeNull(); // le bilan n'a qu'une date
   });
 
   it('shows the income statement results level by level', async () => {

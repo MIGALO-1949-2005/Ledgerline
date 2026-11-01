@@ -16,7 +16,7 @@
       }
     </select>
   </label>
-  <label>Date d'achat <input type="date" formControlName="acquiredOn" [max]="maxDate" /></label>
+  <label>Date d'achat <app-date-field formControlName="acquiredOn" [max]="maxDate" /></label>
   <label>Coût HT <input formControlName="cost" inputmode="decimal" placeholder="9000.00" class="small" /></label>
   <label>
     TVA

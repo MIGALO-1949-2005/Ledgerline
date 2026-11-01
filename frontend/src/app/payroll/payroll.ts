@@ -1,6 +1,7 @@
 import { DatePipe, formatDate } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
+import { DateField } from '../date-field/date-field';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { saveFile } from '../download';
 import { Employee, MonthSummary, Payslip, PayrollService, Variables } from './payroll.service';
@@ -18,7 +19,7 @@ function lastMonth(): string {
 // Paie (admin) : les fiches salariés, la paie d'un mois, les bulletins et leur PDF. Données d'exemple uniquement.
 @Component({
   selector: 'app-payroll',
-  imports: [DatePipe, ReactiveFormsModule],
+  imports: [DateField, DatePipe, ReactiveFormsModule],
   templateUrl: './payroll.html',
   styleUrl: './payroll.css',
 })
@@ -101,8 +102,7 @@ export class PayrollPage {
     return (paidOn ?? formatDate(new Date(), 'yyyy-MM-dd', 'en')) > deadline;
   }
 
-  protected setPayDay(event: Event) {
-    const value = (event.target as HTMLInputElement).value;
+  protected setPayDay(value: string) {
     if (value) this.payDay.set(value);
   }
 
@@ -158,8 +158,7 @@ export class PayrollPage {
     });
   }
 
-  protected setPeriod(event: Event) {
-    const value = (event.target as HTMLInputElement).value;
+  protected setPeriod(value: string) {
     if (!value) return;
     this.period.set(value);
     this.loadPayslips();

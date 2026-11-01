@@ -1,6 +1,7 @@
 import { DatePipe, formatDate } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
+import { DateField } from '../date-field/date-field';
 import { forkJoin } from 'rxjs';
 import { BankService, BookLine, Reconciliation, StatementLine } from './bank.service';
 
@@ -15,7 +16,7 @@ const INCOME = [{ code: '7381', label: 'Intérêts reçus (7381)' }];
 // 5141, et lire l'état de rapprochement à une date.
 @Component({
   selector: 'app-bank',
-  imports: [DatePipe],
+  imports: [DateField, DatePipe],
   templateUrl: './bank.html',
   styleUrl: './bank.css',
 })
@@ -41,8 +42,7 @@ export class Bank {
     this.load();
   }
 
-  protected setAt(event: Event) {
-    const value = (event.target as HTMLInputElement).value;
+  protected setAt(value: string) {
     if (!value) return;
     this.at.set(value);
     this.picking.set(null);

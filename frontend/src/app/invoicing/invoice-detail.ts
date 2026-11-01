@@ -1,6 +1,7 @@
 import { DatePipe, formatDate } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, input, numberAttribute, signal } from '@angular/core';
+import { DateField } from '../date-field/date-field';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -17,7 +18,7 @@ function today(): string {
 
 @Component({
   selector: 'app-invoice-detail',
-  imports: [DatePipe, ReactiveFormsModule, RouterLink, SendEmail],
+  imports: [DateField, DatePipe, ReactiveFormsModule, RouterLink, SendEmail],
   templateUrl: './invoice-detail.html',
   styleUrl: './invoicing.css',
 })

@@ -1,0 +1,101 @@
+<div class="field" [class.invalid]="invalid()">
+  <input
+    type="text"
+    inputmode="numeric"
+    autocomplete="off"
+    [value]="text()"
+    [placeholder]="placeholder()"
+    [disabled]="disabled()"
+    [attr.aria-invalid]="invalid() || null"
+    (input)="typing($event)"
+    (blur)="confirmTyped()"
+    (keydown)="fieldKey($event)"
+  />
+  <button
+    type="button"
+    class="toggle"
+    [disabled]="disabled()"
+    [attr.aria-label]="mode() === 'month' ? 'Choisir un mois' : 'Ouvrir le calendrier'"
+    aria-haspopup="dialog"
+    [attr.aria-expanded]="open()"
+    (click)="toggle()"
+  >
+    <app-icon name="calendar" [size]="16" />
+  </button>
+</div>
+@if (name()) {
+  <input type="hidden" [name]="name()!" [value]="value()" />
+}
+@if (invalid()) {
+  <span class="error-text">{{ mode() === 'month' ? 'Mois attendu : mm/aaaa' : 'Date attendue : jj/mm/aaaa' }}{{ min() || max() ? ', dans les limites' : '' }}</span>
+}
+
+@if (open()) {
+  <div class="pop" role="dialog" [attr.aria-label]="mode() === 'month' ? 'Choisir un mois' : 'Choisir une date'" (keydown)="gridKey($event)">
+    <div class="head">
+      <button type="button" class="nav" [attr.aria-label]="mode() === 'month' ? 'Année précédente' : 'Mois précédent'" (click)="move(-1)">
+        <app-icon name="chevron-left" [size]="16" />
+      </button>
+      <span class="title" aria-live="polite">{{ title() }}</span>
+      <button type="button" class="nav" [attr.aria-label]="mode() === 'month' ? 'Année suivante' : 'Mois suivant'" (click)="move(1)">
+        <app-icon name="chevron-right" [size]="16" />
+      </button>
+    </div>
+
+    @if (mode() === 'date') {
+      <div class="weekdays" aria-hidden="true">
+        @for (w of weekdays; track w) {
+          <span>{{ w }}</span>
+        }
+      </div>
+      <div class="days">
+        @for (week of weeks(); track $index) {
+          @for (d of week; track d.date) {
+            <button
+              type="button"
+              class="cell"
+              [class.outside]="d.outside"
+              [class.today]="d.today"
+              [class.selected]="d.selected"
+              [tabindex]="isFocused(d.date) ? 0 : -1"
+              [attr.aria-label]="d.label"
+              [attr.aria-pressed]="d.selected"
+              [attr.aria-current]="d.today ? 'date' : null"
+              [attr.aria-disabled]="d.disabled || null"
+              (click)="pick(d.date)"
+            >
+              {{ d.day }}
+            </button>
+          }
+        }
+      </div>
+    } @else {
+      <div class="months">
+        @for (row of monthRows(); track $index) {
+          @for (m of row; track m.value) {
+            <button
+              type="button"
+              class="cell"
+              [class.today]="m.today"
+              [class.selected]="m.selected"
+              [tabindex]="isFocused(m.value) ? 0 : -1"
+              [attr.aria-label]="m.label"
+              [attr.aria-pressed]="m.selected"
+              [attr.aria-disabled]="m.disabled || null"
+              (click)="pick(m.value)"
+            >
+              {{ m.short }}
+            </button>
+          }
+        }
+      </div>
+    }
+
+    <div class="foot">
+      <button type="button" class="link" (click)="pickToday()">{{ mode() === 'month' ? 'Ce mois-ci' : "Aujourd'hui" }}</button>
+      @if (clearable()) {
+        <button type="button" class="link" (click)="clear()">Effacer</button>
+      }
+    </div>
+  </div>
+}

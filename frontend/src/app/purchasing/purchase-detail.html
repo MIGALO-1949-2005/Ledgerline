@@ -110,7 +110,7 @@
           </label>
           <label>
             Date
-            <input formControlName="paidOn" type="date" [min]="f.issuedOn" [max]="maxDate" />
+            <app-date-field formControlName="paidOn" [min]="f.issuedOn" [max]="maxDate" />
           </label>
           <label>
             Mode
@@ -158,7 +158,7 @@
           aria-label="Avoir du fournisseur">
           <div class="row">
             <label>N° de l'avoir du fournisseur <input name="supplierRef" maxlength="50" placeholder="AV-2026-001" /></label>
-            <label>Date <input name="issuedOn" type="date" [value]="maxDate" [min]="f.issuedOn" [max]="maxDate" /></label>
+            <label>Date <app-date-field name="issuedOn" [value]="maxDate" [min]="f.issuedOn" [max]="maxDate" /></label>
             <label>Motif <input name="reason" maxlength="200" placeholder="Articles abîmés, erreur de quantité…" /></label>
           </div>
           <table class="returnable">
@@ -195,11 +195,11 @@
         </label>
         <label>
           Date de la facture
-          <input formControlName="issuedOn" type="date" [max]="maxDate" />
+          <app-date-field formControlName="issuedOn" [max]="maxDate" />
         </label>
         <label>
           Échéance (facultatif)
-          <input formControlName="dueOn" type="date" [min]="invoiceForm.controls.issuedOn.value" />
+          <app-date-field formControlName="dueOn" [min]="invoiceForm.controls.issuedOn.value" />
         </label>
         <button type="submit" [disabled]="busy()">Enregistrer la facture</button>
       </form>

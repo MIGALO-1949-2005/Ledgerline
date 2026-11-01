@@ -189,7 +189,7 @@ describe('Facturation', () => {
     it('asks for a due date for an LCN, and sends it', async () => {
       const { fixture, el } = await setup('COMMERCIAL');
       const method = el.querySelector<HTMLSelectElement>('select[formControlName="method"]')!;
-      expect(el.querySelector('input[formControlName="dueOn"]')).toBeNull(); // virement : pas d'échéance
+      expect(el.querySelector('[formControlName="dueOn"]')).toBeNull(); // virement : pas d'échéance
       method.value = 'LCN';
       method.dispatchEvent(new Event('change'));
       await fixture.whenStable();
@@ -199,9 +199,10 @@ describe('Facturation', () => {
       http.expectNone({ method: 'POST' });
       expect(el.querySelector('[role="alert"]')?.textContent).toContain("Une LCN a toujours une date d'échéance.");
 
-      const due = el.querySelector<HTMLInputElement>('input[formControlName="dueOn"]')!;
-      due.value = '2026-12-31';
+      const due = el.querySelector<HTMLInputElement>('app-date-field[formControlName="dueOn"] input[type="text"]')!;
+      due.value = '31/12/2026';
       due.dispatchEvent(new Event('input'));
+      due.dispatchEvent(new Event('blur'));
       el.querySelector('form')!.dispatchEvent(new Event('submit'));
       const post = http.expectOne({ method: 'POST', url: '/api/invoices/6/payments' });
       expect(post.request.body).toMatchObject({ method: 'LCN', dueOn: '2026-12-31' });

@@ -1,13 +1,14 @@
 import { DatePipe, formatDate } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
+import { DateField } from '../date-field/date-field';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { AssetsService, CATEGORIES, Category, FixedAsset } from './assets.service';
 
 // Immobilisations : un bien acheté pour durer (ordinateur, bureau, voiture) et son plan d'amortissement.
 @Component({
   selector: 'app-assets',
-  imports: [DatePipe, ReactiveFormsModule],
+  imports: [DateField, DatePipe, ReactiveFormsModule],
   templateUrl: './assets.html',
   styleUrl: '../invoicing/invoicing.css',
 })
