@@ -57,7 +57,17 @@
       </tr>
     } @empty {
       <tr>
-        <td colspan="11">{{ onlyAlerts() ? 'Aucune alerte.' : 'Aucun produit.' }}</td>
+        <td colspan="11">
+          @if (onlyAlerts()) {
+            <app-empty icon="circle-check" tone="ok" heading="Aucune alerte">
+              Aucun produit en rupture ni sous son seuil.
+            </app-empty>
+          } @else {
+            <app-empty icon="warehouse" heading="Aucun produit">
+              Les produits se créent dans la page Produits.
+            </app-empty>
+          }
+        </td>
       </tr>
     }
   </tbody>

@@ -4,6 +4,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { DateField } from '../date-field/date-field';
 import { forkJoin } from 'rxjs';
 import { BankService, BookLine, Reconciliation, StatementLine } from './bank.service';
+import { EmptyState } from '../empty';
 
 // Comptes CGNC pour une opération que seule la banque connaît, selon le sens de l'argent.
 const CHARGES = [
@@ -16,7 +17,7 @@ const INCOME = [{ code: '7381', label: 'Intérêts reçus (7381)' }];
 // 5141, et lire l'état de rapprochement à une date.
 @Component({
   selector: 'app-bank',
-  imports: [DateField, DatePipe],
+  imports: [EmptyState, DateField, DatePipe],
   templateUrl: './bank.html',
   styleUrl: './bank.css',
 })

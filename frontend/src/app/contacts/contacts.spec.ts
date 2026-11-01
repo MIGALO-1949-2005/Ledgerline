@@ -52,7 +52,7 @@ describe('Contacts', () => {
     http.expectOne((r) => r.url === '/api/partners' && r.params.get('q') === 'alpha').flush([]);
     vi.useRealTimers();
     await fixture.whenStable();
-    expect(el.querySelector('tbody')?.textContent).toContain('Aucun contact trouvé.');
+    expect(el.querySelector('tbody')?.textContent).toContain('Aucun contact trouvé');
   });
 
   it('blocks the form and shows messages when fields are invalid', async () => {

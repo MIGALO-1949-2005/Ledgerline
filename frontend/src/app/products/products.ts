@@ -2,6 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Product, ProductService } from './product.service';
 import { AuthService } from '../auth/auth.service';
+import { EmptyState } from '../empty';
 
 const AMOUNT = /^\d+(\.\d{1,2})?$/;
 
@@ -16,7 +17,7 @@ const VAT_RATES = [
 
 @Component({
   selector: 'app-products',
-  imports: [ReactiveFormsModule],
+  imports: [EmptyState, ReactiveFormsModule],
   templateUrl: './products.html',
   styleUrl: './products.css',
 })

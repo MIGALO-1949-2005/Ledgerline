@@ -4,12 +4,13 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AuthService } from '../auth/auth.service';
 import { MoveType, StockLevel, StockMove, StockService } from './stock.service';
+import { EmptyState } from '../empty';
 
 const QUANTITY = /^\d+(\.\d{1,3})?$/;
 
 @Component({
   selector: 'app-stock',
-  imports: [DatePipe, ReactiveFormsModule],
+  imports: [EmptyState, DatePipe, ReactiveFormsModule],
   templateUrl: './stock.html',
   styleUrl: './stock.css',
 })

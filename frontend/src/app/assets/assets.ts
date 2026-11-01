@@ -5,11 +5,12 @@ import { ConfirmService } from '../confirm/confirm.service';
 import { DateField } from '../date-field/date-field';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { AssetsService, CATEGORIES, Category, FixedAsset } from './assets.service';
+import { EmptyState } from '../empty';
 
 // Immobilisations : un bien acheté pour durer (ordinateur, bureau, voiture) et son plan d'amortissement.
 @Component({
   selector: 'app-assets',
-  imports: [DateField, DatePipe, ReactiveFormsModule],
+  imports: [EmptyState, DateField, DatePipe, ReactiveFormsModule],
   templateUrl: './assets.html',
   styleUrl: '../invoicing/invoicing.css',
 })

@@ -78,7 +78,15 @@
       </tr>
     } @empty {
       <tr>
-        <td [attr.colspan]="canAct ? 8 : 7">{{ portfolio() ? 'Aucun chèque ni LCN.' : 'Chargement…' }}</td>
+        <td [attr.colspan]="canAct ? 8 : 7">
+          @if (portfolio()) {
+            <app-empty icon="banknote" heading="Aucun chèque ni LCN">
+              Ils arrivent ici quand un client paie une facture par chèque ou par LCN.
+            </app-empty>
+          } @else {
+            Chargement…
+          }
+        </td>
       </tr>
     }
   </tbody>

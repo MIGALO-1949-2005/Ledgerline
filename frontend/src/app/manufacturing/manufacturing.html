@@ -112,7 +112,11 @@
         </tr>
       } @empty {
         <tr>
-          <td colspan="6">Aucun ordre de fabrication.</td>
+          <td colspan="6">
+            <app-empty icon="factory" heading="Aucun ordre de fabrication">
+              @if (canEdit) { Planifie le premier avec le formulaire ci-dessous. }
+            </app-empty>
+          </td>
         </tr>
       }
     </tbody>

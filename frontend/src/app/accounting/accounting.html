@@ -87,7 +87,9 @@
           </tbody>
         </table>
       } @empty {
-        <p>Aucune écriture sur la période.</p>
+        <app-empty icon="book-open" heading="Aucune écriture sur la période">
+          Change les dates « Du » et « Au ».
+        </app-empty>
       }
     }
     @case ('ledger') {

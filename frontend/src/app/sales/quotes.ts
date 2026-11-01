@@ -4,10 +4,11 @@ import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../auth/auth.service';
 import { QuoteForm } from './quote-form';
 import { NewQuote, Quote, STATUS_LABEL, SalesService } from './sales.service';
+import { EmptyState } from '../empty';
 
 @Component({
   selector: 'app-quotes',
-  imports: [QuoteForm, RouterLink],
+  imports: [EmptyState, QuoteForm, RouterLink],
   templateUrl: './quotes.html',
   styleUrl: './sales.css',
 })
