@@ -48,6 +48,10 @@
     color: var(--color-ink);
     background: var(--color-page);
     line-height: 1.5;
+    /* Les éléments dessinés par le navigateur (calendrier, listes, barres de défilement) restent clairs,
+       même si l'ordinateur est en mode sombre, et prennent notre orange (jour choisi, cases cochées). */
+    color-scheme: light;
+    accent-color: var(--color-accent);
   }
 
   h1 { font-size: 1.5rem; font-weight: 600; }
@@ -73,6 +77,22 @@
     background: var(--color-surface);
     font-size: 1rem; /* 16 px : sinon l'iPhone zoome quand on touche le champ */
   }
+
+  /* Bouton « Choisir un fichier » : comme nos autres boutons. */
+  input[type="file"] { border: 0; padding: 0; background: transparent; font-size: 0.9rem; color: var(--color-muted); }
+  input[type="file"]::file-selector-button {
+    margin-right: 0.6rem;
+    padding: 0.4rem 0.9rem;
+    border: 1px solid #e4e7ec;
+    border-radius: 0.5rem;
+    background: var(--color-surface);
+    color: var(--color-ink);
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 150ms, border-color 150ms;
+  }
+  input[type="file"]::file-selector-button:hover { background: var(--color-surface-alt); border-color: #d0d5dd; }
 
   /* Champ de recherche : une loupe à gauche, comme la maquette (icône Lucide « search », image en ligne). */
   input[type="search"] {
