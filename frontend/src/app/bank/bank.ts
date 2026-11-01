@@ -5,6 +5,7 @@ import { DateField } from '../date-field/date-field';
 import { forkJoin } from 'rxjs';
 import { BankService, BookLine, Reconciliation, StatementLine } from './bank.service';
 import { EmptyState } from '../empty';
+import { Skeleton } from '../skeleton';
 
 // Comptes CGNC pour une opération que seule la banque connaît, selon le sens de l'argent.
 const CHARGES = [
@@ -17,7 +18,7 @@ const INCOME = [{ code: '7381', label: 'Intérêts reçus (7381)' }];
 // 5141, et lire l'état de rapprochement à une date.
 @Component({
   selector: 'app-bank',
-  imports: [EmptyState, DateField, DatePipe],
+  imports: [Skeleton, EmptyState, DateField, DatePipe],
   templateUrl: './bank.html',
   styleUrl: './bank.css',
 })
@@ -27,7 +28,7 @@ export class Bank {
   protected readonly at = signal(formatDate(new Date(), 'yyyy-MM-dd', 'en'));
   protected readonly state = signal<Reconciliation | null>(null);
   // Le relevé du mois de la date choisie, pour voir (et défaire) ce qui est pointé.
-  protected readonly statement = signal<StatementLine[]>([]);
+  protected readonly statement = signal<StatementLine[] | null>(null);
   // Écritures 5141 libres, pour pointer à la main.
   private readonly free = signal<BookLine[]>([]);
   // L'opération du relevé qu'on est en train de pointer à la main.

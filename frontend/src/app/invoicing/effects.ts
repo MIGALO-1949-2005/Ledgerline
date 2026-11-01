@@ -7,6 +7,7 @@ import { EFFECT_LABEL, Effect, EffectStatus, InvoicingService, METHOD_LABEL, Por
 
 type Action = 'deposit' | 'clear' | 'bounce';
 import { EmptyState } from '../empty';
+import { Skeleton } from '../skeleton';
 
 const DONE: Record<Action, string> = {
   deposit: 'remis à la banque',
@@ -17,7 +18,7 @@ const DONE: Record<Action, string> = {
 // L'échéancier des chèques et LCN : la plus proche échéance en haut, et seulement les actions permises par l'état.
 @Component({
   selector: 'app-effects',
-  imports: [EmptyState, DatePipe, RouterLink],
+  imports: [Skeleton, EmptyState, DatePipe, RouterLink],
   templateUrl: './effects.html',
   styleUrl: './invoicing.css',
 })

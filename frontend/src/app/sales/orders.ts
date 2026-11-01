@@ -6,10 +6,11 @@ import { AuthService } from '../auth/auth.service';
 import { InvoicingService } from '../invoicing/invoicing.service';
 import { DELIVERY_LABEL, Order, SalesService } from './sales.service';
 import { EmptyState } from '../empty';
+import { Skeleton } from '../skeleton';
 
 @Component({
   selector: 'app-orders',
-  imports: [EmptyState, DatePipe, RouterLink],
+  imports: [Skeleton, EmptyState, DatePipe, RouterLink],
   templateUrl: './orders.html',
   styleUrl: './sales.css',
 })
@@ -19,7 +20,7 @@ export class Orders {
 
   protected readonly canBill = inject(AuthService).hasRole('ADMIN', 'COMMERCIAL');
   protected readonly deliveryLabel = DELIVERY_LABEL;
-  protected readonly orders = signal<Order[]>([]);
+  protected readonly orders = signal<Order[] | null>(null);
   protected readonly error = signal('');
   protected readonly busy = signal<number | null>(null);
 

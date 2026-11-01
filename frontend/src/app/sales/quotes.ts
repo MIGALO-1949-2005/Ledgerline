@@ -5,10 +5,11 @@ import { AuthService } from '../auth/auth.service';
 import { QuoteForm } from './quote-form';
 import { NewQuote, Quote, STATUS_LABEL, SalesService } from './sales.service';
 import { EmptyState } from '../empty';
+import { Skeleton } from '../skeleton';
 
 @Component({
   selector: 'app-quotes',
-  imports: [EmptyState, QuoteForm, RouterLink],
+  imports: [Skeleton, EmptyState, QuoteForm, RouterLink],
   templateUrl: './quotes.html',
   styleUrl: './sales.css',
 })
@@ -18,7 +19,7 @@ export class Quotes {
 
   protected readonly canEdit = inject(AuthService).hasRole('ADMIN', 'COMMERCIAL');
   protected readonly statusLabel = STATUS_LABEL;
-  protected readonly quotes = signal<Quote[]>([]);
+  protected readonly quotes = signal<Quote[] | null>(null);
   protected readonly error = signal('');
 
   constructor() {

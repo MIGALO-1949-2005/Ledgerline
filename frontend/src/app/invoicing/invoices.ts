@@ -10,11 +10,12 @@ import { Icon } from '../icon';
 import { Page, Pager } from '../pager';
 import { InvoiceQuery, InvoiceSort, InvoiceStatus, InvoiceSummary, InvoicingService, STATUS_LABEL } from './invoicing.service';
 import { EmptyState } from '../empty';
+import { Skeleton } from '../skeleton';
 
 // La liste ne trie et ne filtre rien elle-même : elle envoie ses choix au serveur et affiche la page reçue.
 @Component({
   selector: 'app-invoices',
-  imports: [EmptyState, DateField, DatePipe, Icon, ReactiveFormsModule, RouterLink, Pager],
+  imports: [Skeleton, EmptyState, DateField, DatePipe, Icon, ReactiveFormsModule, RouterLink, Pager],
   templateUrl: './invoices.html',
   styleUrl: './invoicing.css',
 })

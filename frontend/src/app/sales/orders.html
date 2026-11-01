@@ -15,7 +15,7 @@
     </tr>
   </thead>
   <tbody>
-    @for (o of orders(); track o.id) {
+    @for (o of orders() ?? []; track o.id) {
       <tr>
         <td>{{ o.number }}</td>
         <td>{{ o.createdAt | date: 'dd/MM/yyyy' }}</td>
@@ -61,9 +61,13 @@
     } @empty {
       <tr>
         <td colspan="9">
-          <app-empty icon="shopping-cart" heading="Aucune commande pour l'instant">
-            Une commande naît d'un devis accepté (page Devis).
-          </app-empty>
+          @if (orders()) {
+            <app-empty icon="shopping-cart" heading="Aucune commande pour l'instant">
+              Une commande naît d'un devis accepté (page Devis).
+            </app-empty>
+          } @else {
+            <app-skeleton />
+          }
         </td>
       </tr>
     }

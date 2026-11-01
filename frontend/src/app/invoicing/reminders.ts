@@ -6,11 +6,12 @@ import { AuthService } from '../auth/auth.service';
 import { saveFile } from '../download';
 import { InvoicingService, OverdueInvoice } from './invoicing.service';
 import { EmptyState } from '../empty';
+import { Skeleton } from '../skeleton';
 
 // La liste de travail du recouvrement : toutes les factures en retard, la plus ancienne échéance en haut.
 @Component({
   selector: 'app-reminders',
-  imports: [EmptyState, DatePipe, RouterLink],
+  imports: [Skeleton, EmptyState, DatePipe, RouterLink],
   templateUrl: './reminders.html',
   styleUrl: './invoicing.css',
 })
@@ -18,7 +19,7 @@ export class Reminders {
   private readonly invoicing = inject(InvoicingService);
 
   protected readonly canRemind = inject(AuthService).hasRole('ADMIN', 'COMMERCIAL');
-  protected readonly overdue = signal<OverdueInvoice[]>([]);
+  protected readonly overdue = signal<OverdueInvoice[] | null>(null);
   protected readonly busy = signal<number | null>(null);
   protected readonly error = signal('');
   protected readonly saved = signal('');

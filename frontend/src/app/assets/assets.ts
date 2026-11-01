@@ -6,11 +6,12 @@ import { DateField } from '../date-field/date-field';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { AssetsService, CATEGORIES, Category, FixedAsset } from './assets.service';
 import { EmptyState } from '../empty';
+import { Skeleton } from '../skeleton';
 
 // Immobilisations : un bien acheté pour durer (ordinateur, bureau, voiture) et son plan d'amortissement.
 @Component({
   selector: 'app-assets',
-  imports: [EmptyState, DateField, DatePipe, ReactiveFormsModule],
+  imports: [Skeleton, EmptyState, DateField, DatePipe, ReactiveFormsModule],
   templateUrl: './assets.html',
   styleUrl: '../invoicing/invoicing.css',
 })
@@ -32,7 +33,7 @@ export class Assets {
   });
   protected readonly year = signal(this.today.getFullYear());
 
-  protected readonly assets = signal<FixedAsset[]>([]);
+  protected readonly assets = signal<FixedAsset[] | null>(null);
   protected readonly error = signal('');
   protected readonly status = signal('');
   protected readonly busy = signal(false);

@@ -39,6 +39,19 @@ describe('Products', () => {
     input.dispatchEvent(new Event('input'));
   }
 
+  it('shows grey lines while loading, then says the list is empty only once it knows', async () => {
+    const { fixture, el } = setup();
+    await fixture.whenStable();
+    expect(el.querySelector('tbody app-skeleton')?.getAttribute('role')).toBe('status');
+    expect(el.querySelector('tbody')?.textContent).toContain('Chargement…'); // lu par un lecteur d'écran
+    expect(el.querySelector('tbody app-empty')).toBeNull(); // pas de faux « Aucun produit »
+
+    http.expectOne('/api/products').flush([]);
+    await fixture.whenStable();
+    expect(el.querySelector('tbody app-skeleton')).toBeNull();
+    expect(el.querySelector('tbody app-empty')?.textContent).toContain("Aucun produit pour l'instant");
+  });
+
   it('lists products with the amount kept as text', async () => {
     const { fixture, el } = setup();
     http.expectOne('/api/products').flush([SAMPLE]);

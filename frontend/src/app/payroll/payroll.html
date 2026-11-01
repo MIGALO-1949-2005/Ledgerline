@@ -25,7 +25,7 @@
     </tr>
   </thead>
   <tbody>
-    @for (e of employees(); track e.id) {
+    @for (e of employees() ?? []; track e.id) {
       <tr>
         <td>{{ e.name }}</td>
         <td>{{ e.jobTitle }}</td>
@@ -38,9 +38,13 @@
     } @empty {
       <tr>
         <td colspan="7">
-          <app-empty icon="wallet" heading="Aucun salarié">
-            Clique sur « Ajouter un salarié » ci-dessous.
-          </app-empty>
+          @if (employees()) {
+            <app-empty icon="wallet" heading="Aucun salarié">
+              Clique sur « Ajouter un salarié » ci-dessous.
+            </app-empty>
+          } @else {
+            <app-skeleton />
+          }
         </td>
       </tr>
     }

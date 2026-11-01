@@ -62,7 +62,7 @@
     </tr>
   </thead>
   <tbody>
-    @for (a of assets(); track a.id) {
+    @for (a of assets() ?? []; track a.id) {
       <tr>
         <td>
           <details>
@@ -99,9 +99,13 @@
     } @empty {
       <tr>
         <td colspan="5">
-          <app-empty icon="monitor" heading="Aucune immobilisation">
-            Enregistre le premier achat avec le formulaire ci-dessus.
-          </app-empty>
+          @if (assets()) {
+            <app-empty icon="monitor" heading="Aucune immobilisation">
+              Enregistre le premier achat avec le formulaire ci-dessus.
+            </app-empty>
+          } @else {
+            <app-skeleton />
+          }
         </td>
       </tr>
     }

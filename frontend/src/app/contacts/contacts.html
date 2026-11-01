@@ -24,7 +24,7 @@
     </tr>
   </thead>
   <tbody>
-    @for (p of partners(); track p.id) {
+    @for (p of partners() ?? []; track p.id) {
       <tr>
         <td>{{ p.type === 'CLIENT' ? 'Client' : 'Fournisseur' }}</td>
         <td>{{ p.name }}</td>
@@ -41,9 +41,13 @@
     } @empty {
       <tr>
         <td [attr.colspan]="canAdd ? 7 : 6">
-          <app-empty icon="users" heading="Aucun contact trouvé">
-            @if (search.value) { Essaie un autre nom ou une autre ville. } @else if (canAdd) { Ajoute le premier avec le formulaire ci-dessous. }
-          </app-empty>
+          @if (partners()) {
+            <app-empty icon="users" heading="Aucun contact trouvé">
+              @if (search.value) { Essaie un autre nom ou une autre ville. } @else if (canAdd) { Ajoute le premier avec le formulaire ci-dessous. }
+            </app-empty>
+          } @else {
+            <app-skeleton />
+          }
         </td>
       </tr>
     }

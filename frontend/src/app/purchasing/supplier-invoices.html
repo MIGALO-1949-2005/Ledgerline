@@ -47,7 +47,13 @@
       </tr>
     } @empty {
       <tr>
-        <td colspan="8">{{ ledger() ? 'Rien à payer.' : 'Chargement…' }}</td>
+        <td colspan="8">
+          @if (ledger()) {
+            <app-empty icon="circle-check" tone="ok" heading="Rien à payer">Toutes les factures fournisseurs sont réglées.</app-empty>
+          } @else {
+            <app-skeleton />
+          }
+        </td>
       </tr>
     }
   </tbody>

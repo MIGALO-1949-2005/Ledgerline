@@ -7,12 +7,13 @@ import { AuthService } from '../auth/auth.service';
 import { Product, ProductService } from '../products/product.service';
 import { Bom, ManufacturingOrder, ManufacturingService } from './manufacturing.service';
 import { EmptyState } from '../empty';
+import { Skeleton } from '../skeleton';
 
 const QUANTITY = /^\d+(\.\d{1,3})?$/;
 
 @Component({
   selector: 'app-manufacturing',
-  imports: [EmptyState, DatePipe, ReactiveFormsModule],
+  imports: [Skeleton, EmptyState, DatePipe, ReactiveFormsModule],
   templateUrl: './manufacturing.html',
   styleUrl: '../sales/sales.css',
 })
@@ -22,7 +23,7 @@ export class Manufacturing {
 
   protected readonly canEdit = inject(AuthService).hasRole('ADMIN', 'MAGASINIER');
   protected readonly products = signal<Product[]>([]);
-  protected readonly orders = signal<ManufacturingOrder[]>([]);
+  protected readonly orders = signal<ManufacturingOrder[] | null>(null);
   protected readonly bom = signal<Bom | null>(null);
   protected readonly editingBom = signal(false);
   protected readonly busy = signal<number | null>(null);

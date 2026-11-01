@@ -2,12 +2,14 @@ import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { PurchasingService, SUPPLIER_STATUS_LABEL, SupplierLedger } from './purchasing.service';
+import { EmptyState } from '../empty';
+import { Skeleton } from '../skeleton';
 
 // L'échéancier fournisseurs : ce qu'il faut payer, la plus proche échéance en haut.
 // Les totaux viennent du serveur : l'écran n'additionne jamais d'argent.
 @Component({
   selector: 'app-supplier-invoices',
-  imports: [DatePipe, RouterLink],
+  imports: [EmptyState, Skeleton, DatePipe, RouterLink],
   templateUrl: './supplier-invoices.html',
   styleUrl: '../sales/sales.css',
 })
