@@ -6,12 +6,13 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { AuthService } from '../auth/auth.service';
 import { Product, ProductService } from '../products/product.service';
 import { Bom, ManufacturingOrder, ManufacturingService } from './manufacturing.service';
+import { EmptyState } from '../empty';
 
 const QUANTITY = /^\d+(\.\d{1,3})?$/;
 
 @Component({
   selector: 'app-manufacturing',
-  imports: [DatePipe, ReactiveFormsModule],
+  imports: [EmptyState, DatePipe, ReactiveFormsModule],
   templateUrl: './manufacturing.html',
   styleUrl: '../sales/sales.css',
 })

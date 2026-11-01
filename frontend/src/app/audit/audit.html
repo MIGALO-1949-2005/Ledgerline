@@ -31,7 +31,13 @@
       </tr>
     } @empty {
       <tr>
-        <td colspan="4">{{ result() ? 'Aucune action enregistrée.' : 'Chargement…' }}</td>
+        <td colspan="4">
+          @if (result()) {
+            <app-empty icon="history" heading="Aucune action enregistrée" />
+          } @else {
+            Chargement…
+          }
+        </td>
       </tr>
     }
   </tbody>

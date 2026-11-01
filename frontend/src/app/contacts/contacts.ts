@@ -5,6 +5,7 @@ import { FormControl, NonNullableFormBuilder, ReactiveFormsModule, Validators } 
 import { Subject, catchError, debounceTime, merge, of, startWith, switchMap } from 'rxjs';
 import { Partner, PartnerService, PartnerType } from './partner.service';
 import { AuthService } from '../auth/auth.service';
+import { EmptyState } from '../empty';
 
 // Mêmes règles et mêmes messages que PartnerRequest.java : l'écran prévient, le serveur décide.
 const PHONE = /^[+0-9 ()-]{6,30}$/;
@@ -19,7 +20,7 @@ const MESSAGES: Record<string, string> = {
 
 @Component({
   selector: 'app-contacts',
-  imports: [ReactiveFormsModule],
+  imports: [EmptyState, ReactiveFormsModule],
   templateUrl: './contacts.html',
   styleUrl: './contacts.css',
 })

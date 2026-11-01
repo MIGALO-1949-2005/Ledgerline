@@ -119,6 +119,7 @@ describe('Facturation', () => {
       req.flush(page([], 0, 0));
       await fixture.whenStable();
       expect(el.querySelector('tbody')?.textContent).toContain('Aucune facture ne correspond');
+      expect(el.querySelector('.pager')).toBeNull(); // pas de « Page 0 sur 0 »
     });
 
     it('sorts by a column, then reverses it on a second click', async () => {

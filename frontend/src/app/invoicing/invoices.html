@@ -67,7 +67,15 @@
       </tr>
     } @empty {
       <tr>
-        <td colspan="8">{{ result() ? 'Aucune facture ne correspond à ces filtres.' : 'Chargement…' }}</td>
+        <td colspan="8">
+          @if (result()) {
+            <app-empty icon="search" heading="Aucune facture ne correspond à ces filtres">
+              Élargis la période ou retire un filtre.
+            </app-empty>
+          } @else {
+            Chargement…
+          }
+        </td>
       </tr>
     }
   </tbody>

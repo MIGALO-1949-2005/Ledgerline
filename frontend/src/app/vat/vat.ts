@@ -7,13 +7,14 @@ import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-i
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { catchError, of, switchMap } from 'rxjs';
 import { Declaration, PeriodKind, VatReport, VatService, periodOf } from './vat.service';
+import { EmptyState } from '../empty';
 
 const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 
 // État de TVA d'un mois ou d'un trimestre (au Maroc : déclaration mensuelle ou trimestrielle selon le chiffre d'affaires).
 @Component({
   selector: 'app-vat',
-  imports: [DateField, DatePipe, ReactiveFormsModule],
+  imports: [EmptyState, DateField, DatePipe, ReactiveFormsModule],
   templateUrl: './vat.html',
   styleUrl: '../invoicing/invoicing.css',
 })

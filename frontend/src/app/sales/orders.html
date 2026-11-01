@@ -60,7 +60,11 @@
       </tr>
     } @empty {
       <tr>
-        <td colspan="9">Aucune commande pour l'instant.</td>
+        <td colspan="9">
+          <app-empty icon="shopping-cart" heading="Aucune commande pour l'instant">
+            Une commande naît d'un devis accepté (page Devis).
+          </app-empty>
+        </td>
       </tr>
     }
   </tbody>

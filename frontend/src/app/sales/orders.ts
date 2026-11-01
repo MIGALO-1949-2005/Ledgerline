@@ -5,10 +5,11 @@ import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../auth/auth.service';
 import { InvoicingService } from '../invoicing/invoicing.service';
 import { DELIVERY_LABEL, Order, SalesService } from './sales.service';
+import { EmptyState } from '../empty';
 
 @Component({
   selector: 'app-orders',
-  imports: [DatePipe, RouterLink],
+  imports: [EmptyState, DatePipe, RouterLink],
   templateUrl: './orders.html',
   styleUrl: './sales.css',
 })

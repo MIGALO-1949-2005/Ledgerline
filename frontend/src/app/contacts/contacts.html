@@ -40,7 +40,11 @@
       </tr>
     } @empty {
       <tr>
-        <td [attr.colspan]="canAdd ? 7 : 6">Aucun contact trouvé.</td>
+        <td [attr.colspan]="canAdd ? 7 : 6">
+          <app-empty icon="users" heading="Aucun contact trouvé">
+            @if (search.value) { Essaie un autre nom ou une autre ville. } @else if (canAdd) { Ajoute le premier avec le formulaire ci-dessous. }
+          </app-empty>
+        </td>
       </tr>
     }
   </tbody>

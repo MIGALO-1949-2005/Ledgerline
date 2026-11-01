@@ -8,13 +8,14 @@ import { Partner, PartnerService } from '../contacts/partner.service';
 import { Product, ProductService } from '../products/product.service';
 import { StockService } from '../stock/stock.service';
 import { Purchase, PurchasingService, STATUS_LABEL } from './purchasing.service';
+import { EmptyState } from '../empty';
 
 const QUANTITY = /^\d+(\.\d{1,3})?$/;
 const AMOUNT = /^\d+(\.\d{1,2})?$/;
 
 @Component({
   selector: 'app-purchases',
-  imports: [DatePipe, ReactiveFormsModule, RouterLink],
+  imports: [EmptyState, DatePipe, ReactiveFormsModule, RouterLink],
   templateUrl: './purchases.html',
   styleUrl: '../sales/sales.css',
 })

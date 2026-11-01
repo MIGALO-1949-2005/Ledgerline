@@ -5,6 +5,7 @@ import { DateField } from '../date-field/date-field';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { saveFile } from '../download';
 import { Employee, MonthSummary, Payslip, PayrollService, Variables } from './payroll.service';
+import { EmptyState } from '../empty';
 
 const AMOUNT = /^\d+(\.\d{1,2})?$/;
 
@@ -19,7 +20,7 @@ function lastMonth(): string {
 // Paie (admin) : les fiches salariés, la paie d'un mois, les bulletins et leur PDF. Données d'exemple uniquement.
 @Component({
   selector: 'app-payroll',
-  imports: [DateField, DatePipe, ReactiveFormsModule],
+  imports: [EmptyState, DateField, DatePipe, ReactiveFormsModule],
   templateUrl: './payroll.html',
   styleUrl: './payroll.css',
 })

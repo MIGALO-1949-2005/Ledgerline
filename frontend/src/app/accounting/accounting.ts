@@ -23,6 +23,7 @@ import {
 } from './accounting.service';
 
 type Tab = 'journal' | 'ledger' | 'balance' | 'sheet' | 'cpc' | 'closing';
+import { EmptyState } from '../empty';
 
 // Ce que la vue affiche : une seule réponse à la fois, celle de l'onglet ouvert.
 type View =
@@ -36,7 +37,7 @@ type View =
 // Comptabilité CGNC (admin) : les écritures se passent toutes seules ; cet écran sert à les lire.
 @Component({
   selector: 'app-accounting',
-  imports: [DateField, DatePipe, Icon, NgTemplateOutlet, ReactiveFormsModule],
+  imports: [EmptyState, DateField, DatePipe, Icon, NgTemplateOutlet, ReactiveFormsModule],
   templateUrl: './accounting.html',
   styleUrl: './accounting.css',
 })

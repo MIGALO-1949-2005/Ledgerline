@@ -21,7 +21,11 @@
       </tr>
     } @empty {
       <tr>
-        <td colspan="5">Aucun achat pour l'instant.</td>
+        <td colspan="5">
+          <app-empty icon="truck" heading="Aucun achat pour l'instant">
+            @if (canEdit) { Crée le premier avec le formulaire ci-dessous. }
+          </app-empty>
+        </td>
       </tr>
     }
   </tbody>

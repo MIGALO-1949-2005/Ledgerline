@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { Inventory, StockLevel, StockService } from './stock.service';
+import { EmptyState } from '../empty';
 
 const QUANTITY = /^\d+(\.\d{1,3})?$/;
 
@@ -9,7 +10,7 @@ const QUANTITY = /^\d+(\.\d{1,3})?$/;
 // en fait des mouvements de stock au coût moyen, et passe l'écriture de stock en comptabilité.
 @Component({
   selector: 'app-inventory',
-  imports: [DatePipe],
+  imports: [EmptyState, DatePipe],
   templateUrl: './inventory.html',
   styleUrl: './stock.css',
 })

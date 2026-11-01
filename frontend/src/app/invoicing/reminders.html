@@ -40,7 +40,11 @@
       </tr>
     } @empty {
       <tr>
-        <td colspan="7">Aucune facture en retard.</td>
+        <td colspan="7">
+          <app-empty icon="circle-check" tone="ok" heading="Aucune facture en retard">
+            Tous les clients sont à jour de leurs paiements.
+          </app-empty>
+        </td>
       </tr>
     }
   </tbody>

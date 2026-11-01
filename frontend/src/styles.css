@@ -160,6 +160,9 @@
   /* Ligne survolée : fond orangé très léger et un trait orange à gauche. */
   tbody tr:hover { background: #fff7f3; }
   tbody tr:hover > :first-child { box-shadow: inset 3px 0 0 var(--color-accent); }
+  /* Une liste vide n'est pas une ligne qu'on peut choisir : pas d'effet au survol. */
+  tbody tr:hover:has(app-empty) { background: none; }
+  tbody tr:hover:has(app-empty) > :first-child { box-shadow: none; }
 
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition: none !important; animation: none !important; }

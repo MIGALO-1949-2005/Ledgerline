@@ -5,11 +5,12 @@ import { RouterLink } from '@angular/router';
 import { AuthService } from '../auth/auth.service';
 import { saveFile } from '../download';
 import { InvoicingService, OverdueInvoice } from './invoicing.service';
+import { EmptyState } from '../empty';
 
 // La liste de travail du recouvrement : toutes les factures en retard, la plus ancienne échéance en haut.
 @Component({
   selector: 'app-reminders',
-  imports: [DatePipe, RouterLink],
+  imports: [EmptyState, DatePipe, RouterLink],
   templateUrl: './reminders.html',
   styleUrl: './invoicing.css',
 })
