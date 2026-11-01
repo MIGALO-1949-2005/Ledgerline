@@ -38,6 +38,7 @@
   - `src/test/java/dev/ledgerline/` — tests JUnit
 - `frontend/` — écran Angular (lancer avec `npm start`, tests avec `npx ng test`)
 - `frontend/src/styles.css` (+ `.postcssrc.json`) — Tailwind CSS v4, police Inter auto-hébergée : couleurs de l'appli dans `@theme`, style commun des formulaires, boutons et tableaux dans `@layer base`, classes partagées `.error` et `.hint` ; `app/icon.ts` + `app/icons.ts` — icônes Lucide en SVG (licence ISC)
+- `frontend/src/app/confirm/` — fenêtre de confirmation des actions définitives : `ConfirmService.ask({...})` (promesse oui / non) et `app-confirm-dialog` (un `<dialog>`, une seule dans `app.html`)
 - `frontend/src/app/date-field/` — `app-date-field` : notre calendrier (date ou mois), en français, au clavier ; marche avec `formControlName` ou `[(value)]`
   - `src/app/app.ts` / `app.html` — cadre de l'appli : titre, message de `/api/hello`, menu, `<router-outlet>`
   - `src/app/app.routes.ts` — adresses des pages (`/login`, `/dashboard`, `/account`, `/users`, `/products`, `/contacts`, `/quotes`, `/quotes/:id`, `/orders`, `/orders/:id/deliveries`, `/invoices`, `/invoices/:id`, `/reminders`, `/effects`, `/audit`, `/vat`, `/accounting`, `/purchases`, `/purchases/:id`, `/supplier-invoices`, `/manufacturing`, `/stock`, `/inventory`, `/bank`, `/emails`, `/payroll`), protégées par `authGuard` ; l'accueil dépend du rôle (tableau de bord ou stock)

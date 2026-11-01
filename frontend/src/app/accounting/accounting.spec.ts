@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { ConfirmService } from '../confirm/confirm.service';
 import { signInAs } from '../testing';
 import { Accounting } from './accounting';
 import { BalanceSheet, Entry, IncomeStatement, Ledger, TrialBalance } from './accounting.service';
@@ -180,12 +181,15 @@ describe('Accounting', () => {
     expect(el.querySelector('form[aria-label="Période et filtres"]')).toBeNull(); // pas de dates ici
     expect(el.querySelector('table.closings')?.textContent).toContain('Aucun exercice clôturé');
 
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
+    const ask = vi.spyOn(TestBed.inject(ConfirmService), 'ask').mockResolvedValueOnce(false).mockResolvedValueOnce(true);
     const closeButton = () => [...el.querySelectorAll('button')].find((b) => b.textContent?.includes("Clôturer l'exercice 2025"))!;
     closeButton().click();
+    await fixture.whenStable();
     http.expectNone('/api/accounting/closings?year=2025'); // annulé : rien n'est envoyé
     closeButton().click();
-    expect(confirm).toHaveBeenCalledTimes(2);
+    await fixture.whenStable();
+    expect(ask).toHaveBeenCalledTimes(2);
+    expect(ask.mock.calls[0][0].title).toBe("Clôturer l'exercice 2025 ?");
     http.expectOne({ method: 'POST', url: '/api/accounting/closings?year=2025' })
       .flush({ year: 2025, result: '4659.11', closedAt: '2026-01-05T10:00:00Z' });
     await fixture.whenStable();
@@ -193,7 +197,6 @@ describe('Accounting', () => {
     await fixture.whenStable();
     expect(el.querySelector('[role="status"]')?.textContent).toContain('Exercice 2025 clôturé : résultat de 4659.11 reporté à nouveau.');
     expect(el.querySelector('table.closings tbody')?.textContent).toContain('2025');
-    confirm.mockRestore();
   });
 
   it('shows why a closing is refused', async () => {
@@ -202,15 +205,15 @@ describe('Accounting', () => {
     await fixture.whenStable();
     http.expectOne('/api/accounting/closings').flush({ closed: [], next: 2026 });
     await fixture.whenStable();
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    vi.spyOn(TestBed.inject(ConfirmService), 'ask').mockResolvedValue(true);
     [...el.querySelectorAll('button')].find((b) => b.textContent?.includes("Clôturer l'exercice 2026"))!.click();
+    await fixture.whenStable();
     http.expectOne({ method: 'POST', url: '/api/accounting/closings?year=2026' }).flush(
       { message: "L'exercice 2026 n'est pas terminé : on le clôture à partir du 1er janvier 2027." },
       { status: 409, statusText: 'Conflict' },
     );
     await fixture.whenStable();
     expect(el.querySelector('[role="alert"]')?.textContent).toContain("n'est pas terminé");
-    confirm.mockRestore();
   });
 
   it('exports the journal of the shown period for the accountant', async () => {
