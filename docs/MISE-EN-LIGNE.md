@@ -153,7 +153,18 @@ Le guide ci-dessus marche tel quel, avec ces différences :
 | Souvent | Regarder l'état et les journaux ; la place sur le disque | `dc ps`, `dc logs --tail 100 backend`, `df -h` |
 | En cas de besoin | Restaurer une sauvegarde (tout ce qui a été saisi après est perdu) | `sh scripts/restaurer.sh backups/ledgerline-AAAA-MM-JJ_HHMMSS.dump` |
 
-Pour être prévenu si le site tombe : un service gratuit de surveillance qui appelle `https://erp.mon-domaine.ma/api/hello` toutes les 5 minutes.
+### Être prévenu si le site tombe (étape 39)
+
+Un service extérieur gratuit, UptimeRobot, appelle l'appli toutes les 5 minutes depuis Internet, comme un vrai visiteur. S'il n'obtient pas la bonne réponse, il envoie un e-mail « Down » ; quand l'appli répond de nouveau, un e-mail « Up ».
+
+1. Sur la page d'inscription d'uptimerobot.com (offre gratuite), taper l'adresse à surveiller : `https://ledgerline-othmane.duckdns.org/api/hello` (publique, sans connexion), puis créer le compte (Google ou Github).
+2. Le moniteur est créé tout seul : type **HTTP(s)**, toutes les 5 minutes, alerte par e-mail à l'adresse du compte. Il passe « Down » si la page ne répond pas ou renvoie une erreur (par exemple 502 de nginx quand le backend est arrêté).
+3. Tester une fois pour de vrai : `dc stop backend`, attendre l'e-mail « Down », puis `dc start backend` et attendre l'e-mail « Up ». Fait le 01/11/2026 : panne vue au contrôle suivant (cause « 502 Bad Gateway »), retour « Up » 5 minutes plus tard. Compter jusqu'à 5 minutes avant la première alerte : le contrôle n'a lieu que toutes les 5 minutes.
+
+Pour aller plus loin : un moniteur de type **Keyword** (« + New », mot-clé `Bonjour`, alerte quand il est absent) vérifie en plus que la réponse vient bien de **notre** backend ; une page d'erreur qui répondrait « 200 OK » ne suffirait plus à le tromper. Le type d'un moniteur ne se change pas : il faut en créer un nouveau et supprimer l'ancien.
+
+Limite : `/api/hello` ne lit pas la base de données. Si seule PostgreSQL tombe, aucune alerte ne part (mais `dc ps` la montre arrêtée). Plus tard : un point de santé qui interroge aussi la base (Spring Boot Actuator, `/actuator/health`).
+
 Le certificat HTTPS se renouvelle tout seul (Caddy).
 
 ## En cas de problème
