@@ -18,6 +18,8 @@ export class Login {
   protected readonly error = signal('');
   protected readonly busy = signal(false);
   protected readonly showPassword = signal(false);
+  // Hauteurs (en %) des barres de l'aperçu : une forme qui monte, pas de vraies données.
+  protected readonly bars = [38, 52, 45, 63, 58, 74, 68, 90];
 
   protected readonly form = inject(NonNullableFormBuilder).group({
     email: ['', [Validators.required, Validators.email]],
