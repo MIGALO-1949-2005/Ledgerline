@@ -1,11 +1,12 @@
-/* Le panneau de gauche : l'orange de la marque, texte blanc (contraste ≥ 4,5). */
+/* Le panneau de gauche : l'orange de la marque, texte blanc (contraste ≥ 4,5).
+   En sombre, un brun orangé et le texte en orange clair : un grand aplat vif éblouirait. */
 .intro {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
   padding: 1.25rem 1rem;
-  background: var(--color-primary);
-  color: #fff;
+  background: light-dark(var(--color-primary), var(--color-primary-soft));
+  color: light-dark(#fff, var(--color-primary));
   overflow: hidden;
 }
 
@@ -17,15 +18,15 @@
   font-weight: 700;
 }
 
-/* Le logo en négatif : carré blanc, L orange. */
+/* Le logo en négatif : carré blanc, L orange (en sombre : carré orange, L foncé). */
 .logo {
   display: inline-grid;
   place-items: center;
   width: 2rem;
   height: 2rem;
   border-radius: 0.6rem;
-  background: #fff;
-  color: var(--color-primary);
+  background: light-dark(#fff, var(--color-primary));
+  color: light-dark(var(--color-primary), var(--color-on-primary));
   font-size: 1rem;
 }
 
@@ -96,7 +97,7 @@
 .bars span {
   flex: 1;
   border-radius: 4px 4px 0 0;
-  background: color-mix(in srgb, var(--color-accent) 28%, white);
+  background: color-mix(in srgb, var(--color-accent) 28%, var(--color-surface));
   transform-origin: bottom;
   /* Les barres poussent une seule fois, à l'arrivée sur la page (coupé si « réduire les animations »). */
   animation: grow 500ms cubic-bezier(0.23, 1, 0.32, 1) both;

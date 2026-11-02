@@ -4,6 +4,7 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService, ROLE_LABEL } from './auth/auth.service';
 import { ConfirmDialog } from './confirm/confirm-dialog';
 import { Icon } from './icon';
+import { Theme, applyTheme, savedTheme } from './theme';
 
 @Component({
   imports: [ConfirmDialog, Icon, RouterLink, RouterLinkActive, RouterOutlet],
@@ -17,10 +18,17 @@ export class App {
   protected readonly apiDown = signal(false);
   protected readonly roleLabels = ROLE_LABEL;
   protected readonly menuOpen = signal(false);
+  protected readonly theme = signal(savedTheme());
 
   constructor() {
     inject(HttpClient)
       .get<{ message: string }>('/api/hello')
       .subscribe({ error: () => this.apiDown.set(true) });
+  }
+
+  protected setTheme(event: Event) {
+    const theme = (event.target as HTMLSelectElement).value as Theme;
+    this.theme.set(theme);
+    applyTheme(theme);
   }
 }

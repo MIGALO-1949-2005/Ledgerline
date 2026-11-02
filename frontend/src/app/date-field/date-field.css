@@ -136,7 +136,7 @@
 
 /* Jours du mois d'avant ou d'après : grisés. */
 .cell.outside {
-  color: #98a2b3;
+  color: var(--color-faint);
 }
 
 /* Aujourd'hui : un cercle orange. */
@@ -150,13 +150,13 @@
 .cell.selected:hover:not([aria-disabled='true']) {
   background: var(--color-primary);
   border-color: var(--color-primary);
-  color: #fff;
+  color: var(--color-on-primary);
   font-weight: 600;
 }
 
 /* Hors des limites (avant min / après max) : visible mais impossible à choisir. */
 .cell[aria-disabled='true'] {
-  color: #d0d5dd;
+  color: var(--color-border-strong);
   cursor: not-allowed;
   text-decoration: line-through;
 }

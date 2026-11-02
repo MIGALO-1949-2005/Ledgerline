@@ -25,6 +25,16 @@ test('la page de connexion est vraiment mise en forme (écran partagé)', async 
   await expect(page.locator('link[rel="stylesheet"]').first()).not.toHaveAttribute('media', 'print');
 });
 
+// Mode sombre : light-dark() dans le vrai CSS, et theme.js (choix gardé) appliqué avant l'affichage.
+test('la connexion suit le mode sombre de l’ordinateur, sauf si on a choisi « Clair »', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('/login');
+  await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(17, 21, 27)');
+  await page.evaluate(() => localStorage.setItem('ll-theme', 'light'));
+  await page.reload();
+  await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(238, 241, 245)');
+});
+
 test('sans connexion, une page protégée renvoie à la connexion', async ({ page }) => {
   await page.goto('/invoices');
   await expect(page).toHaveURL(/\/login\?returnUrl=%2Finvoices/);
