@@ -37,7 +37,7 @@
   - `src/main/resources/db/migration/` — migrations Flyway (`V1` produits → `V34` immobilisations ; on ajoute, on ne modifie jamais)
   - `src/test/java/dev/ledgerline/` — tests JUnit
 - `frontend/` — écran Angular (lancer avec `npm start`, tests avec `npx ng test`)
-- `frontend/src/styles.css` (+ `.postcssrc.json`) — Tailwind CSS v4, police Inter auto-hébergée : couleurs de l'appli dans `@theme`, style commun des formulaires, boutons et tableaux dans `@layer base`, classes partagées `.error` et `.hint` ; `app/icon.ts` + `app/icons.ts` — icônes Lucide en SVG (licence ISC)
+- `frontend/src/styles.css` (+ `.postcssrc.json`) — Tailwind CSS v4, police Inter auto-hébergée : couleurs de l'appli dans `@theme`, style commun des formulaires (cases à cocher, radios et listes déroulantes dessinés aux couleurs de l'appli), boutons et tableaux dans `@layer base`, classes partagées `.error` et `.hint` ; `app/icon.ts` + `app/icons.ts` — icônes Lucide en SVG (licence ISC)
 - `frontend/src/app/confirm/` — fenêtre de confirmation des actions définitives : `ConfirmService.ask({...})` (promesse oui / non) et `app-confirm-dialog` (un `<dialog>`, une seule dans `app.html`)
 - `frontend/src/app/skeleton.ts` — `app-skeleton` : lignes grises qui pulsent pendant le chargement d'une liste (« Chargement… » pour les lecteurs d'écran)
 - `frontend/src/app/empty.ts` — `app-empty` : ce qu'on montre quand une liste est vide (icône, phrase, quoi faire ensuite ; vert si c'est une bonne nouvelle)

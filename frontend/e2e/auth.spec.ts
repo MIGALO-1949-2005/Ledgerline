@@ -18,6 +18,10 @@ test('la page de connexion est vraiment mise en forme (écran partagé)', async 
   await expect(form).toHaveCSS('padding-top', '40px'); // py-10
   await expect(form).toHaveCSS('background-color', 'rgb(255, 255, 255)'); // bg-surface
   await expect(page.locator('.intro')).toHaveCSS('background-color', 'rgb(194, 65, 12)'); // orange de la marque
+  // La case « Afficher le mot de passe » est dessinée par l'appli : orange une fois cochée.
+  const show = page.getByLabel('Afficher le mot de passe');
+  await show.check();
+  await expect(show).toHaveCSS('background-color', 'rgb(194, 65, 12)');
   await expect(page.locator('link[rel="stylesheet"]').first()).not.toHaveAttribute('media', 'print');
 });
 
