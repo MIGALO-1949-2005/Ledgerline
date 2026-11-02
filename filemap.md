@@ -44,7 +44,7 @@
 - `frontend/src/app/date-field/` — `app-date-field` : notre calendrier (date ou mois), en français, au clavier ; marche avec `formControlName` ou `[(value)]`
   - `src/app/app.ts` / `app.html` — cadre de l'appli : titre, message de `/api/hello`, menu, `<router-outlet>`
   - `src/app/app.routes.ts` — adresses des pages (`/login`, `/dashboard`, `/account`, `/users`, `/products`, `/contacts`, `/quotes`, `/quotes/:id`, `/orders`, `/orders/:id/deliveries`, `/invoices`, `/invoices/:id`, `/reminders`, `/effects`, `/audit`, `/vat`, `/accounting`, `/purchases`, `/purchases/:id`, `/supplier-invoices`, `/manufacturing`, `/stock`, `/inventory`, `/bank`, `/emails`, `/payroll`), protégées par `authGuard` ; l'accueil dépend du rôle (tableau de bord ou stock)
-  - `src/app/auth/` — connexion : `auth.service.ts` (utilisateur affiché ; le jeton reste dans le cookie HttpOnly), `auth.interceptor.ts` (gère 401), `auth.guard.ts` (`authGuard`, `roleGuard`, `homeFor`), page `login`
+  - `src/app/auth/` — connexion : `auth.service.ts` (utilisateur affiché ; le jeton reste dans le cookie HttpOnly), `auth.interceptor.ts` (gère 401), `auth.guard.ts` (`authGuard`, `roleGuard`, `homeFor`), page `login` (écran partagé : marque, phrase et aperçu du tableau de bord à gauche, formulaire à droite ; un bandeau sur téléphone)
   - `src/app/testing.ts` — aide de test (connexion simulée)
   - `src/app/dashboard/` — tableau de bord : cartes de chiffres clés (dont marge brute du mois et valeur du stock), graphique SVG du CA sur 12 mois (sans bibliothèque), top produits ; partie « Finances » pour l'admin (cartes et échéances, retards en rouge)
   - `src/app/products/` — page Produits (liste + ajout) et `product.service.ts` (appels à `/api/products`)

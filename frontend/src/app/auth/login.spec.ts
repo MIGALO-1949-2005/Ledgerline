@@ -33,6 +33,13 @@ describe('Login', () => {
     el.querySelector('form')!.dispatchEvent(new Event('submit'));
   }
 
+  it('hides the decorative preview from screen readers and says who resets a forgotten password', async () => {
+    const { el } = await setup(null);
+    expect(el.querySelector('.preview')?.getAttribute('aria-hidden')).toBe('true');
+    expect(el.querySelectorAll('.preview .bars span')).toHaveLength(8);
+    expect(el.textContent).toContain("Mot de passe oublié ? L'administrateur peut le réinitialiser.");
+  });
+
   it('hides the password until the checkbox is ticked, then hides it again', async () => {
     const { fixture, el } = await setup(null);
     const password = el.querySelector<HTMLInputElement>('[formControlName="password"]')!;

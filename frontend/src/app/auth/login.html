@@ -1,23 +1,57 @@
-<section class="mx-auto mt-12 max-w-sm rounded-lg border border-line bg-surface p-6 shadow-sm">
-  <h2>Connexion</h2>
+<!-- Écran partagé : à gauche (en haut sur téléphone) à quoi sert l'appli, à droite le formulaire. -->
+<div class="grid min-h-dvh grid-rows-[auto_1fr] md:grid-cols-[5fr_6fr] md:grid-rows-none">
+  <div class="intro">
+    <span class="brand"><span class="logo" aria-hidden="true">L</span>Ledgerline</span>
+    <p class="pitch">Devis, factures, stock et comptabilité au même endroit.</p>
 
-  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
-    <label>
-      Email
-      <input formControlName="email" type="email" autocomplete="username" />
-    </label>
-    <label>
-      Mot de passe
-      <input formControlName="password" [type]="showPassword() ? 'text' : 'password'" autocomplete="current-password" />
-    </label>
-    <label class="inline">
-      <input type="checkbox" [checked]="showPassword()" (change)="showPassword.set(!showPassword())" />
-      Afficher le mot de passe
-    </label>
-    <button type="submit" [disabled]="busy()">{{ busy() ? 'Connexion…' : 'Se connecter' }}</button>
-  </form>
+    <!-- Un aperçu du tableau de bord, sans chiffres : décoratif, donc caché aux lecteurs d'écran. -->
+    <div class="preview" aria-hidden="true">
+      <span class="line"></span>
+      <span class="line short"></span>
+      <div class="bars">
+        @for (height of bars; track $index) {
+          <span [style.height.%]="height" [style.animation-delay.ms]="$index * 50"></span>
+        }
+      </div>
+    </div>
+  </div>
 
-  @if (error()) {
-    <p role="alert" class="error">{{ error() }}</p>
-  }
-</section>
+  <section class="flex items-start justify-center bg-surface px-4 py-10 md:items-center md:px-8">
+    <div class="w-full max-w-sm">
+      <h2>Connexion</h2>
+      <p class="hint">Avec l'email et le mot de passe donnés par l'administrateur.</p>
+
+      <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        <label>
+          Email
+          <input formControlName="email" type="email" autocomplete="username" />
+        </label>
+        <label>
+          Mot de passe
+          <input
+            formControlName="password"
+            [type]="showPassword() ? 'text' : 'password'"
+            autocomplete="current-password"
+          />
+        </label>
+        <label class="inline">
+          <input
+            type="checkbox"
+            [checked]="showPassword()"
+            (change)="showPassword.set(!showPassword())"
+          />
+          Afficher le mot de passe
+        </label>
+        <button type="submit" [disabled]="busy()">
+          {{ busy() ? 'Connexion…' : 'Se connecter' }}
+        </button>
+      </form>
+
+      @if (error()) {
+        <p role="alert" class="error">{{ error() }}</p>
+      }
+
+      <p class="hint forgot">Mot de passe oublié ? L'administrateur peut le réinitialiser.</p>
+    </div>
+  </section>
+</div>

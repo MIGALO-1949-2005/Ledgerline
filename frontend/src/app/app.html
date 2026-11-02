@@ -78,10 +78,8 @@
     </main>
   </div>
 } @else {
-  <header class="px-4 py-4">
-    <span class="brand-text"><span class="logo" aria-hidden="true">L</span>Ledgerline</span>
-  </header>
-  <main class="p-4">
+  <!-- Pas connecté : seule la page de connexion, qui porte elle-même la marque. -->
+  <main>
     <router-outlet />
   </main>
 }
