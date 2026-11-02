@@ -60,7 +60,7 @@ nav a,
   border: 0;
   border-radius: 0.55rem;
   background: transparent;
-  color: #475467;
+  color: var(--color-nav);
   font-size: 0.9rem;
   font-weight: 500;
   text-align: left;
@@ -82,7 +82,7 @@ nav a.active {
 }
 
 nav a :is(app-icon) {
-  color: #98a2b3;
+  color: var(--color-faint);
 }
 
 nav a.active :is(app-icon) {
@@ -91,6 +91,24 @@ nav a.active :is(app-icon) {
 
 .account {
   border-top: 1px solid var(--color-line);
+}
+
+/* Le choix du thème : comme une ligne du menu, la liste à droite. */
+.theme {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.3rem 0.65rem;
+  color: var(--color-nav);
+  font-weight: 500;
+}
+
+.theme app-icon {
+  color: var(--color-faint);
+}
+
+.theme select {
+  margin-left: auto;
 }
 
 /* Utilisateur connecté : une pastille avec l'initiale, le nom et le rôle. */

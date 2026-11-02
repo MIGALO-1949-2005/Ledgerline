@@ -6,38 +6,54 @@
 @import "tailwindcss";
 
 /* Les couleurs de Ledgerline : fond gris clair, cartes blanches, orange pour l'action.
-   Tailwind en fait des classes : text-danger, bg-accent-soft, border-line… */
+   Tailwind en fait des classes : text-danger, bg-accent-soft, border-line…
+   Chaque couleur a deux valeurs : light-dark(clair, sombre). Le navigateur prend la bonne selon
+   color-scheme (voir html plus bas) : le mode sombre ne demande aucune autre règle. */
 @theme {
   --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
 
-  /* Orange : #F05A28 pour les formes (barres, icônes, trait de la ligne survolée) ;
-     #C2410C pour le texte et les boutons, assez foncé pour un contraste ≥ 4,5 avec le blanc. */
+  /* Orange : #F05A28 pour les formes (barres, icônes, trait de la ligne survolée), le même partout.
+     primary pour le texte et les boutons : foncé sur fond clair (contraste ≥ 4,5 avec le blanc),
+     clair sur fond sombre (avec un texte foncé dessus : on-primary). */
   --color-accent: #f05a28;
-  --color-primary: #c2410c;
-  --color-primary-dark: #9a3412;
-  --color-primary-soft: #fff1eb;
+  --color-primary: light-dark(#c2410c, #f9875a);
+  --color-primary-dark: light-dark(#9a3412, #fcab8a);
+  --color-primary-soft: light-dark(#fff1eb, #3a2219);
+  /* Le texte posé sur un fond primary, danger ou success (boutons, jour choisi). */
+  --color-on-primary: light-dark(#fff, #11151b);
 
   /* Liens (« Voir → ») : indigo, comme dans la maquette. */
-  --color-link: #4f46e5;
-  --color-link-dark: #4338ca;
-  --color-link-soft: #eef2ff;
+  --color-link: light-dark(#4f46e5, #a5b4fc);
+  --color-link-dark: light-dark(#4338ca, #c7d2fe);
+  --color-link-soft: light-dark(#eef2ff, #262a4a);
 
-  --color-ink: #1f2937;
-  --color-muted: #64748b;
-  --color-line: #eaecf0;
-  --color-surface: #fff;
-  --color-surface-alt: #f8fafc;
-  --color-page: #eef1f5;
+  --color-ink: light-dark(#1f2937, #e6e9ef);
+  --color-muted: light-dark(#64748b, #9aa5b5);
+  --color-line: light-dark(#eaecf0, #2b323d);
+  --color-surface: light-dark(#fff, #191e26);
+  --color-surface-alt: light-dark(#f8fafc, #1f252e);
+  --color-page: light-dark(#eef1f5, #11151b);
 
-  --color-danger: #b91c1c;
-  --color-danger-dark: #991b1b;
-  --color-danger-soft: #fee2e2;
-  --color-success: #15803d;
-  --color-success-soft: #dcfce7;
+  /* Bords des champs et des boutons (strong : au survol) ; bord des cases à cocher (contraste ≥ 3:1). */
+  --color-border: light-dark(#e4e7ec, #353d4a);
+  --color-border-strong: light-dark(#d0d5dd, #4a5363);
+  --color-control: light-dark(#8391a2, #6f7a8b);
+  /* Liens du menu, icônes discrètes, ligne survolée d'un tableau, badge neutre (gris). */
+  --color-nav: light-dark(#475467, #c3cad5);
+  --color-faint: light-dark(#98a2b3, #6f7a8b);
+  --color-row-hover: light-dark(#fff7f3, #2a211d);
+  --color-badge: light-dark(#f1f5f9, #262c36);
+  --color-badge-ink: light-dark(#334155, #cbd3de);
+
+  --color-danger: light-dark(#b91c1c, #f87171);
+  --color-danger-dark: light-dark(#991b1b, #fca5a5);
+  --color-danger-soft: light-dark(#fee2e2, #3d1f22);
+  --color-success: light-dark(#15803d, #4ade80);
+  --color-success-soft: light-dark(#dcfce7, #15301f);
   /* Ambre : réservé aux alertes (partiel, stock bas, échéance proche). */
-  --color-warning: #92400e;
-  --color-warning-soft: #fef3c7;
-  --color-info-soft: #eff6ff;
+  --color-warning: light-dark(#92400e, #fbbf24);
+  --color-warning-soft: light-dark(#fef3c7, #3a2e12);
+  --color-info-soft: light-dark(#eff6ff, #1b2536);
 }
 
 /* Tailwind remet tout à zéro (« Preflight ») : on redonne ici un style commun aux éléments HTML,
@@ -48,10 +64,16 @@
     color: var(--color-ink);
     background: var(--color-page);
     line-height: 1.5;
-    /* Les éléments dessinés par le navigateur (calendrier, listes, barres de défilement) restent clairs,
-       même si l'ordinateur est en mode sombre, et prennent notre orange (jour choisi). */
-    color-scheme: light;
+    /* Clair ou sombre comme l'ordinateur (« Automatique »), sauf choix dans le menu (data-theme, voir theme.ts).
+       color-scheme choisit aussi la valeur des light-dark() et les barres de défilement du navigateur. */
+    color-scheme: light dark;
     accent-color: var(--color-accent);
+  }
+  :root[data-theme="light"] { color-scheme: light; }
+  :root[data-theme="dark"] { color-scheme: dark; }
+  /* Sur papier, toujours clair. */
+  @media print {
+    :root { color-scheme: light; }
   }
 
   h1 { font-size: 1.5rem; font-weight: 600; }
@@ -71,7 +93,7 @@
   /* :where() ne compte pas dans la « précision » (spécificité) : une règle plus ciblée, comme la loupe
      des champs de recherche plus bas, peut ainsi changer le fond ou la marge. */
   input:where(:not([type="checkbox"], [type="radio"])), select, textarea {
-    border: 1px solid #e4e7ec;
+    border: 1px solid var(--color-border);
     border-radius: 0.5rem;
     padding: 0.4rem 0.65rem;
     background: var(--color-surface);
@@ -83,7 +105,7 @@
   input[type="file"]::file-selector-button {
     margin-right: 0.6rem;
     padding: 0.4rem 0.9rem;
-    border: 1px solid #e4e7ec;
+    border: 1px solid var(--color-border);
     border-radius: 0.5rem;
     background: var(--color-surface);
     color: var(--color-ink);
@@ -92,7 +114,7 @@
     cursor: pointer;
     transition: background-color 150ms, border-color 150ms;
   }
-  input[type="file"]::file-selector-button:hover { background: var(--color-surface-alt); border-color: #d0d5dd; }
+  input[type="file"]::file-selector-button:hover { background: var(--color-surface-alt); border-color: var(--color-border-strong); }
 
   /* Champ de recherche : une loupe à gauche, comme la maquette (icône Lucide « search », image en ligne). */
   input[type="search"] {
@@ -123,7 +145,7 @@
     width: 1.125rem;
     height: 1.125rem;
     margin: 0;
-    border: 1.5px solid #8391a2;
+    border: 1.5px solid var(--color-control);
     border-radius: 0.3rem;
     background: var(--color-surface) center / 0.8rem no-repeat;
     vertical-align: -0.2rem;
@@ -140,6 +162,16 @@
   input[type="checkbox"]:checked {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
   }
+  /* En sombre, la case cochée est orange clair : coche foncée (on-primary). light-dark() ne marche pas
+     pour une image, d'où les deux cas : choix « Sombre », ou « Automatique » sur un ordinateur en sombre. */
+  :root[data-theme="dark"] input[type="checkbox"]:checked {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2311151b' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) input[type="checkbox"]:checked {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2311151b' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+    }
+  }
   /* Radio coché : un anneau blanc autour d'un point orange. */
   input[type="radio"]:checked { box-shadow: inset 0 0 0 0.2rem var(--color-surface); }
   input:is([type="checkbox"], [type="radio"]):disabled { opacity: 0.5; cursor: not-allowed; }
@@ -149,7 +181,7 @@
   }
 
   button {
-    border: 1px solid #e4e7ec;
+    border: 1px solid var(--color-border);
     border-radius: 0.5rem;
     padding: 0.4rem 0.9rem;
     background: var(--color-surface);
@@ -158,15 +190,15 @@
     cursor: pointer;
     transition: background-color 150ms, border-color 150ms;
   }
-  button:hover:not(:disabled) { background: var(--color-surface-alt); border-color: #d0d5dd; }
+  button:hover:not(:disabled) { background: var(--color-surface-alt); border-color: var(--color-border-strong); }
   button[type="submit"] {
     background: var(--color-primary);
     border-color: var(--color-primary);
-    color: #fff;
+    color: var(--color-on-primary);
   }
   button[type="submit"]:hover:not(:disabled) { background: var(--color-primary-dark); }
   /* Action définitive (avoir, impayé, clôture…) : en rouge. */
-  button.danger { background: var(--color-danger); border-color: var(--color-danger); color: #fff; }
+  button.danger { background: var(--color-danger); border-color: var(--color-danger); color: var(--color-on-primary); }
   button.danger:hover:not(:disabled) { background: var(--color-danger-dark); }
   button:disabled { opacity: 0.6; cursor: not-allowed; }
   /* Bouton avec une icône (ex. « Exporter ») : icône et texte alignés. */
@@ -200,7 +232,7 @@
   }
   tbody tr { transition: background-color 150ms; }
   /* Ligne survolée : fond orangé très léger et un trait orange à gauche. */
-  tbody tr:hover { background: #fff7f3; }
+  tbody tr:hover { background: var(--color-row-hover); }
   tbody tr:hover > :first-child { box-shadow: inset 3px 0 0 var(--color-accent); }
   /* Une liste vide n'est pas une ligne qu'on peut choisir : pas d'effet au survol. */
   tbody tr:hover:has(app-empty) { background: none; }
@@ -234,8 +266,8 @@
     margin-right: 0.3rem;
     padding: 0.15rem 0.65rem;
     border-radius: 999px;
-    background: #f1f5f9;
-    color: #334155;
+    background: var(--color-badge);
+    color: var(--color-badge-ink);
     font-size: 0.8rem;
     font-weight: 500;
     white-space: nowrap;

@@ -65,6 +65,15 @@
               <span class="truncate text-xs text-muted">{{ roleLabels[user.role] }}</span>
             </span>
           </a>
+          <label class="theme">
+            <app-icon name="moon" />
+            Thème
+            <select (change)="setTheme($event)">
+              <option value="auto" [selected]="theme() === 'auto'">Automatique</option>
+              <option value="light" [selected]="theme() === 'light'">Clair</option>
+              <option value="dark" [selected]="theme() === 'dark'">Sombre</option>
+            </select>
+          </label>
           <button type="button" class="logout" (click)="auth.logout()"><app-icon name="log-out" />Se déconnecter</button>
         </div>
       </div>

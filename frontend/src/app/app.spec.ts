@@ -50,6 +50,23 @@ describe('App', () => {
     expect(titles).toEqual(['Ventes', 'Achats et stock']);
   });
 
+  it('switches to the dark theme from the menu', async () => {
+    signInAs('ADMIN');
+    const fixture = TestBed.createComponent(App);
+    http.expectOne('/api/hello').flush({ message: 'Bonjour' });
+    await fixture.whenStable();
+    sessionStorage.clear();
+    const select = (fixture.nativeElement as HTMLElement).querySelector<HTMLSelectElement>('.theme select')!;
+    expect(select.value).toBe('auto');
+
+    select.value = 'dark';
+    select.dispatchEvent(new Event('change'));
+    expect(document.documentElement.dataset['theme']).toBe('dark');
+    expect(localStorage.getItem('ll-theme')).toBe('dark');
+    localStorage.clear();
+    delete document.documentElement.dataset['theme'];
+  });
+
   it('opens the phone menu with the Menu button and closes it after a link is clicked', async () => {
     signInAs('ADMIN');
     const fixture = TestBed.createComponent(App);

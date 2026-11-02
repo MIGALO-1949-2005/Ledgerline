@@ -56,15 +56,15 @@ const STATUS_LABEL: Record<SentMail['status'], string> = {
     }
     th,
     td {
-      border-bottom: 1px solid #ddd;
+      border-bottom: 1px solid var(--color-line);
       padding: 0.4rem 0.8rem;
       text-align: left;
     }
     .hint {
-      color: #555;
+      color: var(--color-muted);
     }
     .error {
-      color: #b00020;
+      color: var(--color-danger);
     }
   `,
 })
