@@ -109,7 +109,7 @@ jobs:
           E2E_BASE_URL=http://localhost:8088 E2E_EMAIL="$FIRST_ADMIN_EMAIL" E2E_PASSWORD="$FIRST_ADMIN_PASSWORD" npx playwright test
       - name: Rapport Playwright en cas d'échec (captures et film pas à pas)
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-report
           path: |
